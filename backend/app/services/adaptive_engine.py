@@ -1,0 +1,178 @@
+"""
+Adaptive Question Engine for ChemReverse.
+Selects the next ¹H NMR case based on:
+1. Knowledge point prerequisites (never jumps to Level 5 before Level 1-2 basics)
+2. Weak / recurring-error knowledge points first
+3. Spaced repetition review when proficient KPs come due
+4. Verification on unseen cases after a student improves
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Optional
+from sqlalchemy.orm import Session
+
+from ..models import Attempt, Case, KnowledgePoint, MasteryRecord
+
+
+PREREQ_THRESHOLD = 0.50
+
+
+def get_mastery_map(db: Session, student_id: int) -> dict[str, MasteryRecord]:
+    rows = (
+        db.query(MasteryRecord, KnowledgePoint)
+        .join(KnowledgePoint, MasteryRecord.knowledge_point_id == KnowledgePoint.id)
+        .filter(MasteryRecord.student_id == student_id)
+        .all()
+    )
+    return {kp.code: rec for rec, kp in rows}
+
+
+def check_prerequisites_met(kp: KnowledgePoint, mastery_map: dict[str, MasteryRecord]) -> bool:
+    for pre_code in kp.prerequisites or []:
+        rec = mastery_map.get(pre_code)
+        if not rec or rec.mastery_score < PREREQ_THRESHOLD:
+            return False
+    return True
+
+
+def recommend_next_case(
+    db: Session,
+    student_id: int,
+    exclude_case_id: Optional[int] = None,
+    focus_kp_code: Optional[str] = None,
+) -> Optional[dict]:
+    now = datetime.now(timezone.utc)
+    all_kps = db.query(KnowledgePoint).order_by(KnowledgePoint.order_index.asc()).all()
+    kp_by_code = {kp.code: kp for kp in all_kps}
+    mastery_map = get_mastery_map(db, student_id)
+    all_cases = db.query(Case).order_by(Case.difficulty.asc(), Case.id.asc()).all()
+    if not all_cases:
+        return None
+
+    attempts = (
+        db.query(Attempt)
+        .filter(Attempt.student_id == student_id)
+        .order_by(Attempt.created_at.desc())
+        .all()
+    )
+    solved_case_ids = {a.case_id for a in attempts if a.is_correct}
+    recent_case_ids = [a.case_id for a in attempts[:2]]
+
+    # 1. Determine target knowledge point
+    target_kp: Optional[KnowledgePoint] = None
+    reason_mode = "weak_spot"
+
+    if focus_kp_code and focus_kp_code in kp_by_code:
+        target_kp = kp_by_code[focus_kp_code]
+        reason_mode = "user_selected"
+    else:
+        # Check due spaced-repetition reviews first (only if mastered/proficient and due)
+        due_reviews = []
+        for kp in all_kps:
+            rec = mastery_map.get(kp.code)
+            if (
+                rec
+                and rec.status in ("proficient", "mastered")
+                and rec.next_review_at is not None
+            ):
+                next_rev = rec.next_review_at
+                if next_rev.tzinfo is None:
+                    next_rev = next_rev.replace(tzinfo=timezone.utc)
+                if next_rev <= now:
+                    due_reviews.append((kp, rec))
+
+        if due_reviews:
+            target_kp = due_reviews[0][0]
+            reason_mode = "spaced_review"
+        else:
+            # Find unlocked KPs sorted by weakness & error streak
+            unlocked_candidates = []
+            for kp in all_kps:
+                rec = mastery_map.get(kp.code)
+                score = rec.mastery_score if rec else 0.35
+                streak = rec.recent_error_streak if rec else 0
+                if check_prerequisites_met(kp, mastery_map) and score < 0.85:
+                    # Lower priority_val = more urgent
+                    priority_val = score - (streak * 0.12) + (kp.level * 0.04)
+                    unlocked_candidates.append((priority_val, kp, rec))
+
+            if unlocked_candidates:
+                unlocked_candidates.sort(key=lambda x: x[0])
+                target_kp = unlocked_candidates[0][1]
+                rec = unlocked_candidates[0][2]
+                if rec and (rec.status == "weak" or rec.recent_error_streak > 0):
+                    reason_mode = "weak_spot"
+                else:
+                    reason_mode = "progression"
+            else:
+                # All mastered -> pick highest level challenge or review
+                target_kp = all_kps[-1]
+                reason_mode = "mastery_challenge"
+
+    # 2. Score each candidate case for target_kp
+    best_case: Optional[Case] = None
+    best_score = -1e9
+
+    for c in all_cases:
+        if exclude_case_id and c.id == exclude_case_id and len(all_cases) > 1:
+            continue
+
+        s = 0.0
+        if target_kp and target_kp.code in (c.knowledge_point_codes or []):
+            s += 50.0
+        # Prefer unseen or unsolved cases to verify genuine transfer
+        if c.id not in solved_case_ids:
+            s += 22.0
+        # Avoid repeating immediately just-attempted case
+        if c.id in recent_case_ids:
+            s -= 18.0
+        # Align difficulty with target_kp level
+        if target_kp:
+            diff_gap = abs(c.difficulty - target_kp.level)
+            s -= diff_gap * 8.0
+        # Bonus if all KPs in the case have their prerequisites met
+        prereq_ok = all(
+            check_prerequisites_met(kp_by_code[code], mastery_map)
+            for code in (c.knowledge_point_codes or [])
+            if code in kp_by_code
+        )
+        if prereq_ok:
+            s += 10.0
+
+        if s > best_score:
+            best_score = s
+            best_case = c
+
+    if not best_case:
+        best_case = all_cases[0]
+
+    rec = mastery_map.get(target_kp.code) if target_kp else None
+    mastery_pct = int(round((rec.mastery_score if rec else 0.35) * 100))
+
+    reason_map = {
+        "weak_spot": f"检测到你在【{target_kp.name_zh}】目前掌握度为 {mastery_pct}%，存在薄弱环节或近期错误。系统为你优先安排难度 Level {best_case.difficulty} 的针对性训练以巩固核心概念。",
+        "spaced_review": f"【{target_kp.name_zh}】已到达间隔复习节点，推荐通过本案例检验长期记忆与迁移能力。",
+        "progression": f"前置知识点已达标，下一步建议攻克【{target_kp.name_zh}】（当前 {mastery_pct}%），循序渐进提升至 Level {best_case.difficulty}。",
+        "user_selected": f"已按你的选择锁定知识点【{target_kp.name_zh}】，推荐最具针对性的训练案例。",
+        "mastery_challenge": f"基础与进阶知识点均已掌握良好，推荐高阶综合解析案例检验完整结构推断能力。",
+    }
+
+    return {
+        "case_id": best_case.id,
+        "case_code": best_case.code,
+        "title": best_case.title,
+        "subtitle": best_case.subtitle,
+        "difficulty": best_case.difficulty,
+        "formula": best_case.formula,
+        "target_knowledge_point": {
+            "code": target_kp.code,
+            "name_zh": target_kp.name_zh,
+            "name_en": target_kp.name_en,
+            "mastery_score": rec.mastery_score if rec else 0.35,
+        }
+        if target_kp
+        else None,
+        "reason_mode": reason_mode,
+        "reason": reason_map.get(reason_mode, "根据你的当前知识画像智能推荐。"),
+    }

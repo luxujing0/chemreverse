@@ -1,0 +1,17 @@
+# Dependencies & virtualenvs
+backend/.venv
+frontend/node_modules
+frontend/dist
+
+# Local databases & caches
+*.db
+*.sqlite
+*.sqlite3
+__pycache__
+.pytest_cache
+.env
+
+# Git & IDE
+.git
+.vscode
+.idea

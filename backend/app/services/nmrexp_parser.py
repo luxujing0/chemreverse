@@ -1,0 +1,237 @@
+"""
+NMRexp Experimental ¹H NMR String Parser & RDKit Quality Gate.
+Supports both:
+1. Standard literature ¹H NMR text strings, e.g.:
+   "1H NMR (400 MHz, CDCl3) δ 7.83 (d, J = 8.8 Hz, 2H), 7.00 (d, J = 8.8 Hz, 2H), 3.88 (s, 3H)"
+2. Structured NMRexp / FairNMR500 peak-list records.
+
+Every imported record passes RDKit SMILES canonicalization, molecular formula & IHD calculation,
+and strict H-integration conservation verification.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any, Optional
+
+from ..chemistry.validator import (
+    RDKIT_AVAILABLE,
+    calculate_ihd,
+    canonicalize_smiles,
+    get_molecular_formula,
+)
+
+MULTIPLICITY_ZH_MAP = {
+    "s": "单峰 (singlet)",
+    "br s": "宽单峰 (broad singlet)",
+    "brs": "宽单峰 (broad singlet)",
+    "d": "二重峰 (doublet)",
+    "t": "三重峰 (triplet)",
+    "q": "四重峰 (quartet)",
+    "quint": "五重峰 (quintet)",
+    "sext": "六重峰 (sextet)",
+    "sept": "七重峰 (septet)",
+    "dd": "双二重峰 (doublet of doublets)",
+    "dt": "双三重峰 (doublet of triplets)",
+    "td": "三二重峰 (triplet of doublets)",
+    "ddd": "双双二重峰 (ddd)",
+    "m": "多重峰 (multiplet)",
+}
+
+
+def _extract_h_count(formula: str) -> int:
+    m = re.search(r"H(\d*)", formula or "")
+    if not m:
+        return 0
+    return int(m.group(1)) if m.group(1) else 1
+
+
+def _infer_shift_category(ppm: float, multiplicity: str) -> str:
+    if ppm >= 10.3:
+        return "exchangeable_acid"
+    if ppm >= 8.9:
+        return "formate_aldehyde"
+    if ppm >= 6.4:
+        return "aromatic"
+    if ppm >= 4.7:
+        return "alkene"
+    if ppm >= 3.2:
+        return "alpha_oxygen"
+    if ppm >= 2.0:
+        return "alpha_carbonyl"
+    return "aliphatic"
+
+
+def parse_hnmr_string(nmr_text: str) -> dict[str, Any]:
+    """
+    Parse a standard experimental ¹H NMR literature string into structured metadata + signals.
+    """
+    text = nmr_text.strip()
+
+    # Extract frequency (MHz) and solvent if present in header
+    freq_match = re.search(r"(\d{2,4})\s*MHz", text, flags=re.IGNORECASE)
+    frequency_mhz = int(freq_match.group(1)) if freq_match else 400
+
+    solvent_match = re.search(
+        r"(CDCl3|DMSO-d6|CD3OD|D2O|C6D6|CD2Cl2|Acetone-d6|CD3CN)",
+        text,
+        flags=re.IGNORECASE,
+    )
+    solvent = solvent_match.group(1) if solvent_match else "CDCl3"
+
+    # Match peak tokens like: 7.83 (d, J = 8.8 Hz, 2H) or 7.45-7.32 (m, 5H)
+    peak_pattern = re.compile(
+        r"(\d+(?:\.\d+)?)\s*(?:[-–—]\s*(\d+(?:\.\d+)?))?\s*\(([^)]+)\)"
+    )
+
+    signals: list[dict[str, Any]] = []
+    for idx, match in enumerate(peak_pattern.finditer(text)):
+        p1 = float(match.group(1))
+        p2 = float(match.group(2)) if match.group(2) else None
+        ppm = round((p1 + p2) / 2.0, 2) if p2 is not None else round(p1, 2)
+        inside = match.group(3).strip()
+
+        # Integration (e.g., 2H, 3 H)
+        h_match = re.search(r"(\d+(?:\.\d+)?)\s*H\b", inside, flags=re.IGNORECASE)
+        integration = int(round(float(h_match.group(1)))) if h_match else 1
+
+        # Coupling constants (e.g., J = 8.8 Hz or J = 16.0, 7.7 Hz)
+        j_values: list[float] = []
+        j_match = re.search(
+            r"J\s*=\s*([\d.,\s]+?)\s*Hz", inside, flags=re.IGNORECASE
+        )
+        if j_match:
+            for num in re.findall(r"\d+(?:\.\d+)?", j_match.group(1)):
+                j_values.append(round(float(num), 1))
+
+        # Multiplicity token (first non-J, non-H token)
+        mult_raw = "m"
+        first_part = inside.split(",")[0].strip().lower()
+        if first_part in MULTIPLICITY_ZH_MAP:
+            mult_raw = "s" if first_part in ("br s", "brs") else first_part
+            mult_zh = MULTIPLICITY_ZH_MAP[first_part]
+        else:
+            m_tok = re.search(
+                r"\b(br\s*s|dd|dt|td|ddd|sept|sext|quint|s|d|t|q|m)\b",
+                inside,
+                flags=re.IGNORECASE,
+            )
+            if m_tok:
+                tok = re.sub(r"\s+", " ", m_tok.group(1).lower())
+                mult_raw = "s" if tok == "br s" else tok
+                mult_zh = MULTIPLICITY_ZH_MAP.get(tok, f"多重峰 ({tok})")
+            else:
+                mult_zh = MULTIPLICITY_ZH_MAP["m"]
+
+        signals.append(
+            {
+                "label": f"H-{chr(ord('a') + idx)}",
+                "ppm": ppm,
+                "integration": max(1, integration),
+                "multiplicity": mult_raw,
+                "multiplicity_zh": mult_zh,
+                "j_values_hz": j_values,
+                "coupled_to": [],
+                "shift_category": _infer_shift_category(ppm, mult_raw),
+            }
+        )
+
+    # Sort descending by ppm and re-label H-a, H-b, ...
+    signals.sort(key=lambda s: s["ppm"], reverse=True)
+    for idx, sig in enumerate(signals):
+        sig["label"] = f"H-{chr(ord('a') + idx)}"
+
+    # Infer coupling partners when two signals share a J value within ±0.3 Hz
+    for i in range(len(signals)):
+        for j in range(i + 1, len(signals)):
+            ji = signals[i]["j_values_hz"]
+            jj = signals[j]["j_values_hz"]
+            if any(abs(a - b) <= 0.3 for a in ji for b in jj):
+                signals[i]["coupled_to"].append(signals[j]["label"])
+                signals[j]["coupled_to"].append(signals[i]["label"])
+
+    return {
+        "frequency_mhz": frequency_mhz,
+        "solvent": solvent,
+        "signals": signals,
+    }
+
+
+def validate_nmrexp_entry(
+    smiles: str,
+    nmr_text: Optional[str] = None,
+    structured_peaks: Optional[list[dict[str, Any]]] = None,
+    solvent: str = "CDCl3",
+    frequency_mhz: int = 400,
+    source_id: str = "NMRexp",
+) -> dict[str, Any]:
+    """
+    Validate an experimental NMRexp entry (either string or structured peaks) with RDKit.
+    """
+    canon = canonicalize_smiles(smiles)
+    if not canon:
+        return {"valid": False, "reason": "SMILES 无法通过 RDKit 化学结构校验"}
+
+    formula = get_molecular_formula(canon) or ""
+    ihd = calculate_ihd(canon) or 0.0
+    expected_h = _extract_h_count(formula)
+
+    if nmr_text:
+        parsed = parse_hnmr_string(nmr_text)
+        signals = parsed["signals"]
+        solvent = parsed["solvent"]
+        frequency_mhz = parsed["frequency_mhz"]
+    elif structured_peaks:
+        signals = []
+        sorted_peaks = sorted(
+            structured_peaks, key=lambda p: float(p.get("delta_ppm", 0.0)), reverse=True
+        )
+        for idx, p in enumerate(sorted_peaks):
+            ppm = round(float(p.get("delta_ppm", 0.0)), 2)
+            mult = str(p.get("multiplicity", "m")).strip().lower()
+            mult_norm = "s" if mult in ("br s", "brs") else mult
+            j_vals = [round(float(x), 1) for x in (p.get("j_hz") or [])]
+            nh = max(1, int(round(float(p.get("n_hydrogens", 1)))))
+            signals.append(
+                {
+                    "label": f"H-{chr(ord('a') + idx)}",
+                    "ppm": ppm,
+                    "integration": nh,
+                    "multiplicity": mult_norm,
+                    "multiplicity_zh": MULTIPLICITY_ZH_MAP.get(mult, f"多重峰 ({mult})"),
+                    "j_values_hz": j_vals,
+                    "coupled_to": [],
+                    "shift_category": _infer_shift_category(ppm, mult_norm),
+                }
+            )
+        for i in range(len(signals)):
+            for j in range(i + 1, len(signals)):
+                if any(
+                    abs(a - b) <= 0.3
+                    for a in signals[i]["j_values_hz"]
+                    for b in signals[j]["j_values_hz"]
+                ):
+                    signals[i]["coupled_to"].append(signals[j]["label"])
+                    signals[j]["coupled_to"].append(signals[i]["label"])
+    else:
+        return {"valid": False, "reason": "未提供 ¹H NMR 字符串或峰列表"}
+
+    total_h = sum(s["integration"] for s in signals)
+    h_balanced = (total_h == expected_h) if expected_h > 0 else False
+
+    return {
+        "valid": bool(signals) and h_balanced,
+        "rdkit_available": RDKIT_AVAILABLE,
+        "source_id": source_id,
+        "canonical_smiles": canon,
+        "formula": formula,
+        "degree_of_unsaturation": ihd,
+        "expected_h": expected_h,
+        "parsed_h": total_h,
+        "h_balanced": h_balanced,
+        "solvent": solvent,
+        "frequency_mhz": frequency_mhz,
+        "signals": signals,
+        "reason": "RDKit 分子式与总氢积分校验通过"
+        if (signals and h_balanced)
+        else f"总氢积分不匹配：谱图积分和 {total_h}H ≠ 分子式 {formula} ({expected_h}H)",
+    }

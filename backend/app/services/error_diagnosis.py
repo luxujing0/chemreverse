@@ -1,0 +1,262 @@
+"""
+Process-level Error Diagnosis Engine for ¹H NMR problem solving.
+Analyzes signal-by-signal judgments, fragment selection, reasoning text,
+and RDKit structure verification, distinguishing single slips from recurring gaps.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+from sqlalchemy.orm import Session
+
+from ..chemistry.validator import StructureVerificationResult
+from ..models import Case, ErrorRecord, Signal
+from ..schemas import SignalAnalysisInput
+
+
+SHIFT_CATEGORY_LABELS = {
+    "aliphatic": "饱和烷烃区 (0.8–1.8 ppm)",
+    "alpha_carbonyl": "羰基 α-位 (2.0–3.1 ppm)",
+    "benzylic": "苄位 (2.3–2.9 ppm)",
+    "alkyne": "末端炔烃屏蔽区 -C≡C-H (1.8–3.2 ppm)",
+    "alpha_halogen": "连卤素 α-位 (3.0–4.5 ppm)",
+    "alpha_oxygen": "连氧 α-位 (3.2–4.5 ppm)",
+    "exchangeable_amine": "活泼胺基/醇羟基区 (1.0–5.0 ppm, D₂O 交换)",
+    "alkene": "烯烃区 C=C-H (4.8–7.6 ppm)",
+    "aromatic": "芳香/杂芳区 (6.5–8.8 ppm)",
+    "formate_aldehyde": "醛基/甲酸酯/螯合酚羟基区 (8.0–11.5 ppm)",
+    "exchangeable_acid": "羧酸超低场活泼氢 -COOH (10.5–13.0 ppm, D₂O 交换)",
+}
+
+
+@dataclass
+class DiagnosedError:
+    knowledge_point_code: str
+    error_type: str
+    severity: str  # slip | recurring_gap
+    detail: str
+
+
+@dataclass
+class DiagnosisResult:
+    correct_judgments: list[str]
+    errors: list[DiagnosedError]
+    process_score: float  # 0..100
+    kp_outcomes: dict[str, bool]  # kp_code -> passed in this attempt
+
+
+def _classify_severity(db: Session, student_id: int, kp_code: str, error_type: str) -> str:
+    """Distinguish a one-off slip from a recurring knowledge gap."""
+    prior_count = (
+        db.query(ErrorRecord)
+        .filter(
+            ErrorRecord.student_id == student_id,
+            ErrorRecord.knowledge_point_code == kp_code,
+            ErrorRecord.error_type == error_type,
+        )
+        .count()
+    )
+    return "recurring_gap" if prior_count >= 1 else "slip"
+
+
+def diagnose_attempt(
+    db: Session,
+    student_id: int,
+    case: Case,
+    signals: list[Signal],
+    signal_analyses: list[SignalAnalysisInput],
+    selected_fragments: list[str],
+    reasoning_text: str,
+    verification: StructureVerificationResult,
+) -> DiagnosisResult:
+    correct_judgments: list[str] = []
+    errors: list[DiagnosedError] = []
+    kp_outcomes: dict[str, bool] = {kp: True for kp in case.knowledge_point_codes}
+
+    signal_map = {s.label: s for s in signals}
+    total_checks = 0
+    passed_checks = 0
+
+    # 1. Per-signal analysis checks
+    for item in signal_analyses:
+        sig = signal_map.get(item.signal_label)
+        if not sig:
+            continue
+
+        # Chemical shift category
+        if item.shift_category:
+            total_checks += 1
+            if item.shift_category == sig.shift_category:
+                passed_checks += 1
+                correct_judgments.append(
+                    f"信号 {sig.label} (δ {sig.ppm:.2f} ppm) 的化学位移环境判断准确（{SHIFT_CATEGORY_LABELS.get(sig.shift_category, sig.shift_category)}）。"
+                )
+            else:
+                sev = _classify_severity(db, student_id, "chemical_shift", "shift_error")
+                expected_label = SHIFT_CATEGORY_LABELS.get(sig.shift_category, sig.shift_category)
+                given_label = SHIFT_CATEGORY_LABELS.get(item.shift_category, item.shift_category)
+                errors.append(
+                    DiagnosedError(
+                        knowledge_point_code="chemical_shift",
+                        error_type="shift_error",
+                        severity=sev,
+                        detail=f"信号 {sig.label} (δ {sig.ppm:.2f} ppm) 被归类为「{given_label}」，但实际属于「{expected_label}」。注意区分不同电负性/共轭基团的去屏蔽强弱。",
+                    )
+                )
+                kp_outcomes["chemical_shift"] = False
+
+        # Integration check
+        if item.integration_guess is not None:
+            total_checks += 1
+            if item.integration_guess == sig.integration:
+                passed_checks += 1
+                correct_judgments.append(f"信号 {sig.label} 的氢原子积分判断正确（{sig.integration}H）。")
+            else:
+                sev = _classify_severity(db, student_id, "integration", "integration_error")
+                errors.append(
+                    DiagnosedError(
+                        knowledge_point_code="integration",
+                        error_type="integration_error",
+                        severity=sev,
+                        detail=f"信号 {sig.label} 积分填写为 {item.integration_guess}H，实际应为 {sig.integration}H。请结合分子式 {case.formula} 的总氢数核对积分归一化。",
+                    )
+                )
+                kp_outcomes["integration"] = False
+
+        # Multiplicity check
+        if item.multiplicity_guess:
+            total_checks += 1
+            if item.multiplicity_guess.lower() == sig.multiplicity.lower():
+                passed_checks += 1
+                correct_judgments.append(f"信号 {sig.label} 的多重性识别正确（{sig.multiplicity_zh}）。")
+            else:
+                sev = _classify_severity(db, student_id, "multiplicity", "multiplicity_error")
+                # Detect classic n+1 vs self-integration confusion
+                extra_diag = ""
+                if (
+                    item.multiplicity_guess == "t"
+                    and sig.integration == 2
+                    and sig.multiplicity == "q"
+                ) or (
+                    item.multiplicity_guess == "q"
+                    and sig.integration == 3
+                    and sig.multiplicity == "t"
+                ):
+                    extra_diag = " 你可能混淆了“自身积分氢数”与“相邻碳氢原子数 n”：n+1 规则中的 n 指的是邻碳上的等价氢数量，而非该组信号自身的积分！"
+                errors.append(
+                    DiagnosedError(
+                        knowledge_point_code="multiplicity",
+                        error_type="multiplicity_error",
+                        severity=sev,
+                        detail=f"信号 {sig.label} (δ {sig.ppm:.2f} ppm) 多重性选为 {item.multiplicity_guess}，实际为 {sig.multiplicity_zh}。{extra_diag}",
+                    )
+                )
+                kp_outcomes["multiplicity"] = False
+
+        # Coupling partner check
+        if item.coupled_to_guess:
+            total_checks += 1
+            expected_set = set(sig.coupled_to)
+            given_set = set(item.coupled_to_guess)
+            if given_set == expected_set:
+                passed_checks += 1
+                correct_judgments.append(f"信号 {sig.label} 的自旋偶合配对判断准确（与 {', '.join(sig.coupled_to) or '无'} 偶合）。")
+            else:
+                sev = _classify_severity(db, student_id, "spin_coupling", "coupling_error")
+                j_hint = f"（注意 J = {sig.j_values_hz[0]} Hz 的信号互为偶合对）" if sig.j_values_hz else "（该信号为单峰，不与其他信号偶合）"
+                errors.append(
+                    DiagnosedError(
+                        knowledge_point_code="spin_coupling",
+                        error_type="coupling_error",
+                        severity=sev,
+                        detail=f"信号 {sig.label} 的偶合对象判断有偏差：你选择了 {', '.join(sorted(given_set))}，请通过比较相同偶合常数 J 来配对。{j_hint}",
+                    )
+                )
+                kp_outcomes["spin_coupling"] = False
+                if "coupling_constant" in case.knowledge_point_codes:
+                    kp_outcomes["coupling_constant"] = False
+
+    # 2. Fragment recognition checks
+    if selected_fragments:
+        expected_frags = set(case.expected_fragments)
+        given_frags = set(selected_fragments)
+        matched = expected_frags & given_frags
+        missing = expected_frags - given_frags
+        extra = given_frags - expected_frags
+        total_checks += 1
+        if matched == expected_frags and not extra:
+            passed_checks += 1
+            correct_judgments.append(f"核心结构片段识别完全准确：{', '.join(sorted(matched))}。")
+        else:
+            if matched:
+                correct_judgments.append(f"已正确识别部分结构片段：{', '.join(sorted(matched))}。")
+            sev = _classify_severity(db, student_id, "fragment_recognition", "fragment_error")
+            parts = []
+            if missing:
+                parts.append(f"遗漏关键片段：{', '.join(sorted(missing))}")
+            if extra:
+                parts.append(f"存在与谱图矛盾的片段：{', '.join(sorted(extra))}")
+            errors.append(
+                DiagnosedError(
+                    knowledge_point_code="fragment_recognition",
+                    error_type="fragment_error",
+                    severity=sev,
+                    detail="；".join(parts) + "。建议结合位移区间与积分/裂分重新核对碎片。",
+                )
+            )
+            kp_outcomes["fragment_recognition"] = False
+
+    # 3. Natural-language reasoning misconception heuristic check
+    if reasoning_text.strip():
+        rt = reasoning_text.lower()
+        if ("自身" in reasoning_text and "裂分" in reasoning_text) or ("2h所以三重" in rt):
+            sev = _classify_severity(db, student_id, "multiplicity", "concept_error")
+            errors.append(
+                DiagnosedError(
+                    knowledge_point_code="multiplicity",
+                    error_type="concept_error",
+                    severity=sev,
+                    detail="在你的推理说明中检测到概念混淆：峰裂分由“相邻碳上非等价氢原子数 n”决定 (n+1)，而不是由自身氢数决定。",
+                )
+            )
+            kp_outcomes["multiplicity"] = False
+
+    # 4. Final chemical structure verification (RDKit)
+    total_checks += 2  # structure carries higher weight
+    if verification.is_exact_match:
+        passed_checks += 2
+        correct_judgments.append(f"最终分子结构验证通过：{verification.message}")
+    else:
+        primary_kp = case.knowledge_point_codes[0] if case.knowledge_point_codes else "full_structure_elucidation"
+        err_type = "structure_error"
+        if not verification.formula_match and verification.valid_smiles:
+            detail = f"{verification.message} 请先确认所有信号积分之和与分子式 {case.formula} 一致。"
+        elif verification.formula_match:
+            detail = f"{verification.message} 你的分子式正确，说明主要差距在于官能团连接位置、对称性或取代模式判断。"
+            if "aromatic_substitution" in case.knowledge_point_codes:
+                primary_kp = "aromatic_substitution"
+            elif "chemical_equivalence" in case.knowledge_point_codes:
+                primary_kp = "chemical_equivalence"
+                err_type = "equivalence_error"
+        else:
+            detail = verification.message
+
+        sev = _classify_severity(db, student_id, primary_kp, err_type)
+        errors.append(
+            DiagnosedError(
+                knowledge_point_code=primary_kp,
+                error_type=err_type,
+                severity=sev,
+                detail=detail,
+            )
+        )
+        for kp in case.knowledge_point_codes:
+            kp_outcomes[kp] = False
+
+    process_score = round((passed_checks / max(total_checks, 1)) * 100.0, 1)
+    return DiagnosisResult(
+        correct_judgments=correct_judgments,
+        errors=errors,
+        process_score=process_score,
+        kp_outcomes=kp_outcomes,
+    )

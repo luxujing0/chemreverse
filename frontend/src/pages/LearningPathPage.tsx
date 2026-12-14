@@ -1,0 +1,155 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, CheckCircle2, Lock, Play, Unlock } from 'lucide-react';
+import { api } from '../api/client';
+import { MasteryBadge, MasteryBar } from '../components/MasteryBadge';
+import type { MasteryItem } from '../types/nmr';
+import { ChemText } from '../utils/chemFormat';
+import { kpNameZh } from '../utils/kpLabels';
+
+interface Props {
+  studentId: number;
+  onOpenCase: (caseId: number) => void;
+}
+
+const LEVEL_NAMES: Record<number, string> = {
+  1: 'Level 1 · 基础化学位移与信号识别',
+  2: 'Level 2 · 积分与氢原子等价性',
+  3: 'Level 3 · 峰裂分与自旋偶合关系',
+  4: 'Level 4 · 局部结构片段与芳香取代',
+  5: 'Level 5 · 综合氢谱解析与完整结构推断',
+};
+
+export const LearningPathPage: React.FC<Props> = ({ studentId, onOpenCase }) => {
+  const [items, setItems] = useState<MasteryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    api
+      .getLearningPath(studentId)
+      .then((res) => setItems(res.items))
+      .finally(() => setLoading(false));
+  }, [studentId]);
+
+  const handleTargetedPractice = async (kpCode: string) => {
+    const rec = await api.getRecommendedCase(studentId, kpCode);
+    onOpenCase(rec.case_id);
+  };
+
+  if (loading) {
+    return <div className="py-16 text-center text-sm text-slate-400">正在加载 ¹H NMR 知识体系...</div>;
+  }
+
+  const levels = [1, 2, 3, 4, 5];
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h2 className="text-xl font-bold text-white">¹H NMR 知识体系与自适应学习路径</h2>
+        <p className="text-xs text-slate-400 mt-1">
+          共 12 项大学本科核心知识点（涵盖位移、等价性、积分、裂分、偶合常数、活泼氢 D₂O 交换、芳香/杂芳取代、非对映异构氢与综合推断）。
+        </p>
+      </div>
+
+      {levels.map((lvl) => {
+        const group = items.filter((i) => i.knowledge_point.level === lvl);
+        if (group.length === 0) return null;
+        return (
+          <section key={lvl} className="space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-cyan-400" />
+              <h3 className="text-sm font-semibold text-cyan-200">{LEVEL_NAMES[lvl]}</h3>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {group.map((item) => {
+                const kp = item.knowledge_point;
+                return (
+                  <div
+                    key={kp.code}
+                    className={`rounded-2xl border p-5 space-y-3 transition ${
+                      item.prerequisites_met
+                        ? 'border-slate-800 bg-slate-900/80'
+                        : 'border-slate-800/70 bg-slate-950/60 opacity-85'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          {item.prerequisites_met ? (
+                            <Unlock className="w-3.5 h-3.5 text-cyan-400" />
+                          ) : (
+                            <Lock className="w-3.5 h-3.5 text-slate-500" />
+                          )}
+                          <h4 className="text-sm font-bold text-white">{kp.name_zh}</h4>
+                          <span className="text-xs text-slate-500">{kp.name_en}</span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">{kp.description}</p>
+                      </div>
+                      <MasteryBadge status={item.status} />
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <span>掌握度 {Math.round(item.mastery_score * 100)}%</span>
+                        <span>
+                          练习 {item.attempts_count} 次 · 提示依赖 {Math.round(item.hint_dependency * 100)}%
+                        </span>
+                      </div>
+                      <MasteryBar score={item.mastery_score} status={item.status} />
+                    </div>
+
+                    {kp.prerequisites.length > 0 && (
+                      <div className="text-[11px] text-slate-500">
+                        前置知识：{kp.prerequisites.map(kpNameZh).join(' · ')}
+                        {!item.prerequisites_met && (
+                          <span className="ml-2 text-amber-400">（建议先巩固前置知识）</span>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {kp.key_concepts.map((c) => (
+                        <span
+                          key={c}
+                          className="rounded-md bg-slate-800/90 px-2 py-0.5 text-[11px] text-slate-300"
+                        >
+                          {c}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        {(item.related_cases || []).map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => onOpenCase(c.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-200 hover:border-cyan-500/60 transition"
+                          >
+                            {c.solved && <CheckCircle2 className="w-3 h-3 text-emerald-400" />}
+                            {c.code} (<ChemText text={c.formula} />)
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleTargetedPractice(kp.code)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 border border-cyan-500/35 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/25 transition"
+                      >
+                        <Play className="w-3 h-3" />
+                        专项训练
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+};

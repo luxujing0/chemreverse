@@ -1,0 +1,275 @@
+"""
+AI Personal Tutor Service.
+Provides:
+- 4-level progressive hint ladder (never spoils answer on Levels 1-3)
+- Personalized post-attempt diagnostic feedback
+- Natural-language Q&A aware of student's mastery portrait and error history
+"""
+from __future__ import annotations
+
+from typing import Optional
+from sqlalchemy.orm import Session
+
+from ..models import Case, ErrorRecord, KnowledgePoint, MasteryRecord, Student, TutorConversation
+from .error_diagnosis import DiagnosisResult
+from .llm_client import llm_client
+
+
+HINT_LEVEL_LABELS = {
+    1: "提示 1 · 引导重新观察谱图",
+    2: "提示 2 · 提醒核心知识点",
+    3: "提示 3 · 明确分析方向",
+    4: "提示 4 · 完整解谱讲解",
+}
+
+
+def _student_context_summary(db: Session, student_id: int) -> str:
+    rows = (
+        db.query(MasteryRecord, KnowledgePoint)
+        .join(KnowledgePoint, MasteryRecord.knowledge_point_id == KnowledgePoint.id)
+        .filter(MasteryRecord.student_id == student_id)
+        .all()
+    )
+    weak = [f"{kp.name_zh}({int(r.mastery_score*100)}%)" for r, kp in rows if r.mastery_score < 0.5]
+    strong = [f"{kp.name_zh}({int(r.mastery_score*100)}%)" for r, kp in rows if r.mastery_score >= 0.7]
+    recent_errors = (
+        db.query(ErrorRecord)
+        .filter(ErrorRecord.student_id == student_id)
+        .order_by(ErrorRecord.created_at.desc())
+        .limit(5)
+        .all()
+    )
+    err_summary = "; ".join(f"{e.error_type}({e.severity})" for e in recent_errors) or "暂无近期错误"
+    return (
+        f"薄弱知识点: {', '.join(weak) or '暂无明显薄弱点'} | "
+        f"掌握良好: {', '.join(strong) or '尚在评估'} | "
+        f"近期错误模式: {err_summary}"
+    )
+
+
+def generate_progressive_hint(
+    db: Session,
+    student: Student,
+    case: Case,
+    hint_level: int,
+    current_analysis: dict,
+    reasoning_text: str = "",
+) -> TutorConversation:
+    level_key = str(hint_level)
+    base_hint = (case.hints or {}).get(level_key, "请先观察各信号的化学位移、积分比与裂分多重性。")
+    level_title = HINT_LEVEL_LABELS.get(hint_level, f"提示 {hint_level}")
+
+    student_ctx = _student_context_summary(db, student.id)
+    signal_desc = "; ".join(
+        f"{s.label}: δ {s.ppm:.2f} ppm ({s.integration}H, {s.multiplicity}, J={s.j_values_hz})"
+        for s in (case.spectrum.signals if case.spectrum else [])
+    )
+
+    if hint_level < 4:
+        spoiler_rule = "严禁直接说出目标分子的中文名、英文名或 SMILES！只按指定层级引导思考。"
+    else:
+        spoiler_rule = "现在学生请求第 4 级完整讲解，请清晰给出完整推导步骤、分子结构及每个信号的归属。"
+
+    system_prompt = (
+        "你是 ChemReverse 的大学有机化学 ¹H NMR AI 私人导师。"
+        "你的使命是帮助学生学会独立解谱，而不是替学生直接做题。"
+        "语气专业、严谨、耐心、鼓励，使用中文并适度保留英文术语。"
+        f"{spoiler_rule}"
+    )
+    user_prompt = (
+        f"【学生画像】{student_ctx}\n"
+        f"【当前案件】{case.code} {case.title} | 分子式 {case.formula} | IHD={case.degree_of_unsaturation}\n"
+        f"【谱图信号】{signal_desc}\n"
+        f"【学生当前思路】{reasoning_text or '尚未填写'}\n"
+        f"【请求层级】{level_title}\n"
+        f"【教学参考底稿】{base_hint}\n"
+        "请结合学生薄弱点与当前思路，输出 120–220 字的高质量引导提示。"
+    )
+
+    fallback = f"【{level_title}】\n{base_hint}"
+    if hint_level == 4 and case.step_by_step_solution:
+        steps_str = "\n".join(f"{i+1}. {s}" for i, s in enumerate(case.step_by_step_solution))
+        fallback = f"【{level_title}】\n{base_hint}\n\n完整推导步骤：\n{steps_str}"
+
+    content, model_used = llm_client.generate(system_prompt, user_prompt, fallback)
+
+    msg = TutorConversation(
+        student_id=student.id,
+        case_id=case.id,
+        role="tutor",
+        message_type="hint",
+        hint_level=hint_level,
+        content=content,
+        model_used=model_used,
+    )
+    db.add(msg)
+    db.flush()
+    return msg
+
+
+def generate_attempt_feedback(
+    db: Session,
+    student: Student,
+    case: Case,
+    diagnosis: DiagnosisResult,
+    is_correct: bool,
+    reasoning_text: str,
+) -> tuple[str, str]:
+    student_ctx = _student_context_summary(db, student.id)
+
+    correct_lines = "\n".join(f"- {c}" for c in diagnosis.correct_judgments) or "- 尚未提交分步信号分析"
+    error_lines = (
+        "\n".join(
+            f"- [{e.knowledge_point_code} | {'持续薄弱点' if e.severity == 'recurring_gap' else '偶发失误'}] {e.detail}"
+            for e in diagnosis.errors
+        )
+        or "- 无明显错误"
+    )
+
+    if is_correct:
+        fallback = (
+            f"解谱成功！你正确推断出 {case.target_name_zh} ({case.target_name_en})，过程得分 {diagnosis.process_score} 分。\n\n"
+            f"做得好的地方：\n{correct_lines}\n\n"
+            f"复习建议：可以把每个信号的位移区间和裂分原因再口头复述一遍，巩固迁移能力。"
+        )
+    else:
+        recurring = [e for e in diagnosis.errors if e.severity == "recurring_gap"]
+        rec_note = (
+            f"\n\n⚠️ 导师特别提醒：系统注意到你在「{recurring[0].knowledge_point_code}」上连续出现同类错误，这属于持续性知识漏洞而非偶然笔误。建议先点击【提示 2】复习概念，再重新观察谱图。"
+            if recurring
+            else "\n\n下一步建议：不要急于看答案，先针对上述错误点点击谱图信号放大核对，或使用【提示 1 / 提示 2】逐步修正。"
+        )
+        fallback = (
+            f"本次提交尚未完全匹配目标结构（过程得分 {diagnosis.process_score} 分）。\n\n"
+            f"你判断正确的部分：\n{correct_lines}\n\n"
+            f"需要修正的诊断点：\n{error_lines}"
+            f"{rec_note}"
+        )
+
+    spoiler_guard = (
+        "学生已答对，可以完整总结目标分子的结构特征。"
+        if is_correct
+        else "学生本次未答对，切勿直接公布最终答案分子名或 SMILES！请只指出正确的部分、出错的知识点原因与改进方向。"
+    )
+    system_prompt = (
+        "你是 ChemReverse 的 ¹H NMR AI 私人导师。请基于结构化诊断结果给出清晰的个性化反馈。"
+        f"{spoiler_guard}"
+    )
+    user_prompt = (
+        f"【学生画像】{student_ctx}\n"
+        f"【案件】{case.code} {case.title} ({case.formula}, IHD={case.degree_of_unsaturation})\n"
+        f"【最终是否正确】{'是' if is_correct else '否'} | 过程得分 {diagnosis.process_score}\n"
+        f"【学生推理说明】{reasoning_text or '未填写'}\n"
+        f"【正确判断】\n{correct_lines}\n"
+        f"【诊断错误】\n{error_lines}\n"
+        "请分点输出：1) 肯定正确判断；2) 剖析错误原因与涉及知识点；3) 给出下一步改进建议（150-260字）。"
+    )
+
+    content, model_used = llm_client.generate(system_prompt, user_prompt, fallback)
+
+    db.add(
+        TutorConversation(
+            student_id=student.id,
+            case_id=case.id,
+            role="tutor",
+            message_type="diagnosis",
+            content=content,
+            model_used=model_used,
+        )
+    )
+    db.flush()
+    return content, model_used
+
+
+def chat_with_tutor(
+    db: Session,
+    student: Student,
+    message: str,
+    case: Optional[Case] = None,
+    current_analysis: Optional[dict] = None,
+) -> tuple[TutorConversation, TutorConversation]:
+    user_msg = TutorConversation(
+        student_id=student.id,
+        case_id=case.id if case else None,
+        role="student",
+        message_type="chat",
+        content=message,
+        model_used="user",
+    )
+    db.add(user_msg)
+    db.flush()
+
+    student_ctx = _student_context_summary(db, student.id)
+    case_ctx = "无特定案件（综合概念答疑）"
+    if case:
+        sig_text = "; ".join(
+            f"{s.label}: δ {s.ppm:.2f} ppm ({s.integration}H, {s.multiplicity}, J={s.j_values_hz})"
+            for s in (case.spectrum.signals if case.spectrum else [])
+        )
+        case_ctx = f"{case.code} {case.title} | 分子式 {case.formula} | IHD={case.degree_of_unsaturation} | 信号: {sig_text}"
+
+    # Smart deterministic pedagogical fallback based on question keywords
+    q = message.lower()
+    if any(k in q for k in ["裂分", "n+1", "多重", "四重", "三重", "七重", "multiplicity"]):
+        fallback = (
+            "关于【峰裂分与 n+1 规则】：\n"
+            "1. 一级谱中，某组氢的裂分峰数 = **相邻碳上非等价氢原子数 n + 1**，与该组氢自身的积分个数无关！\n"
+            "2. 经典例子：乙基 `-CH2-CH3` 中，`-CH2-` 自身是 2H，但邻碳有 3 个氢，所以裂分为 3+1=4 重峰 (q)；`-CH3` 自身是 3H，邻碳有 2 个氢，所以裂分为 2+1=3 重峰 (t)。\n"
+            "3. 验证技巧：相互偶合的两组峰，其偶合常数 J (Hz) 必定相等。"
+        )
+    elif any(k in q for k in ["位移", "ppm", "去屏蔽", "屏蔽", "shift"]):
+        fallback = (
+            "关于【化学位移 δ (ppm) 速记框架】：\n"
+            "• 0.8–1.8 ppm：饱和烷烃 (R-CH3, R-CH2-R)\n"
+            "• 2.0–2.8 ppm：羰基 α-位 (CH3-C=O) 或苄位 (Ar-CH2-)\n"
+            "• 3.2–4.4 ppm：直接连在强电负性原子 (O, Br, Cl) 上的 α-氢，如 `-OCH3`、`-OCH2-`\n"
+            "• 6.5–8.5 ppm：芳香环氢 (Ar-H)，吸电子基邻位向低场移动 (~7.8-8.0)，给电子基邻位向高场移动 (~6.8-7.1)\n"
+            "• 9.5–10.2 ppm：醛基氢 (`-CHO`)。"
+        )
+    elif any(k in q for k in ["积分", "integration", "几个氢", "面积"]):
+        fallback = (
+            "关于【积分 (Integration)】：\n"
+            "谱图中各组信号的峰面积之比等于对应化学等价氢原子的数量比。\n"
+            "实战步骤：先将最简整数比相加，再与分子式中的总氢原子数对照（必要时同乘整数倍）。例如 C5H12O 中 1:3 的积分比即对应 3H 与 9H。"
+        )
+    elif any(k in q for k in ["芳香", "苯环", "对位", "邻位", "间位", "aromatic"]):
+        fallback = (
+            "关于【芳香环取代模式】：\n"
+            "• 对位双取代 (para，两个不同取代基)：分子具有对称面，4 个芳香氢分成两组各 2H 的清晰二重峰 (J ≈ 8–9 Hz)，非常对称。\n"
+            "• 单取代苯环：芳香区总积分 5H；若连强吸电子羰基 (Ph-C=O)，邻位 2H 常单独去屏蔽至 ~7.9–8.0 ppm。"
+        )
+    else:
+        fallback = (
+            f"我已结合你的学习画像为你分析（{student_ctx}）。\n\n"
+            "推荐的标准 ¹H NMR 五步解谱法：\n"
+            "1. 算不饱和度 IHD（判断有无双键/羰基/苯环）；\n"
+            "2. 数信号组数与积分（判断对称性与每组氢数）；\n"
+            "3. 看化学位移区间（锁定官能团，如 -CHO、Ar-H、-OCH3、-COCH3）；\n"
+            "4. 查裂分与 J 值配对（拼出乙基、异丙基等自旋偶合片段）；\n"
+            "5. 拼合碎片并用全谱信号回代验证。你可以告诉我你卡在具体哪个信号上！"
+        )
+
+    system_prompt = (
+        "你是 ChemReverse 的大学化学 ¹H NMR AI 私人导师。"
+        "你了解该学生的知识掌握情况和薄弱点。请用循序渐进的苏格拉底式教学回答学生问题。"
+        "如果学生在做当前案件，不要直接替他报出最终答案分子，而是引导他自己推理出来。"
+    )
+    user_prompt = (
+        f"【学生画像】{student_ctx}\n"
+        f"【当前案件上下文】{case_ctx}\n"
+        f"【学生提问】{message}\n"
+        "请给出结构清晰、面向大学化学专业学生的个性化解答（150-300字）。"
+    )
+
+    content, model_used = llm_client.generate(system_prompt, user_prompt, fallback)
+    reply_msg = TutorConversation(
+        student_id=student.id,
+        case_id=case.id if case else None,
+        role="tutor",
+        message_type="chat",
+        content=content,
+        model_used=model_used,
+    )
+    db.add(reply_msg)
+    db.flush()
+    return user_msg, reply_msg
