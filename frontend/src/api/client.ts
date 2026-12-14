@@ -52,6 +52,20 @@ export const api = {
       }>;
     }>('/students'),
 
+  createStudent: (displayName: string, major = '化学专业 / 有机波谱解析') =>
+    request<{
+      id: number;
+      username: string;
+      display_name: string;
+      major: string;
+      diagnostic_completed: boolean;
+      current_level: number;
+      xp: number;
+    }>('/students', {
+      method: 'POST',
+      body: JSON.stringify({ display_name: displayName, major }),
+    }),
+
   resetStudent: (studentId: number) =>
     request<{ status: string; student_id: number }>(`/students/${studentId}/reset`, {
       method: 'POST',

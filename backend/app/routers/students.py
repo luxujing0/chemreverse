@@ -1,5 +1,7 @@
 from collections import Counter
+import uuid
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -12,6 +14,53 @@ from ..services.adaptive_engine import (
 from ..services.micro_lessons import get_micro_lesson
 
 router = APIRouter(prefix="/students", tags=["students"])
+
+
+class StudentCreateRequest(BaseModel):
+    display_name: str = Field(..., min_length=1, max_length=60)
+    major: str = Field(default="化学专业 / 有机波谱解析", max_length=100)
+
+
+@router.post("")
+def create_student(req: StudentCreateRequest, db: Session = Depends(get_db)):
+    name = req.display_name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="请输入有效的昵称")
+    username = f"stu_{uuid.uuid4().hex[:8]}"
+    student = Student(
+        username=username,
+        display_name=name,
+        major=(req.major or "化学专业 / 有机波谱解析").strip(),
+        diagnostic_completed=False,
+        current_level=1,
+        xp=0,
+        streak_days=1,
+    )
+    db.add(student)
+    db.flush()
+
+    for kp in db.query(KnowledgePoint).all():
+        db.add(
+            MasteryRecord(
+                student_id=student.id,
+                knowledge_point_id=kp.id,
+                mastery_score=0.35,
+                confidence=0.15,
+                status="unassessed",
+            )
+        )
+
+    db.commit()
+    db.refresh(student)
+    return {
+        "id": student.id,
+        "username": student.username,
+        "display_name": student.display_name,
+        "major": student.major,
+        "diagnostic_completed": student.diagnostic_completed,
+        "current_level": student.current_level,
+        "xp": student.xp,
+    }
 
 
 @router.get("")

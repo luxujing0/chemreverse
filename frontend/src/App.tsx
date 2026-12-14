@@ -9,7 +9,9 @@ import {
   Moon,
   Sun,
   UserCircle2,
+  UserPlus,
   Users,
+  X,
 } from 'lucide-react';
 import { api } from './api/client';
 import { NmrCheatSheetModal } from './components/NmrCheatSheetModal';
@@ -25,10 +27,21 @@ type TabKey = 'dashboard' | 'path' | 'case' | 'tutor' | 'profile' | 'diagnostic'
 export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
   const [activeCaseId, setActiveCaseId] = useState<number | null>(null);
-  const [studentId, setStudentId] = useState<number>(1);
+  const [studentId, setStudentId] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('chemreverse_student_id'));
+      return Number.isFinite(saved) && saved > 0 ? saved : 1;
+    } catch {
+      return 1;
+    }
+  });
   const [students, setStudents] = useState<
     Array<{ id: number; username: string; display_name: string }>
   >([]);
+  const [createProfileOpen, setCreateProfileOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newMajor, setNewMajor] = useState('化学专业 / 有机波谱解析');
+  const [creatingProfile, setCreatingProfile] = useState(false);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
@@ -52,6 +65,14 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem('chemreverse_student_id', String(studentId));
+    } catch {
+      // ignore storage errors
+    }
+  }, [studentId]);
+
+  useEffect(() => {
     api
       .getHealth()
       .then((h) =>
@@ -60,9 +81,32 @@ export function App() {
       .catch(() => setHealth(null));
     api
       .listStudents()
-      .then((r) => setStudents(r.students))
+      .then((r) => {
+        setStudents(r.students);
+        if (r.students.length > 0 && !r.students.some((s) => s.id === studentId)) {
+          setStudentId(r.students[0].id);
+        }
+      })
       .catch(() => setStudents([]));
   }, []);
+
+  const handleCreateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newName.trim();
+    if (!trimmed || creatingProfile) return;
+    setCreatingProfile(true);
+    try {
+      const created = await api.createStudent(trimmed, newMajor.trim());
+      setStudents((prev) => [...prev, created]);
+      setStudentId(created.id);
+      setActiveCaseId(null);
+      setCreateProfileOpen(false);
+      setNewName('');
+      setActiveTab('dashboard');
+    } finally {
+      setCreatingProfile(false);
+    }
+  };
 
   const openCase = (caseId: number) => {
     setActiveCaseId(caseId);
@@ -118,9 +162,9 @@ export function App() {
           </nav>
 
           <div className="flex items-center gap-1.5 text-[11px] shrink-0">
-            {/* Responsive Persona Switcher */}
+            {/* Responsive Persona Switcher + Create Independent Profile */}
             {students.length > 0 && (
-              <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1">
+              <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1">
                 <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <select
                   value={studentId}
@@ -128,8 +172,8 @@ export function App() {
                     setStudentId(Number(e.target.value));
                     setActiveCaseId(null);
                   }}
-                  className="bg-transparent text-xs text-slate-200 focus:outline-none cursor-pointer max-w-[130px] sm:max-w-[165px]"
-                  title="切换不同知识画像的学生，实时观察自适应出题引擎的变化"
+                  className="bg-transparent text-xs text-slate-200 focus:outline-none cursor-pointer max-w-[125px] sm:max-w-[160px]"
+                  title="切换学生画像，支持多人各自独立存档"
                 >
                   {students.map((s) => (
                     <option key={s.id} value={s.id} className="bg-slate-900 text-slate-100">
@@ -137,6 +181,14 @@ export function App() {
                     </option>
                   ))}
                 </select>
+                <button
+                  type="button"
+                  onClick={() => setCreateProfileOpen(true)}
+                  className="ml-0.5 rounded p-0.5 text-cyan-400 hover:bg-cyan-500/20 transition"
+                  title="新建我的专属学习档案（避免与同学进度串号）"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
 
@@ -214,6 +266,73 @@ export function App() {
       </main>
 
       <NmrCheatSheetModal open={cheatSheetOpen} onClose={() => setCheatSheetOpen(false)} />
+
+      {/* Create Independent Student Profile Modal */}
+      {createProfileOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+          <form
+            onSubmit={handleCreateProfile}
+            className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-bold text-white">
+                <UserPlus className="w-4 h-4 text-cyan-400" />
+                创建你的专属学习档案
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreateProfileOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              无需注册密码，输入昵称即可拥有独立的 12 维知识画像、诊断结果、错题本与自适应推题记录，避免和同学互相覆盖进度。
+            </p>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs text-slate-300 mb-1">你的昵称 *</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={40}
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="例如：麻雀 / 枕月吟 / 张同学"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-slate-300 mb-1">专业方向（选填）</label>
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={newMajor}
+                  onChange={(e) => setNewMajor(e.target.value)}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setCreateProfileOpen(false)}
+                className="rounded-xl border border-slate-700 px-3.5 py-2 text-xs text-slate-300 hover:bg-slate-800"
+              >
+                取消
+              </button>
+              <button
+                type="submit"
+                disabled={creatingProfile || !newName.trim()}
+                className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40 transition"
+              >
+                {creatingProfile ? '创建中...' : '创建并切换'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

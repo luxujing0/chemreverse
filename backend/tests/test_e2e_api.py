@@ -299,3 +299,15 @@ def test_diagnostic_difficulty_calibration():
         assert r6.status_code == 200
         rec6 = r6.json()["recommended_next_case"]
         assert rec6["difficulty"] == 5, f"6/6 scorer should get Level 5, got {rec6}"
+
+        # Independent student creation must initialize all 12 KPs cleanly
+        created = client.post(
+            "/api/students",
+            json={"display_name": "麻雀测试号", "major": "有机化学"},
+        )
+        assert created.status_code == 200
+        new_id = created.json()["id"]
+        dash_new = client.get(f"/api/students/{new_id}/dashboard")
+        assert dash_new.status_code == 200
+        assert dash_new.json()["student"]["display_name"] == "麻雀测试号"
+        assert len(dash_new.json()["mastery"]) == 12
