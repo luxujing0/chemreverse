@@ -8,6 +8,7 @@ import {
   FlaskConical,
   FolderSearch,
   ListChecks,
+  PenTool,
   Puzzle,
   Send,
   ShieldCheck,
@@ -18,6 +19,7 @@ import { api } from '../api/client';
 import { CaseExplorerModal } from '../components/CaseExplorerModal';
 import { MicroQuizModal } from '../components/MicroQuizModal';
 import { MolecularBudgetTool } from '../components/MolecularBudgetTool';
+import { MoleculeSketcher } from '../components/MoleculeSketcher';
 import { NmrSpectrumViewer } from '../components/NmrSpectrumViewer';
 import { SignalAssignmentReview } from '../components/SignalAssignmentReview';
 import { SplittingTreeVisualizer } from '../components/SplittingTreeVisualizer';
@@ -97,6 +99,7 @@ export const CaseSolverPage: React.FC<Props> = ({
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [microQuizKp, setMicroQuizKp] = useState<string | null>(null);
   const [explorerOpen, setExplorerOpen] = useState(false);
+  const [submitMode, setSubmitMode] = useState<'cards' | 'sketcher'>('cards');
   const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
     try {
       return localStorage.getItem('chemreverse_onboard_dismissed') !== '1';
@@ -573,49 +576,86 @@ export const CaseSolverPage: React.FC<Props> = ({
             </div>
           )}
 
-          {/* STEP 3: Candidate Structure Selection, Custom SMILES & Submit */}
+          {/* STEP 3: Candidate Structure Selection, 2D Sketcher, Custom SMILES & Submit */}
           {step === 3 && (
             <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
               <div>
-                <h3 className="text-sm font-semibold text-white mb-2">
-                  提交候选分子结构（由 RDKit 化学规则引擎确定性验证）
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {detail.candidate_options.map((opt) => {
-                    const selected = selectedOptionId === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedOptionId(opt.id);
-                          setCustomSmiles('');
-                        }}
-                        className={`text-left rounded-xl border p-3 transition flex flex-col justify-between ${
-                          selected
-                            ? 'border-cyan-400 bg-cyan-500/15 shadow-md shadow-cyan-500/10'
-                            : 'border-slate-800 bg-slate-950/70 hover:border-slate-600'
-                        }`}
-                      >
-                        <div className="flex items-center justify-center rounded-lg bg-[#0b1220] border border-slate-800/80 mb-2 py-1 overflow-hidden h-[104px]">
-                          <img
-                            src={api.getSmilesSvgUrl(opt.smiles, 210, 100)}
-                            alt={opt.name_zh}
-                            className="max-h-[96px] w-auto object-contain"
-                            loading="lazy"
-                          />
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-white">{opt.name_zh}</div>
-                          <div className="text-[11px] text-slate-400">{opt.name_en}</div>
-                          <div className="mt-0.5 text-[11px] font-mono text-cyan-300/80">
-                            <ChemText text={opt.formula} /> · {opt.smiles}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h3 className="text-sm font-semibold text-white">
+                    提交分子结构（由 RDKit 化学规则引擎确定性验证）
+                  </h3>
+                  <div className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setSubmitMode('cards')}
+                      className={`rounded-md px-2.5 py-1 transition ${
+                        submitMode === 'cards'
+                          ? 'bg-cyan-500/20 text-cyan-200 font-semibold'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      候选结构选择
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSubmitMode('sketcher')}
+                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition ${
+                        submitMode === 'sketcher'
+                          ? 'bg-cyan-500/20 text-cyan-200 font-semibold'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      <PenTool className="w-3 h-3" />
+                      手绘 2D 分子画板
+                    </button>
+                  </div>
                 </div>
+
+                {submitMode === 'sketcher' ? (
+                  <MoleculeSketcher
+                    onSmilesChange={(smi) => {
+                      setCustomSmiles(smi);
+                      if (smi) setSelectedOptionId('');
+                    }}
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {detail.candidate_options.map((opt) => {
+                      const selected = selectedOptionId === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedOptionId(opt.id);
+                            setCustomSmiles('');
+                          }}
+                          className={`text-left rounded-xl border p-3 transition flex flex-col justify-between ${
+                            selected
+                              ? 'border-cyan-400 bg-cyan-500/15 shadow-md shadow-cyan-500/10'
+                              : 'border-slate-800 bg-slate-950/70 hover:border-slate-600'
+                          }`}
+                        >
+                          <div className="flex items-center justify-center rounded-lg bg-[#0b1220] border border-slate-800/80 mb-2 py-1 overflow-hidden h-[104px]">
+                            <img
+                              src={api.getSmilesSvgUrl(opt.smiles, 210, 100)}
+                              alt={opt.name_zh}
+                              className="max-h-[96px] w-auto object-contain"
+                              loading="lazy"
+                            />
+                          </div>
+                          <div>
+                            <div className="text-xs font-semibold text-white">{opt.name_zh}</div>
+                            <div className="text-[11px] text-slate-400">{opt.name_en}</div>
+                            <div className="mt-0.5 text-[11px] font-mono text-cyan-300/80">
+                              <ChemText text={opt.formula} /> · {opt.smiles}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div className="mt-3 space-y-2">
                   <label className="block text-[11px] text-slate-400">

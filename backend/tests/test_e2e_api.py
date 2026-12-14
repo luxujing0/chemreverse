@@ -255,3 +255,47 @@ def test_full_adaptive_learning_loop():
         assert npj["formula"] == "C8H8O2"
         assert npj["parsed_h"] == 8
         assert len(npj["signals"]) == 4
+
+
+def test_diagnostic_difficulty_calibration():
+    """5/6 and 6/6 diagnostic scorers must skip Level 1-2 and receive Level 4-5 cases."""
+    with TestClient(app) as client:
+        # Reset student 1 and score 5/6 (miss only diag_6 stereochemical_nmr)
+        client.post("/api/students/1/reset")
+        r5 = client.post(
+            "/api/diagnostic/submit",
+            json={
+                "student_id": 1,
+                "answers": [
+                    {"question_id": "diag_1", "selected_option": "b"},
+                    {"question_id": "diag_2", "selected_option": "a"},
+                    {"question_id": "diag_3", "selected_option": "b"},
+                    {"question_id": "diag_4", "selected_option": "d"},
+                    {"question_id": "diag_5", "selected_option": "b"},
+                    {"question_id": "diag_6", "selected_option": "a"},  # wrong
+                ],
+            },
+        )
+        assert r5.status_code == 200
+        rec5 = r5.json()["recommended_next_case"]
+        assert rec5["difficulty"] >= 4, f"5/6 scorer should get Level >=4, got {rec5}"
+
+        # Reset and score 6/6 -> must get Level 5
+        client.post("/api/students/1/reset")
+        r6 = client.post(
+            "/api/diagnostic/submit",
+            json={
+                "student_id": 1,
+                "answers": [
+                    {"question_id": "diag_1", "selected_option": "b"},
+                    {"question_id": "diag_2", "selected_option": "a"},
+                    {"question_id": "diag_3", "selected_option": "b"},
+                    {"question_id": "diag_4", "selected_option": "d"},
+                    {"question_id": "diag_5", "selected_option": "b"},
+                    {"question_id": "diag_6", "selected_option": "b"},
+                ],
+            },
+        )
+        assert r6.status_code == 200
+        rec6 = r6.json()["recommended_next_case"]
+        assert rec6["difficulty"] == 5, f"6/6 scorer should get Level 5, got {rec6}"

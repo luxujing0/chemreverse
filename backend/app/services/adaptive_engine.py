@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from typing import Optional
 from sqlalchemy.orm import Session
 
-from ..models import Attempt, Case, KnowledgePoint, MasteryRecord
+from ..models import Attempt, Case, KnowledgePoint, MasteryRecord, Student
 
 
 PREREQ_THRESHOLD = 0.50
@@ -110,9 +110,16 @@ def recommend_next_case(
                 target_kp = all_kps[-1]
                 reason_mode = "mastery_challenge"
 
+    student = db.query(Student).filter(Student.id == student_id).first()
+    student_level = student.current_level if student else 1
+
     # 2. Score each candidate case for target_kp
     best_case: Optional[Case] = None
     best_score = -1e9
+
+    desired_difficulty = (
+        max(target_kp.level, student_level - 1) if target_kp else student_level
+    )
 
     for c in all_cases:
         if exclude_case_id and c.id == exclude_case_id and len(all_cases) > 1:
@@ -120,17 +127,19 @@ def recommend_next_case(
 
         s = 0.0
         if target_kp and target_kp.code in (c.knowledge_point_codes or []):
-            s += 50.0
+            s += 55.0
         # Prefer unseen or unsolved cases to verify genuine transfer
         if c.id not in solved_case_ids:
             s += 22.0
         # Avoid repeating immediately just-attempted case
         if c.id in recent_case_ids:
             s -= 18.0
-        # Align difficulty with target_kp level
-        if target_kp:
-            diff_gap = abs(c.difficulty - target_kp.level)
-            s -= diff_gap * 8.0
+        # Align difficulty with both target KP level and student's calibrated ability tier
+        diff_gap = abs(c.difficulty - desired_difficulty)
+        s -= diff_gap * 10.0
+        # Strongly discourage pushing L1-L2 introductory cases to L4-L5 students unless targeting an L1-L2 weak KP
+        if student_level >= 4 and c.difficulty <= 2 and (not target_kp or target_kp.level >= 3):
+            s -= 35.0
         # Bonus if all KPs in the case have their prerequisites met
         prereq_ok = all(
             check_prerequisites_met(kp_by_code[code], mastery_map)

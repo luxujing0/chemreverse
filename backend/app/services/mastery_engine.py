@@ -158,15 +158,41 @@ def update_mastery_from_attempt(
 def update_mastery_from_diagnostic(
     db: Session, student: Student, results: list[dict]
 ) -> list[dict]:
-    """Initialize mastery portrait from the 4-question diagnostic."""
+    """
+    Initialize mastery portrait from the 6-question graded diagnostic with
+    Global Prior Ability Propagation so strong students (e.g. 5/6 or 6/6)
+    immediately skip introductory Level 1-2 cases and start at Level 4-5.
+    """
     now = datetime.now(timezone.utc)
-    kp_map = {kp.code: kp for kp in db.query(KnowledgePoint).all()}
+    all_kps = db.query(KnowledgePoint).order_by(KnowledgePoint.order_index.asc()).all()
+    kp_map = {kp.code: kp for kp in all_kps}
+
+    total_q = max(len(results), 1)
+    correct_q = sum(1 for item in results if item.get("is_correct"))
+    ratio = correct_q / total_q
+
+    # 1. Determine overall starting tier & prior mastery for untested KPs
+    if ratio >= 0.99:
+        # 6/6: Advanced tier -> skip L1-L3, push straight into L5 capstone/experimental
+        target_level = 5
+        prior_by_level = {1: 0.90, 2: 0.88, 3: 0.85, 4: 0.78, 5: 0.56}
+    elif ratio >= 0.80:
+        # 5/6: Upper-intermediate -> skip L1-L2, focus on the missed topic or L4-L5
+        target_level = 4
+        prior_by_level = {1: 0.84, 2: 0.80, 3: 0.74, 4: 0.55, 5: 0.45}
+    elif ratio >= 0.50:
+        # 3/6 - 4/6: Intermediate -> L3 core splitting/coupling/exchangeable
+        target_level = 3
+        prior_by_level = {1: 0.70, 2: 0.65, 3: 0.48, 4: 0.35, 5: 0.25}
+    else:
+        # 0/6 - 2/6: Foundation -> L1-L2 basics
+        target_level = 1
+        prior_by_level = {1: 0.32, 2: 0.30, 3: 0.25, 4: 0.20, 5: 0.15}
+
+    tested_outcomes = {item["knowledge_point_code"]: bool(item["is_correct"]) for item in results}
     updated = []
 
-    for item in results:
-        kp = kp_map.get(item["knowledge_point_code"])
-        if not kp:
-            continue
+    for kp in all_kps:
         record = (
             db.query(MasteryRecord)
             .filter(
@@ -177,29 +203,44 @@ def update_mastery_from_diagnostic(
         )
         if not record:
             continue
-        record.attempts_count += 1
-        if item["is_correct"]:
-            record.correct_count += 1
-            record.mastery_score = 0.72
-            record.recent_error_streak = 0
+
+        if kp.code in tested_outcomes:
+            passed = tested_outcomes[kp.code]
+            record.attempts_count += 1
+            if passed:
+                record.correct_count += 1
+                # Strong overall score boosts confidence on passed items
+                record.mastery_score = 0.86 if ratio >= 0.80 else 0.74
+                record.recent_error_streak = 0
+            else:
+                record.mastery_score = 0.30
+                record.recent_error_streak = 1
+            record.confidence = 0.55
+            record.status = _status_from_score(record.mastery_score, record.attempts_count)
         else:
-            record.mastery_score = 0.25
-            record.recent_error_streak = 1
-        record.confidence = 0.45
-        record.status = _status_from_score(record.mastery_score, record.attempts_count)
+            # Propagate prior ability to untested KPs so high scorers aren't pulled back to L2
+            prior = prior_by_level.get(kp.level, 0.35)
+            record.mastery_score = prior
+            record.confidence = 0.35 if ratio >= 0.50 else 0.20
+            record.status = _status_from_score(prior, 1 if ratio >= 0.50 else 0)
+            record.recent_error_streak = 0
+
         record.last_practiced_at = now
         record.next_review_at = now + timedelta(days=_review_interval_days(record.status))
         record.updated_at = now
-        updated.append(
-            {
-                "code": kp.code,
-                "name_zh": kp.name_zh,
-                "mastery_score": record.mastery_score,
-                "status": record.status,
-            }
-        )
+
+        if kp.code in tested_outcomes:
+            updated.append(
+                {
+                    "code": kp.code,
+                    "name_zh": kp.name_zh,
+                    "mastery_score": record.mastery_score,
+                    "status": record.status,
+                }
+            )
 
     student.diagnostic_completed = True
-    student.xp += 30
+    student.current_level = target_level
+    student.xp += 30 + correct_q * 10
     student.last_active_at = now
     return updated
