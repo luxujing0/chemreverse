@@ -91,6 +91,56 @@ html[data-theme="light"] .text-indigo-300 {
   color: #4338ca !important;
 }
 
+/* --- Light mode completeness (2026-12 review) --- */
+/* Dark translucent panels / overlays that had no light counterpart */
+html[data-theme="light"] .bg-slate-950\/95,
+html[data-theme="light"] .bg-slate-950\/40 {
+  background-color: #f1f5f9 !important;
+}
+html[data-theme="light"] .bg-slate-700,
+html[data-theme="light"] .hover\:bg-slate-700:hover,
+html[data-theme="light"] .hover\:bg-slate-800:hover,
+html[data-theme="light"] .hover\:bg-slate-900:hover {
+  background-color: #e2e8f0 !important;
+}
+html[data-theme="light"] .border-slate-600 {
+  border-color: #94a3b8 !important;
+}
+html[data-theme="light"] .hover\:text-white:hover,
+html[data-theme="light"] .hover\:text-slate-100:hover {
+  color: #0f172a !important;
+}
+/* slate-500 on #f1f5f9 is ~4.3:1; nudge to AA */
+html[data-theme="light"] .text-slate-500 {
+  color: #475569 !important;
+}
+/* 400-level accents are ~1.7–3:1 on white: use 700-level equivalents */
+html[data-theme="light"] .text-amber-400 { color: #b45309 !important; }
+html[data-theme="light"] .text-emerald-400 { color: #047857 !important; }
+html[data-theme="light"] .text-rose-400 { color: #be123c !important; }
+html[data-theme="light"] .text-indigo-400 { color: #4338ca !important; }
+html[data-theme="light"] .text-sky-300,
+html[data-theme="light"] .text-sky-400 { color: #0369a1 !important; }
+/* Solid saturated buttons keep white text (the global .text-white remap made them navy) */
+html[data-theme="light"] .text-white:is(
+    .bg-cyan-500, .bg-cyan-600, .bg-cyan-700,
+    .bg-rose-500, .bg-rose-600, .bg-rose-600\/80,
+    .bg-emerald-500, .bg-emerald-600,
+    .bg-indigo-500, .bg-indigo-600,
+    .bg-sky-500, .bg-sky-600,
+    [class*="bg-gradient-to-"]
+  ) {
+  color: #ffffff !important;
+}
+/* Molecule thumbnails are rendered light-on-dark by RDKit: keep their dark well */
+html[data-theme="light"] .bg-\[\#0b1220\] {
+  background-color: #0b1220 !important;
+}
+/* Same for the JSME loading overlay text on its (now light) backdrop */
+html[data-theme="light"] .bg-slate-950\/95.text-amber-300 {
+  color: #92400e !important;
+}
+
 /* Custom sleek scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

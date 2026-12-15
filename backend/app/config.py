@@ -10,12 +10,16 @@ load_dotenv(BASE_DIR / "backend" / ".env")
 class Settings:
     PROJECT_NAME: str = "ChemReverse ¹H NMR Adaptive Learning System"
     API_PREFIX: str = "/api"
-    DATABASE_URL: str = os.getenv(
-        "DATABASE_URL",
-        f"sqlite:///{(BASE_DIR / 'backend' / 'chemreverse.db').as_posix()}",
+    # An empty value (e.g. an unset dashboard secret) falls back to the local SQLite file.
+    DATABASE_URL: str = (os.getenv("DATABASE_URL") or "").strip() or (
+        f"sqlite:///{(BASE_DIR / 'backend' / 'chemreverse.db').as_posix()}"
     )
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    # LLM call budget; beyond it the tutor answers with the rule-based fallback.
+    LLM_PER_STUDENT_PER_MINUTE: int = int(os.getenv("LLM_PER_STUDENT_PER_MINUTE", "6"))
+    LLM_GLOBAL_PER_MINUTE: int = int(os.getenv("LLM_GLOBAL_PER_MINUTE", "60"))
+    LLM_GLOBAL_PER_DAY: int = int(os.getenv("LLM_GLOBAL_PER_DAY", "3000"))
     CORS_ORIGINS: list[str] = [
         o.strip()
         for o in os.getenv(

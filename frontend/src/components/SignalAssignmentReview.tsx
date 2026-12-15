@@ -10,6 +10,8 @@ interface Props {
   signals: Signal[];
   selectedSignalLabel: string | null;
   onSelectSignal: (signal: Signal) => void;
+  /** Experimental (NMRexp) coupling partners were inferred from equal J values, not curated. */
+  experimental?: boolean;
 }
 
 export const SignalAssignmentReview: React.FC<Props> = ({
@@ -19,6 +21,7 @@ export const SignalAssignmentReview: React.FC<Props> = ({
   signals,
   selectedSignalLabel,
   onSelectSignal,
+  experimental = false,
 }) => {
   return (
     <div className="rounded-2xl border border-cyan-500/35 bg-slate-950/80 p-5 space-y-4">
@@ -98,6 +101,7 @@ export const SignalAssignmentReview: React.FC<Props> = ({
                   <div className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-sky-300">
                     <Link2 className="w-3 h-3" />
                     偶合伙伴：{sig.coupled_to.join(', ')}
+                    {experimental && <span className="text-slate-400">（按相等 J 值自动推断，仅供参考）</span>}
                   </div>
                 )}
               </button>

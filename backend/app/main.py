@@ -49,6 +49,10 @@ def health_check():
         "rdkit_available": RDKIT_AVAILABLE,
         "gemini_configured": llm_client.is_configured,
         "gemini_model": settings.GEMINI_MODEL,
+        # Lets the operator confirm after a deploy that student data is persistent.
+        "database_backend": engine.dialect.name,
+        "database_persistent": engine.dialect.name != "sqlite"
+        or not str(engine.url.database or "").startswith("/tmp"),
     }
 
 

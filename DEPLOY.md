@@ -67,3 +67,16 @@ cd C:\Users\陆旭景\.gemini\antigravity\scratch\chemreverse\backend
 .\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000
 ```
 打开 http://127.0.0.1:8000 即可使用。
+
+---
+
+## 持久化学生数据（PostgreSQL）
+
+Render 免费实例的磁盘不持久：默认的 SQLite 数据库在 `/tmp`，**每次部署或实例休眠后重启，学生记录都会清空**。题库会在启动时自动重新导入，所以只有学生数据会丢。
+
+后端已支持 PostgreSQL。在 Render 后台的服务页 → Environment，把 `DATABASE_URL` 设为一个 PostgreSQL 连接串即可，`postgres://…` 和 `postgresql://…` 两种写法都能用。首次启动会自动建表并导入题库；之后再部署，已有数据会保留，题库也只会同步、不会重复导入。
+
+- 部署后打开 `/api/health`：`database_backend` 应为 `postgresql`，`database_persistent` 应为 `true`。
+- 数据库选择：Render 自带的免费 PostgreSQL **创建 30 天后过期**，宽限期后会被删除，并且没有备份，不适合长期使用。可以选 Render 付费 PostgreSQL，或其他提供免费 PostgreSQL 的服务（选之前请看清对方当前的免费额度、休眠和过期规则）。
+- 时区：连接时会固定使用 UTC 会话时区，数据库服务器设在哪个时区都不会让时间错位。
+- 本地用 PostgreSQL 跑测试：`TEST_DATABASE_URL=postgresql://user@host:5432/空库 pytest -v`

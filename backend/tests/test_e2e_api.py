@@ -5,9 +5,13 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-# Use an isolated temp SQLite database for tests
-_tmp_dir = tempfile.mkdtemp(prefix="chemreverse_test_")
-os.environ["DATABASE_URL"] = f"sqlite:///{(Path(_tmp_dir) / 'test.db').as_posix()}"
+# Use an isolated temp SQLite database for tests, unless a test database URL is given
+# explicitly (e.g. TEST_DATABASE_URL=postgresql://... to run the suite against PostgreSQL).
+if os.environ.get("TEST_DATABASE_URL"):
+    os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
+else:
+    _tmp_dir = tempfile.mkdtemp(prefix="chemreverse_test_")
+    os.environ["DATABASE_URL"] = f"sqlite:///{(Path(_tmp_dir) / 'test.db').as_posix()}"
 os.environ["GEMINI_API_KEY"] = ""  # Test deterministic fallback cleanly
 
 from app.chemistry.validator import RDKIT_AVAILABLE, get_molecular_formula, verify_structure  # noqa: E402

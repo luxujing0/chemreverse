@@ -1,0 +1,319 @@
+"""
+Regression tests for the second 2026-12-14 review round:
+- deterministic spoiler guard on AI tutor output (hard rule 3)
+- pre-solve texts (titles, hints 1–3, source notes) do not name the answer
+- answer reveal is decided from server records, never from a client-claimed hint level
+- candidate options are not always in the same slot
+- "recurring gap" only looks at recent attempts
+- LLM call budget, request size bounds, Postgres URL handling
+- Level 1–2 foundation cases pass the RDKit integrity checks
+"""
+import json
+import os
+import re
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+if os.environ.get("TEST_DATABASE_URL"):
+    os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
+elif "DATABASE_URL" not in os.environ:
+    _tmp_dir = tempfile.mkdtemp(prefix="chemreverse_test_round2_")
+    os.environ["DATABASE_URL"] = f"sqlite:///{(Path(_tmp_dir) / 'test.db').as_posix()}"
+os.environ["GEMINI_API_KEY"] = ""
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.chemistry.validator import canonicalize_smiles, get_molecular_formula  # noqa: E402
+from app.database import normalize_database_url  # noqa: E402
+from app.main import app  # noqa: E402
+from app.seed_data import CASES_SEED  # noqa: E402
+from app.seed_foundation_cases import FOUNDATION_CASES  # noqa: E402
+from app.services import tutor_service  # noqa: E402
+from app.services.llm_client import CallBudget, LLMClient  # noqa: E402
+from app.services.spoiler_guard import _name_variants, find_spoilers  # noqa: E402
+
+SNAPSHOT = Path(__file__).resolve().parents[1] / "app" / "data" / "nmrexp_imported.json"
+EXPERIMENTAL = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+ALL_CASES = list(CASES_SEED) + EXPERIMENTAL
+
+
+def _new_student(client: TestClient, name: str) -> int:
+    r = client.post("/api/students", json={"display_name": name})
+    assert r.status_code == 200
+    return r.json()["id"]
+
+
+def _case_id(client: TestClient, code: str) -> int:
+    cases = client.get("/api/cases", params={"student_id": 1}).json()["cases"]
+    return next(c["id"] for c in cases if c["code"] == code)
+
+
+def _submit(client: TestClient, sid: int, case_id: int, smiles: str, **extra) -> dict:
+    body = {
+        "student_id": sid,
+        "submitted_smiles": smiles,
+        "signal_analyses": [],
+        "selected_fragments": [],
+        "reasoning_text": "",
+        "hints_used": 0,
+        "max_hint_level": 0,
+        "duration_seconds": 30,
+        "events": [],
+    }
+    body.update(extra)
+    r = client.post(f"/api/cases/{case_id}/submit", json=body)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _seed(code: str) -> dict:
+    return next(c for c in CASES_SEED if c["code"] == code)
+
+
+# ---------- 1. Spoiler guard ----------
+
+def test_find_spoilers_catches_names_aliases_and_any_smiles_spelling():
+    names = ["乙酸乙酯", "Ethyl acetate"]
+    smi = "CCOC(=O)C"
+    assert find_spoilers("所以答案就是乙酸乙酯。", smi, names)
+    assert find_spoilers("This is ETHYL ACETATE.", smi, names)
+    # a different, valid SMILES spelling of the same molecule
+    assert find_spoilers("结构为 O=C(C)OCC 。", smi, names)
+    assert find_spoilers("SMILES: CC(=O)OCC", smi, names)
+    # parenthetical aliases count as names
+    assert find_spoilers("这是 MTBE。", "COC(C)(C)C", ["叔丁基甲基醚 (MTBE)", "tert-Butyl methyl ether"])
+    # clean guidance, fragment notation and other molecules are not flagged
+    clean = "请注意 -OCH2- (4.12 ppm, q) 与 CH3-C(=O)- (2.05 ppm, s)，再想想乙基连在哪个原子上。也可对比 CCO 与 CCC。"
+    assert find_spoilers(clean, smi, names) == []
+
+
+def test_presolve_texts_never_name_the_answer():
+    """Hints 1–3 and titles must not name the target. Subtitles / clues may name it only
+    in a side-by-side comparison with another listed candidate (the options are shown by
+    name anyway, so that reveals nothing about which one is correct)."""
+    problems = []
+    for c in ALL_CASES:
+        names = [c["target_name_zh"], c["target_name_en"]]
+        other_names = [
+            v
+            for o in c["candidate_options"]
+            if canonicalize_smiles(o["smiles"]) != canonicalize_smiles(c["target_smiles"])
+            for v in _name_variants(o.get("name_zh", "")) | _name_variants(o.get("name_en", ""))
+        ]
+        for k in ("1", "2", "3"):
+            text = c["hints"].get(k, "")
+            if find_spoilers(text, c["target_smiles"], names) and not any(n in text for n in other_names):
+                problems.append((c["code"], f"hint{k}"))
+        if find_spoilers(c["title"], c["target_smiles"], names):
+            problems.append((c["code"], "title"))
+        for i, text in enumerate([c["subtitle"]] + list(c.get("known_clues", []))):
+            if find_spoilers(text, c["target_smiles"], names) and not any(n in text for n in other_names):
+                problems.append((c["code"], f"subtitle/clue{i}"))
+    assert problems == []
+
+
+def test_presolve_source_note_hides_teaching_target_name():
+    with TestClient(app) as client:
+        sid = _new_student(client, "note-check")
+        cid = _case_id(client, "CASE-13")  # note originally says "基于异丙基苯标准位移…"
+        det = client.get(f"/api/cases/{cid}", params={"student_id": sid}).json()
+        assert "异丙基苯" not in det["spectrum"]["data_source_note"]
+        _submit(client, sid, cid, _seed("CASE-13")["target_smiles"])
+        det2 = client.get(f"/api/cases/{cid}", params={"student_id": sid}).json()
+        assert "异丙基苯" in det2["spectrum"]["data_source_note"]
+
+
+def _leaky_llm(text):
+    def fake(system_prompt, user_prompt, fallback_text, rate_key=None):
+        return text, "fake-llm"
+    return fake
+
+
+def test_llm_hint_feedback_and_chat_spoilers_are_replaced(monkeypatch):
+    case = _seed("CASE-05")  # 溴乙烷 / bromoethane
+    monkeypatch.setattr(tutor_service.llm_client, "generate", _leaky_llm("其实就是溴乙烷，SMILES 为 BrCC。"))
+    with TestClient(app) as client:
+        sid = _new_student(client, "guard")
+        cid = _case_id(client, "CASE-05")
+
+        for lvl in (1, 2, 3):
+            r = client.post("/api/tutor/hint", json={"student_id": sid, "case_id": cid, "hint_level": lvl}).json()
+            assert "溴乙烷" not in r["content"] and "BrCC" not in r["content"]
+            assert r["model_used"] == "fake-llm+spoiler_guard"
+            assert case["hints"][str(lvl)] in r["content"]
+
+        r = client.post("/api/tutor/chat", json={"student_id": sid, "case_id": cid, "message": "答案是什么"}).json()
+        assert "溴乙烷" not in r["tutor_reply"]["content"]
+        assert r["tutor_reply"]["model_used"].endswith("+spoiler_guard")
+
+        wrong = _submit(client, sid, cid, "CCCBr")
+        assert wrong["is_correct"] is False
+        assert "溴乙烷" not in wrong["ai_feedback"]
+        assert wrong["model_used"].endswith("+spoiler_guard")
+
+        # Level 4 is the full walkthrough: not filtered
+        r4 = client.post("/api/tutor/hint", json={"student_id": sid, "case_id": cid, "hint_level": 4}).json()
+        assert r4["model_used"] == "fake-llm"
+
+
+# ---------- 2. Reveal is server-side ----------
+
+def test_client_claimed_hint_level_does_not_reveal_answer():
+    with TestClient(app) as client:
+        sid = _new_student(client, "reveal")
+        cid = _case_id(client, "CASE-12")
+        res = _submit(client, sid, cid, "CCOC(C)=O", max_hint_level=4, hints_used=4)
+        assert res["is_correct"] is False
+        assert res["target_smiles"] is None and res["step_by_step_solution"] is None
+
+        client.post("/api/tutor/hint", json={"student_id": sid, "case_id": cid, "hint_level": 4})
+        res2 = _submit(client, sid, cid, "CCOC(C)=O", max_hint_level=4, hints_used=4)
+        assert res2["target_smiles"] == _seed("CASE-12")["target_smiles"]
+        det = client.get(f"/api/cases/{cid}", params={"student_id": sid}).json()
+        assert det["solved"] is False
+        assert any(s["shift_category"] for s in det["spectrum"]["signals"])
+
+
+def test_candidate_option_position_varies():
+    with TestClient(app) as client:
+        positions = Counter()
+        frags_on_top = 0
+        n = 0
+        cases = client.get("/api/cases", params={"student_id": 1}).json()["cases"]
+        for c in cases:
+            if not c["code"].startswith("CASE-"):
+                continue
+            n += 1
+            det = client.get(f"/api/cases/{c['id']}", params={"student_id": 1}).json()
+            target = canonicalize_smiles(_seed(c["code"])["target_smiles"])
+            positions[next(i for i, o in enumerate(det["candidate_options"]) if canonicalize_smiles(o["smiles"]) == target)] += 1
+            exp = _seed(c["code"])["expected_fragments"]
+            assert set(exp) <= set(det["available_fragments"])
+            if det["available_fragments"][: len(exp)] == exp:
+                frags_on_top += 1
+        # the correct option and the expected fragments no longer sit in a fixed slot
+        assert len(positions) >= 3
+        assert max(positions.values()) <= 0.5 * n
+        assert frags_on_top <= 0.5 * n
+
+
+# ---------- 3. Recurring gap window ----------
+
+def test_recurring_gap_clears_after_clean_practice():
+    bad_mult = [{"signal_label": "H-a", "multiplicity_guess": "t"}]  # CASE-05 H-a is a quartet
+    with TestClient(app) as client:
+        sid = _new_student(client, "recurring")
+        c5 = _case_id(client, "CASE-05")
+        c5_smiles = _seed("CASE-05")["target_smiles"]
+
+        def mult_severity(res):
+            return [e["severity"] for e in res["errors"] if e["error_type"] == "multiplicity_error"]
+
+        assert mult_severity(_submit(client, sid, c5, c5_smiles, signal_analyses=bad_mult)) == ["slip"]
+        assert mult_severity(_submit(client, sid, c5, c5_smiles, signal_analyses=bad_mult)) == ["recurring_gap"]
+        # practise the same knowledge point cleanly, then slip once more
+        _submit(client, sid, c5, c5_smiles, signal_analyses=[{"signal_label": "H-a", "multiplicity_guess": "q"}])
+        assert mult_severity(_submit(client, sid, c5, c5_smiles, signal_analyses=bad_mult)) == ["slip"]
+
+        # errors older than the recent-attempt window no longer count
+        sid2 = _new_student(client, "recurring-old")
+        _submit(client, sid2, c5, c5_smiles, signal_analyses=bad_mult)
+        other = _case_id(client, "CASE-01")
+        for _ in range(5):
+            _submit(client, sid2, other, "CC(C)=O")
+        assert mult_severity(_submit(client, sid2, c5, c5_smiles, signal_analyses=bad_mult)) == ["slip"]
+
+
+# ---------- 4. Cost and input bounds ----------
+
+def test_call_budget_limits_per_student_and_globally():
+    b = CallBudget(per_key_per_minute=2, global_per_minute=3, global_per_day=100)
+    assert b.try_acquire("s1", now=0) and b.try_acquire("s1", now=1)
+    assert not b.try_acquire("s1", now=2)  # per-student cap
+    assert b.try_acquire("s2", now=3)
+    assert not b.try_acquire("s3", now=4)  # global per-minute cap
+    assert b.try_acquire("s1", now=65)  # window slid
+
+    day = CallBudget(per_key_per_minute=100, global_per_minute=100, global_per_day=2)
+    assert day.try_acquire(None, now=0) and day.try_acquire(None, now=100)
+    assert not day.try_acquire(None, now=200)
+
+
+def test_exhausted_budget_falls_back_without_calling_api():
+    client = LLMClient(api_key="not-a-real-key", model="m")
+    client.budget = CallBudget(per_key_per_minute=0, global_per_minute=10, global_per_day=10)
+    text, model = client.generate("sys", "user", "FALLBACK", rate_key="student:1")
+    assert (text, model) == ("FALLBACK", "pedagogical_rule_engine_rate_limited")
+
+
+def test_request_size_bounds():
+    with TestClient(app) as client:
+        sid = _new_student(client, "bounds")
+        r = client.post("/api/tutor/chat", json={"student_id": sid, "message": "x" * 2001})
+        assert r.status_code == 422
+        cid = _case_id(client, "CASE-01")
+        res = _submit(client, sid, cid, "CC(C)=O", reasoning_text="y" * 10000, events=[{"event_type": "zoom"}] * 900)
+        assert res["is_correct"] is True
+
+
+def test_postgres_urls_use_psycopg_driver():
+    assert normalize_database_url("postgres://u:p@h/db") == "postgresql+psycopg://u:p@h/db"
+    assert normalize_database_url("postgresql://u:p@h/db") == "postgresql+psycopg://u:p@h/db"
+    assert normalize_database_url("sqlite:////tmp/x.db") == "sqlite:////tmp/x.db"
+
+
+# ---------- 5. Foundation cases ----------
+
+def test_foundation_cases_integrity_and_level_balance():
+    levels = Counter(c["difficulty"] for c in CASES_SEED)
+    assert levels[1] >= 7 and levels[2] >= 9
+    for c in FOUNDATION_CASES:
+        assert c["spectrum"]["data_source_type"] == "simulated_pedagogical"
+        assert get_molecular_formula(c["target_smiles"]) == c["formula"]
+        h = int(re.search(r"H(\d*)", c["formula"]).group(1) or 1)
+        assert sum(s["integration"] for s in c["spectrum"]["signals"]) == h
+        canons = [canonicalize_smiles(o["smiles"]) for o in c["candidate_options"]]
+        assert len(set(canons)) == len(canons) >= 3
+        assert canonicalize_smiles(c["target_smiles"]) in canons
+        for o in c["candidate_options"]:
+            assert get_molecular_formula(o["smiles"]) == o["formula"] == c["formula"]
+        for s in c["spectrum"]["signals"]:
+            assert s["multiplicity"] == "s" and s["coupled_to"] == []
+
+
+def test_experimental_distractors_contain_no_unisolable_motifs():
+    from rdkit import Chem
+
+    bad = [Chem.MolFromSmarts(s) for s in ("[CX3;H1,H2]=[SX1]", "[CX3;!$(C(=N)[N,O,S])]=[NX2H1]", "C=C=O")]
+    for c in EXPERIMENTAL:
+        target = Chem.MolFromSmiles(c["target_smiles"])
+        for o in c["candidate_options"]:
+            m = Chem.MolFromSmiles(o["smiles"])
+            for p in bad:
+                assert len(m.GetSubstructMatches(p)) <= len(target.GetSubstructMatches(p)), (c["code"], o["smiles"])
+
+
+def test_retired_case_is_kept_in_data_but_not_served():
+    from app.retired_cases import RETIRED_CODES
+
+    assert "EXP-15" in RETIRED_CODES
+    assert any(c["code"] == "EXP-15" for c in EXPERIMENTAL)  # original data preserved
+    with TestClient(app) as client:
+        codes = {c["code"] for c in client.get("/api/cases", params={"student_id": 1}).json()["cases"]}
+        assert "EXP-15" not in codes and "EXP-14" in codes
+        sid = _new_student(client, "retired")
+        seen = set()
+        rec = client.get("/api/cases/recommend", params={"student_id": sid}).json()
+        for _ in range(12):
+            seen.add(rec["case_code"])
+            out = _submit(client, sid, rec["case_id"], "C")
+            rec = out["recommended_next_case"]
+        assert "EXP-15" not in seen
+
+
+def test_health_reports_database_backend():
+    with TestClient(app) as client:
+        h = client.get("/api/health").json()
+        assert h["database_backend"] in ("sqlite", "postgresql")
+        assert isinstance(h["database_persistent"], bool)

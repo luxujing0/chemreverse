@@ -140,7 +140,9 @@ export function App() {
             </div>
           </button>
 
-          <nav className="flex items-center gap-1 overflow-x-auto">
+          {/* On phones the nav takes its own full-width, horizontally scrollable row
+              instead of overflowing the viewport */}
+          <nav className="order-last w-full min-w-0 md:order-none md:w-auto md:flex-1 md:justify-center flex items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
             {navItems.map((item) => {
               const active = activeTab === item.key;
               return (
@@ -184,7 +186,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setCreateProfileOpen(true)}
-                  className="ml-0.5 rounded p-0.5 text-cyan-400 hover:bg-cyan-500/20 transition"
+                  className="ml-0.5 rounded p-1.5 sm:p-0.5 text-cyan-400 hover:bg-cyan-500/20 transition"
                   title="新建我的专属学习档案（避免与同学进度串号）"
                 >
                   <UserPlus className="w-3.5 h-3.5" />

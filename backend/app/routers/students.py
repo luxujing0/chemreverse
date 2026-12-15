@@ -12,6 +12,8 @@ from ..services.adaptive_engine import (
     recommend_next_case,
 )
 from ..services.micro_lessons import get_micro_lesson
+from ..retired_cases import RETIRED_CODES
+from ..services.provenance import redact_source_ids
 
 router = APIRouter(prefix="/students", tags=["students"])
 
@@ -159,7 +161,7 @@ def get_dashboard(student_id: int, db: Session = Depends(get_db)):
         .all()
     )
     solved_case_ids = {a.case_id for a in attempts if a.is_correct}
-    total_cases = db.query(Case).count()
+    total_cases = db.query(Case).filter(Case.code.notin_(RETIRED_CODES)).count()
 
     avg_mastery = (
         round(sum(m["mastery_score"] for m in mastery_list) / len(mastery_list), 3)
@@ -182,7 +184,7 @@ def get_dashboard(student_id: int, db: Session = Depends(get_db)):
             "id": a.id,
             "case_id": a.case_id,
             "case_code": case_map[a.case_id].code if a.case_id in case_map else "",
-            "case_title": case_map[a.case_id].title if a.case_id in case_map else "",
+            "case_title": redact_source_ids(case_map[a.case_id].title) if a.case_id in case_map else "",
             "is_correct": a.is_correct,
             "score": a.score,
             "hints_used": a.hints_used,
@@ -222,7 +224,12 @@ def get_dashboard(student_id: int, db: Session = Depends(get_db)):
 def get_learning_path(student_id: int, db: Session = Depends(get_db)):
     _get_student_or_404(db, student_id)
     mastery_list = _build_mastery_list(db, student_id)
-    all_cases = db.query(Case).order_by(Case.difficulty.asc(), Case.id.asc()).all()
+    all_cases = (
+        db.query(Case)
+        .filter(Case.code.notin_(RETIRED_CODES))
+        .order_by(Case.difficulty.asc(), Case.id.asc())
+        .all()
+    )
     solved_ids = {
         a.case_id
         for a in db.query(Attempt)
@@ -236,7 +243,7 @@ def get_learning_path(student_id: int, db: Session = Depends(get_db)):
             {
                 "id": c.id,
                 "code": c.code,
-                "title": c.title,
+                "title": redact_source_ids(c.title),
                 "difficulty": c.difficulty,
                 "formula": c.formula,
                 "solved": c.id in solved_ids,
@@ -294,7 +301,7 @@ def get_profile_analytics(student_id: int, db: Session = Depends(get_db)):
             "id": a.id,
             "case_id": a.case_id,
             "case_code": case_map[a.case_id].code if a.case_id in case_map else "",
-            "case_title": case_map[a.case_id].title if a.case_id in case_map else "",
+            "case_title": redact_source_ids(case_map[a.case_id].title) if a.case_id in case_map else "",
             "is_correct": a.is_correct,
             "score": a.score,
             "hints_used": a.hints_used,
@@ -361,7 +368,7 @@ def get_error_notebook(student_id: int, db: Session = Depends(get_db)):
                     "id": err.id,
                     "case_id": err.case_id,
                     "case_code": c.code if c else "",
-                    "case_title": c.title if c else "",
+                    "case_title": redact_source_ids(c.title) if c else "",
                     "error_type": err.error_type,
                     "severity": err.severity,
                     "detail": err.detail,

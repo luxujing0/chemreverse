@@ -65,9 +65,14 @@ const MULTIPLICITIES = [
   { value: 'd', label: 'd · 二重峰 (doublet)' },
   { value: 't', label: 't · 三重峰 (triplet)' },
   { value: 'q', label: 'q · 四重峰 (quartet)' },
-  { value: 'dd', label: 'dd · 双二重峰 (doublet of doublets)' },
+  { value: 'quint', label: 'quint · 五重峰 (quintet)' },
   { value: 'sext', label: 'sext · 六重峰 (sextet)' },
   { value: 'sept', label: 'sept · 七重峰 (septet)' },
+  { value: 'dd', label: 'dd · 双二重峰 (doublet of doublets)' },
+  { value: 'dt', label: 'dt · 双三重峰 (doublet of triplets)' },
+  { value: 'td', label: 'td · 三二重峰 (triplet of doublets)' },
+  { value: 'ddd', label: 'ddd · 双双二重峰' },
+  { value: 'br', label: 'br · 宽峰 / 宽单峰 (broad)' },
   { value: 'm', label: 'm · 多重峰 (multiplet)' },
 ];
 
@@ -269,7 +274,7 @@ export const CaseSolverPage: React.FC<Props> = ({
         <div className="rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-200">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="font-semibold text-cyan-300">🧪 实验室操作指南：</span>
-            <span>① 谱图支持<strong>滚轮缩放 / 框选放大 / 双击复位</strong></span>
+            <span>① 谱图支持<strong>滚轮缩放 / 框选放大 / 双击复位</strong>（触屏：横向拖动框选、双指缩放）</span>
             <span>② 按 <strong>D</strong> 键模拟 <strong>D₂O 振摇</strong>检测活泼氢</span>
             <span>③ 右侧 <strong>AI 导师</strong> 提供 4 级渐进提示，绝不直接剧透</span>
           </div>
@@ -305,7 +310,7 @@ export const CaseSolverPage: React.FC<Props> = ({
           <p className="text-xs text-slate-400">{detail.subtitle}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setExplorerOpen(true)}
@@ -317,7 +322,7 @@ export const CaseSolverPage: React.FC<Props> = ({
           <select
             value={detail.id}
             onChange={(e) => onSelectCase(Number(e.target.value))}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none max-w-[230px]"
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none min-w-0 max-w-full sm:max-w-[230px]"
           >
             {casesList.map((c) => (
               <option key={c.id} value={c.id}>
@@ -364,7 +369,7 @@ export const CaseSolverPage: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setStep(1)}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+              className={`rounded-lg px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center leading-tight min-w-0 ${
                 step === 1
                   ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
                   : 'text-slate-400 hover:text-slate-200'
@@ -379,7 +384,7 @@ export const CaseSolverPage: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setStep(2)}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+              className={`rounded-lg px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center leading-tight min-w-0 ${
                 step === 2
                   ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
                   : 'text-slate-400 hover:text-slate-200'
@@ -396,7 +401,7 @@ export const CaseSolverPage: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setStep(3)}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+              className={`rounded-lg px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center leading-tight min-w-0 ${
                 step === 3
                   ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
                   : 'text-slate-400 hover:text-slate-200'
@@ -640,7 +645,8 @@ export const CaseSolverPage: React.FC<Props> = ({
                       const isExperimentalAutoName =
                         opt.name_zh.includes('实验分子') ||
                         opt.name_zh.includes('实验候选') ||
-                        opt.name_zh.includes('候选分子');
+                        opt.name_zh.includes('候选分子') ||
+                        opt.name_zh.includes('候选结构');
                       return (
                         <button
                           key={opt.id}
@@ -731,6 +737,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                 </label>
                 <textarea
                   rows={2}
+                  maxLength={4000}
                   value={reasoningText}
                   onChange={(e) => setReasoningText(e.target.value)}
                   placeholder="例如：3.43 ppm 2H 四重峰与 1.66 ppm 3H 三重峰 J 值相同，构成乙基..."
@@ -882,6 +889,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                   signals={result.revealed_signals}
                   selectedSignalLabel={selectedSignal?.label || null}
                   onSelectSignal={setSelectedSignal}
+                  experimental={detail.spectrum.data_source_type === 'experimental_nmrexp'}
                 />
               )}
 

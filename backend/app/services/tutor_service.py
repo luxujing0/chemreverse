@@ -10,9 +10,11 @@ from __future__ import annotations
 from typing import Optional
 from sqlalchemy.orm import Session
 
-from ..models import Case, ErrorRecord, KnowledgePoint, MasteryRecord, Student, TutorConversation
+from ..models import Attempt, Case, ErrorRecord, KnowledgePoint, MasteryRecord, Student, TutorConversation
 from .error_diagnosis import DiagnosisResult
 from .llm_client import llm_client
+from .provenance import redact_source_ids
+from .spoiler_guard import guard_reply
 
 
 HINT_LEVEL_LABELS = {
@@ -21,6 +23,35 @@ HINT_LEVEL_LABELS = {
     3: "提示 3 · 明确分析方向",
     4: "提示 4 · 完整解谱讲解",
 }
+
+
+def case_answer_revealed(db: Session, student_id: int, case_id: int) -> bool:
+    """True once the student has solved the case or been served the Level-4 walkthrough.
+
+    Uses server-side records only, never a client-reported hint level.
+    """
+    solved = (
+        db.query(Attempt.id)
+        .filter(
+            Attempt.student_id == student_id,
+            Attempt.case_id == case_id,
+            Attempt.is_correct == True,  # noqa: E712
+        )
+        .first()
+    )
+    if solved is not None:
+        return True
+    level4 = (
+        db.query(TutorConversation.id)
+        .filter(
+            TutorConversation.student_id == student_id,
+            TutorConversation.case_id == case_id,
+            TutorConversation.message_type == "hint",
+            TutorConversation.hint_level >= 4,
+        )
+        .first()
+    )
+    return level4 is not None
 
 
 def _student_context_summary(db: Session, student_id: int) -> str:
@@ -78,7 +109,7 @@ def generate_progressive_hint(
     )
     user_prompt = (
         f"【学生画像】{student_ctx}\n"
-        f"【当前案件】{case.code} {case.title} | 分子式 {case.formula} | IHD={case.degree_of_unsaturation}\n"
+        f"【当前案件】{case.code} {redact_source_ids(case.title)} | 分子式 {case.formula} | IHD={case.degree_of_unsaturation}\n"
         f"【谱图信号】{signal_desc}\n"
         f"【学生当前思路】{reasoning_text or '尚未填写'}\n"
         f"【请求层级】{level_title}\n"
@@ -91,7 +122,10 @@ def generate_progressive_hint(
         steps_str = "\n".join(f"{i+1}. {s}" for i, s in enumerate(case.step_by_step_solution))
         fallback = f"【{level_title}】\n{base_hint}\n\n完整推导步骤：\n{steps_str}"
 
-    content, model_used = llm_client.generate(system_prompt, user_prompt, fallback)
+    content, model_used = llm_client.generate(system_prompt, user_prompt, fallback, rate_key=f"student:{student.id}")
+    if hint_level < 4:
+        # Deterministic check: the prompt alone cannot guarantee a spoiler-free reply.
+        content, model_used = guard_reply(content, case, fallback, model_used)
 
     msg = TutorConversation(
         student_id=student.id,
@@ -157,7 +191,7 @@ def generate_attempt_feedback(
     )
     user_prompt = (
         f"【学生画像】{student_ctx}\n"
-        f"【案件】{case.code} {case.title} ({case.formula}, IHD={case.degree_of_unsaturation})\n"
+        f"【案件】{case.code} {redact_source_ids(case.title)} ({case.formula}, IHD={case.degree_of_unsaturation})\n"
         f"【最终是否正确】{'是' if is_correct else '否'} | 过程得分 {diagnosis.process_score}\n"
         f"【学生推理说明】{reasoning_text or '未填写'}\n"
         f"【正确判断】\n{correct_lines}\n"
@@ -165,7 +199,9 @@ def generate_attempt_feedback(
         "请分点输出：1) 肯定正确判断；2) 剖析错误原因与涉及知识点；3) 给出下一步改进建议（150-260字）。"
     )
 
-    content, model_used = llm_client.generate(system_prompt, user_prompt, fallback)
+    content, model_used = llm_client.generate(system_prompt, user_prompt, fallback, rate_key=f"student:{student.id}")
+    if not is_correct:
+        content, model_used = guard_reply(content, case, fallback, model_used)
 
     db.add(
         TutorConversation(
@@ -206,7 +242,7 @@ def chat_with_tutor(
             f"{s.label}: δ {s.ppm:.2f} ppm ({s.integration}H, {s.multiplicity}, J={s.j_values_hz})"
             for s in (case.spectrum.signals if case.spectrum else [])
         )
-        case_ctx = f"{case.code} {case.title} | 分子式 {case.formula} | IHD={case.degree_of_unsaturation} | 信号: {sig_text}"
+        case_ctx = f"{case.code} {redact_source_ids(case.title)} | 分子式 {case.formula} | IHD={case.degree_of_unsaturation} | 信号: {sig_text}"
 
     # Smart deterministic pedagogical fallback based on question keywords
     q = message.lower()
@@ -261,7 +297,9 @@ def chat_with_tutor(
         "请给出结构清晰、面向大学化学专业学生的个性化解答（150-300字）。"
     )
 
-    content, model_used = llm_client.generate(system_prompt, user_prompt, fallback)
+    content, model_used = llm_client.generate(system_prompt, user_prompt, fallback, rate_key=f"student:{student.id}")
+    if case is not None and not case_answer_revealed(db, student.id, case.id):
+        content, model_used = guard_reply(content, case, fallback, model_used)
     reply_msg = TutorConversation(
         student_id=student.id,
         case_id=case.id if case else None,

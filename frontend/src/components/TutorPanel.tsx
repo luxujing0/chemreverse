@@ -184,6 +184,7 @@ export const TutorPanel: React.FC<Props> = ({
       <form onSubmit={handleSend} className="border-t border-slate-800 p-3 flex gap-2">
         <input
           type="text"
+          maxLength={2000}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="输入你的解谱疑问或思路，向 AI 导师求助..."

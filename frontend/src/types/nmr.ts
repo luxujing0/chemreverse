@@ -6,8 +6,12 @@ export interface Signal {
   multiplicity: string;
   multiplicity_zh: string;
   j_values_hz: number[];
+  /** Empty until the case is solved (it is a graded answer). */
   coupled_to: string[];
-  shift_category: string;
+  /** null until the case is solved (it is a graded answer). */
+  shift_category: string | null;
+  /** Observable outcome of the D2O shake, always provided. */
+  d2o_exchangeable?: boolean;
   chemical_environment?: string | null;
   assignment_fragment?: string | null;
   explanation?: string | null;
@@ -52,6 +56,8 @@ export interface CaseSummary {
 
 export interface CaseDetail extends CaseSummary {
   known_clues: string[];
+  /** false while DOI / dataset ids of an experimental case are withheld (pre-solve). */
+  source_revealed?: boolean;
   candidate_options: CandidateOption[];
   available_fragments: string[];
   spectrum: Spectrum;

@@ -110,6 +110,7 @@ export const TutorPage: React.FC<{ studentId: number }> = ({ studentId }) => {
         >
           <input
             type="text"
+            maxLength={2000}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="输入关于化学位移、积分、裂分、偶合或结构推断的任何问题..."

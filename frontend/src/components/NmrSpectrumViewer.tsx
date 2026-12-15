@@ -14,6 +14,8 @@ import type { Signal, Spectrum } from '../types/nmr';
 import { ChemText } from '../utils/chemFormat';
 
 function isExchangeableSignal(sig: Signal): boolean {
+  // Server-side flag: the graded shift category itself is withheld until the case is solved
+  if (typeof sig.d2o_exchangeable === 'boolean') return sig.d2o_exchangeable;
   const cat = sig.shift_category || '';
   const mzh = sig.multiplicity_zh || '';
   return (
@@ -76,6 +78,50 @@ function expandMultipletLines(signal: Signal, freqMhz: number): Array<{ ppm: num
   }));
 }
 
+
+const BADGE_W = 42;
+
+/** Rough rendered width of an SVG label (CJK glyphs ≈ 1 em, others ≈ 0.62 em). */
+function estimateTextWidth(text: string, fontSize: number): number {
+  let em = 0;
+  for (const ch of text) em += /[\u2e80-\u9fff\uff00-\uffef]/.test(ch) ? 1 : 0.62;
+  return em * fontSize;
+}
+
+/**
+ * Spread label centres (input in any order) so neighbours are at least `gap` apart,
+ * keeping each cluster centred on its peaks and inside [lo, hi]. Returns centres in
+ * the input order.
+ */
+function spreadLabels(xs: number[], gap: number, lo: number, hi: number): number[] {
+  const order = xs.map((x, i) => ({ x, i })).sort((a, b) => a.x - b.x);
+  type Cluster = { first: number; n: number; sum: number; left: number };
+  const place = (c: Cluster) => {
+    const span = (c.n - 1) * gap;
+    c.left = Math.min(Math.max(c.sum / c.n - span / 2, lo), Math.max(lo, hi - span));
+  };
+  const clusters: Cluster[] = [];
+  order.forEach((o, k) => {
+    const c: Cluster = { first: k, n: 1, sum: o.x, left: o.x };
+    place(c);
+    clusters.push(c);
+    while (clusters.length > 1) {
+      const b = clusters[clusters.length - 1];
+      const a = clusters[clusters.length - 2];
+      if (a.left + a.n * gap <= b.left + 1e-6) break;
+      a.n += b.n;
+      a.sum += b.sum;
+      clusters.pop();
+      place(a);
+    }
+  });
+  const out = new Array<number>(xs.length);
+  for (const c of clusters) {
+    for (let j = 0; j < c.n; j++) out[order[c.first + j].i] = c.left + j * gap;
+  }
+  return out;
+}
+
 export const NmrSpectrumViewer: React.FC<Props> = ({
   spectrum,
   selectedSignalLabel,
@@ -96,6 +142,22 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   const [hoverX, setHoverX] = useState<number | null>(null);
   const [dragStartX, setDragStartX] = useState<number | null>(null);
   const [dragCurrentX, setDragCurrentX] = useState<number | null>(null);
+  // Rendered CSS width of the SVG, used to switch to a narrow layout on phones
+  const [renderW, setRenderW] = useState(940);
+  // Active pointers (touch / pen / mouse) for drag-select and two-finger pinch zoom
+  const pointersRef = useRef<Map<number, number>>(new Map());
+  const pinchRef = useRef<{ startDist: number; left: number; right: number; pivot: number } | null>(null);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w && w > 0) setRenderW(w);
+    });
+    ro.observe(svg);
+    return () => ro.disconnect();
+  }, []);
 
   const isLight = theme === 'light';
 
@@ -124,12 +186,19 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   }, [spectrum.ppm_max, spectrum.ppm_min]);
 
   const [ppmLeft, ppmRight] = viewRange;
-  const width = 940;
-  const height = compact ? 250 : 345;
+  // Smaller screens get a narrower viewBox (less down-scaling) ...
+  const narrow = renderW < 640;
+  const tiny = renderW < 420;
+  const width = tiny ? 500 : narrow ? 600 : renderW < 900 ? 760 : 940;
+  const height = compact ? 250 : tiny ? 320 : narrow ? 330 : 345;
+  // ... and glyphs are scaled so an 11-unit label renders at about 12.5 CSS px on any
+  // screen (never smaller than the desktop design size).
+  const fs = Math.min(1.7, Math.max(1, 12.5 / ((11 * Math.max(renderW, 1)) / width)));
   const padLeft = 42;
   const padRight = 28;
   const padTop = 44;
-  const padBottom = 50;
+  // Room for tick labels, integration labels and the axis title without overlap
+  const padBottom = Math.ceil(14 + 28 * fs + 6 + 10.5 * fs + 6);
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
   const baselineY = padTop + plotH;
@@ -153,49 +222,113 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
     return ((clientX - rect.left) / rect.width) * width;
   };
 
-  const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
-    e.preventDefault();
-    const x = getSvgX(e.clientX);
-    const pivot = x !== null ? xToPpm(x) : (ppmLeft + ppmRight) / 2;
-    const factor = e.deltaY < 0 ? 0.78 : 1.28;
+  const clampRange = (left: number, right: number): [number, number] => {
     const fullSpan = spectrum.ppm_max - spectrum.ppm_min;
-    const newSpan = Math.max(0.18, Math.min(fullSpan, (ppmLeft - ppmRight) * factor));
-    const ratioLeft = (ppmLeft - pivot) / Math.max(ppmLeft - ppmRight, 0.05);
-    let nextLeft = pivot + newSpan * ratioLeft;
-    let nextRight = nextLeft - newSpan;
+    const span = Math.max(0.18, Math.min(fullSpan, left - right));
+    let nextLeft = left;
+    let nextRight = nextLeft - span;
     if (nextLeft > spectrum.ppm_max) {
       nextLeft = spectrum.ppm_max;
-      nextRight = Math.max(spectrum.ppm_min, nextLeft - newSpan);
+      nextRight = Math.max(spectrum.ppm_min, nextLeft - span);
     }
     if (nextRight < spectrum.ppm_min) {
       nextRight = spectrum.ppm_min;
-      nextLeft = Math.min(spectrum.ppm_max, nextRight + newSpan);
+      nextLeft = Math.min(spectrum.ppm_max, nextRight + span);
     }
-    setViewRange([Number(nextLeft.toFixed(2)), Number(nextRight.toFixed(2))]);
+    return [Number(nextLeft.toFixed(2)), Number(nextRight.toFixed(2))];
   };
 
-  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+  const zoomByFactor = (pivot: number, factor: number, baseLeft = ppmLeft, baseRight = ppmRight) => {
+    const baseSpan = Math.max(baseLeft - baseRight, 0.05);
+    const newSpan = baseSpan * factor;
+    const ratioLeft = (baseLeft - pivot) / baseSpan;
+    const nextLeft = pivot + newSpan * ratioLeft;
+    setViewRange(clampRange(nextLeft, nextLeft - newSpan));
+  };
+
+  // Native, non-passive wheel listener: React's onWheel is passive, so preventDefault()
+  // there cannot stop the page from scrolling while the user zooms the spectrum.
+  const wheelHandlerRef = useRef<(e: WheelEvent) => void>(() => {});
+  wheelHandlerRef.current = (e: WheelEvent) => {
+    e.preventDefault();
+    const x = getSvgX(e.clientX);
+    const pivot = x !== null ? xToPpm(x) : (ppmLeft + ppmRight) / 2;
+    zoomByFactor(pivot, e.deltaY < 0 ? 0.78 : 1.28);
+  };
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const listener = (e: WheelEvent) => wheelHandlerRef.current(e);
+    svg.addEventListener('wheel', listener, { passive: false });
+    return () => svg.removeEventListener('wheel', listener);
+  }, []);
+
+  const pinchDistance = (): number => {
+    const xs = Array.from(pointersRef.current.values());
+    return xs.length >= 2 ? Math.abs(xs[0] - xs[1]) : 0;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const x = getSvgX(e.clientX);
     if (x === null) return;
+    if (pointersRef.current.has(e.pointerId)) pointersRef.current.set(e.pointerId, x);
+
+    // Two-finger pinch zoom (touch screens)
+    const pinch = pinchRef.current;
+    if (pinch && pointersRef.current.size >= 2) {
+      const dist = pinchDistance();
+      if (dist > 4) zoomByFactor(pinch.pivot, pinch.startDist / dist, pinch.left, pinch.right);
+      return;
+    }
+
     if (x >= padLeft && x <= width - padRight) {
-      setHoverX(x);
-      setHoverPpm(xToPpm(x));
+      // Hover crosshair is only meaningful for a mouse
+      if (e.pointerType === 'mouse' || dragStartX !== null) {
+        setHoverX(x);
+        setHoverPpm(xToPpm(x));
+      }
       if (dragStartX !== null) setDragCurrentX(x);
-    } else {
+    } else if (e.pointerType === 'mouse') {
       setHoverX(null);
       setHoverPpm(null);
     }
   };
 
-  const handleMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
+  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     const x = getSvgX(e.clientX);
-    if (x !== null && x >= padLeft && x <= width - padRight) {
+    if (x === null) return;
+    pointersRef.current.set(e.pointerId, x);
+    if (pointersRef.current.size === 2) {
+      // Second finger: switch from drag-select to pinch zoom around the midpoint
+      const xs = Array.from(pointersRef.current.values());
+      pinchRef.current = {
+        startDist: Math.max(Math.abs(xs[0] - xs[1]), 4),
+        left: ppmLeft,
+        right: ppmRight,
+        pivot: xToPpm((xs[0] + xs[1]) / 2),
+      };
+      setDragStartX(null);
+      setDragCurrentX(null);
+      return;
+    }
+    if (x >= padLeft && x <= width - padRight) {
       setDragStartX(x);
       setDragCurrentX(x);
     }
   };
 
-  const handleMouseUp = () => {
+  const endPointer = (e: React.PointerEvent<SVGSVGElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pinchRef.current) {
+      if (pointersRef.current.size < 2) {
+        onLogEvent?.('pinch_zoom', { range: [ppmLeft, ppmRight] });
+        pinchRef.current = null;
+        setDragStartX(null);
+        setDragCurrentX(null);
+      }
+      return;
+    }
     if (dragStartX !== null && dragCurrentX !== null && Math.abs(dragCurrentX - dragStartX) > 18) {
       const p1 = xToPpm(Math.min(dragStartX, dragCurrentX));
       const p2 = xToPpm(Math.max(dragStartX, dragCurrentX));
@@ -208,6 +341,10 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
     }
     setDragStartX(null);
     setDragCurrentX(null);
+    if (e.pointerType !== 'mouse') {
+      setHoverX(null);
+      setHoverPpm(null);
+    }
   };
 
   const { tracePath, integralCurvePath, signalPeaks } = useMemo(() => {
@@ -277,18 +414,39 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
       integralCurvePath: intPoints.join(' '),
       signalPeaks: peaks,
     };
-  }, [spectrum, ppmLeft, ppmRight, d2oShake, plotH, baselineY]);
+  }, [spectrum, ppmLeft, ppmRight, d2oShake, plotH, plotW, baselineY]);
+
+  // Badge positions: peaks closer than one badge width are spread apart (and joined to
+  // their peak by a leader line) so labels of nearby signals never overlap.
+  const labelX = useMemo(() => {
+    const visible = signalPeaks
+      .filter(({ signal }) => !(signal.ppm > ppmLeft + 0.05 || signal.ppm < ppmRight - 0.05))
+      .map(({ signal, x }) => ({ id: signal.id, x }));
+    const placed = spreadLabels(
+      visible.map((v) => v.x),
+      BADGE_W + 4,
+      padLeft + BADGE_W / 2,
+      width - padRight - BADGE_W / 2
+    );
+    const out = new Map<number, number>();
+    visible.forEach((v, i) => out.set(v.id, placed[i]));
+    return out;
+  }, [signalPeaks, ppmLeft, ppmRight, width]);
 
   const ticks = useMemo(() => {
     const span = ppmLeft - ppmRight;
-    const step = span > 6 ? 1 : span > 2.5 ? 0.5 : span > 0.8 ? 0.2 : 0.1;
+    // Choose the finest step whose labels still fit side by side at the current glyph size
+    const labelUnits = 4 * 0.62 * 11 * fs + 8;
+    const steps = [0.1, 0.2, 0.5, 1, 2];
+    const step =
+      steps.find((st) => (st / Math.max(span, 0.05)) * plotW >= labelUnits && span / st <= 14) ?? 2;
     const first = Math.floor(ppmLeft / step) * step;
     const res: number[] = [];
     for (let v = first; v >= ppmRight - 1e-6; v -= step) {
       if (v <= ppmLeft + 1e-6) res.push(Number(v.toFixed(2)));
     }
     return res;
-  }, [ppmLeft, ppmRight]);
+  }, [ppmLeft, ppmRight, plotW, fs]);
 
   const zoomAround = (centerPpm: number, halfSpan: number) => {
     const left = Math.min(spectrum.ppm_max, centerPpm + halfSpan);
@@ -483,18 +641,24 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
           ref={svgRef}
           viewBox={`0 0 ${width} ${height}`}
           className="w-full h-auto select-none cursor-crosshair"
+          // pan-y keeps vertical page scrolling on phones while horizontal drag selects a
+          // zoom window and two fingers pinch-zoom the ppm axis
+          style={{ touchAction: 'pan-y' }}
           role="img"
           aria-label="Interactive 1H NMR Spectrum"
-          onWheel={handleWheel}
           onDoubleClick={handleReset}
-          onMouseMove={handleMouseMove}
-          onMouseDown={handleMouseDown}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={() => {
-            setHoverX(null);
-            setHoverPpm(null);
-            setDragStartX(null);
-            setDragCurrentX(null);
+          onPointerMove={handlePointerMove}
+          onPointerDown={handlePointerDown}
+          onPointerUp={endPointer}
+          onPointerCancel={endPointer}
+          onPointerLeave={(e) => {
+            if (e.pointerType === 'mouse') {
+              setHoverX(null);
+              setHoverPpm(null);
+              setDragStartX(null);
+              setDragCurrentX(null);
+              pointersRef.current.delete(e.pointerId);
+            }
           }}
         >
           {/* Shift Reference Bands */}
@@ -509,13 +673,13 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
               return (
                 <g key={band.label}>
                   <rect x={x1} y={padTop} width={bandW} height={plotH} fill={isLight ? band.lightBg : band.darkBg} />
-                  {bandW > 42 && (
+                  {bandW >= estimateTextWidth(band.label, 10 * fs) + 6 && (
                     <text
                       x={(x1 + x2) / 2}
                       y={padTop + 14}
                       textAnchor="middle"
                       fill={isLight ? band.lightText : band.darkText}
-                      fontSize={10}
+                      fontSize={10 * fs}
                       fontWeight={600}
                     >
                       {band.label}
@@ -534,10 +698,10 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
                 <line x1={x} y1={baselineY} x2={x} y2={baselineY + 6} stroke={axisLineColor} strokeWidth={1.2} />
                 <text
                   x={x}
-                  y={baselineY + 21}
+                  y={baselineY + 8 + 11 * fs}
                   textAnchor="middle"
                   fill={tickTextColor}
-                  fontSize={11}
+                  fontSize={11 * fs}
                   fontFamily="ui-monospace, monospace"
                 >
                   {t.toFixed(ppmLeft - ppmRight > 1 ? 1 : 2)}
@@ -548,8 +712,10 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
 
           <line x1={padLeft} y1={baselineY} x2={width - padRight} y2={baselineY} stroke={axisLineColor} strokeWidth={1.5} />
 
-          <text x={width / 2} y={height - 7} textAnchor="middle" fill={tickTextColor} fontSize={10.5}>
-            化学位移 δ (ppm) ← 滚轮缩放 · 拖拽框选放大 · 双击空白或按 R 复位
+          <text x={width / 2} y={height - 6} textAnchor="middle" fill={tickTextColor} fontSize={10.5 * fs}>
+            {narrow
+              ? '化学位移 δ (ppm) · 横向拖动框选 · 双指缩放 · 双击复位'
+              : '化学位移 δ (ppm) ← 滚轮缩放 · 拖拽框选放大 · 双击空白或按 R 复位'}
           </text>
 
           {/* Drag-to-zoom selection */}
@@ -606,6 +772,8 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
           {/* Signal Badges */}
           {signalPeaks.map(({ signal, x, topY }) => {
             if (signal.ppm > ppmLeft + 0.05 || signal.ppm < ppmRight - 0.05) return null;
+            const lx = labelX.get(signal.id) ?? x;
+            const badgeY = Math.max(5, topY - 29);
             const isSelected = signal.label === selectedSignalLabel;
             const isCoupledPartner = selectedSignal?.coupled_to.includes(signal.label);
             const isAnalyzed = analyzedLabels.includes(signal.label);
@@ -635,10 +803,20 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
                 {isSelected && (
                   <line x1={x} y1={padTop} x2={x} y2={baselineY} stroke={traceColor} strokeWidth={1} strokeDasharray="2 2" />
                 )}
+                {Math.abs(lx - x) > 1 && (
+                  <line
+                    x1={lx}
+                    y1={badgeY + 20}
+                    x2={x}
+                    y2={Math.max(badgeY + 22, topY - 3)}
+                    stroke={isLight ? '#94a3b8' : '#475569'}
+                    strokeWidth={1}
+                  />
+                )}
                 <rect
-                  x={x - 21}
-                  y={Math.max(5, topY - 29)}
-                  width={42}
+                  x={lx - BADGE_W / 2}
+                  y={badgeY}
+                  width={BADGE_W}
                   height={20}
                   rx={5}
                   fill={
@@ -656,11 +834,12 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
                   strokeWidth={1.2}
                 />
                 <text
-                  x={x}
-                  y={Math.max(19, topY - 15)}
+                  x={lx}
+                  y={badgeY + 10}
+                  dominantBaseline="central"
                   textAnchor="middle"
                   fill={isSelected ? '#ffffff' : isLight ? '#0f172a' : '#e2e8f0'}
-                  fontSize={11}
+                  fontSize={11 * fs}
                   fontWeight={600}
                 >
                   {signal.label}
@@ -668,8 +847,8 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
 
                 {showIntegration && (
                   <g>
-                    <line x1={x - 10} y1={baselineY + 30} x2={x + 10} y2={baselineY + 30} stroke={integralColor} strokeWidth={2} />
-                    <text x={x} y={baselineY + 43} textAnchor="middle" fill={integralColor} fontSize={10.5} fontWeight={600}>
+                    <line x1={lx - 10} y1={baselineY + 14 + 15 * fs} x2={lx + 10} y2={baselineY + 14 + 15 * fs} stroke={integralColor} strokeWidth={2} />
+                    <text x={lx} y={baselineY + 14 + 28 * fs} textAnchor="middle" fill={integralColor} fontSize={10.5 * fs} fontWeight={600}>
                       {signal.integration}H
                     </text>
                   </g>
