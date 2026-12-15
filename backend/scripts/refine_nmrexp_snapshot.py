@@ -36,7 +36,8 @@ SNAPSHOT = ROOT / "app" / "data" / "nmrexp_imported.json"
 # Per-signal assignments from the 2026-12-14 chemistry review (structure-based; the
 # experimental numbers are never changed). Applied idempotently on every run.
 CURATION = ROOT / "app" / "data" / "nmrexp_curation_2026-12-14.json"
-CURATION_TAG = "｜归属（AI 化学审查 2026-12-14，待人工复核）："
+CURATION_TAG = "｜归属（AI 化学审查，待人工复核）："
+LEGACY_TAGS = ("｜归属（AI 化学审查 2026-12-14，待人工复核）：",)
 ANON_NAME_ZH = "候选结构"
 # Derived Chinese labels the importer mistranslated (the raw multiplicity code is kept as-is).
 MULT_ZH_FIX = {"br": "宽峰 (broad)", "p": "五重峰 (pentet)"}
@@ -87,7 +88,7 @@ def _build_steps(case: dict, curated: bool = False) -> list[str]:
     if curated:
         lines = [f"{_fmt_signal_long(s).rstrip('。')} → {s['chemical_environment']}。" for s in sigs]
         note = (
-            "注：逐峰归属由 AI 化学审查依据目标结构给出（2026-12-14），实验数值未改动，待课程老师复核；"
+            "注：逐峰归属由 AI 化学审查依据目标结构给出，实验数值未改动，待课程老师复核；"
             "偶合对象仍为按 J 值自动推断。"
         )
     else:
@@ -130,7 +131,9 @@ def _apply_curation(case: dict, curated: dict) -> None:
         s["shift_category"] = c["shift_category"]
         s["chemical_environment"] = c["chemical_environment"]
         s["assignment_fragment"] = c["assignment_fragment"]
-        base = s["explanation"].split(CURATION_TAG)[0]
+        base = s["explanation"]
+        for tag in (CURATION_TAG, *LEGACY_TAGS):
+            base = base.split(tag)[0]
         s["explanation"] = f"{base}{CURATION_TAG}{c['chemical_environment']}。"
 
 

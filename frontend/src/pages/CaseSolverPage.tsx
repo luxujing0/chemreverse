@@ -45,7 +45,7 @@ interface Props {
 type WorkflowStep = 1 | 2 | 3;
 
 const SHIFT_CATEGORIES = [
-  { value: '', label: '请选择化学位移环境...' },
+  { value: '', label: '请选择化学位移环境（区间为典型值，多种去屏蔽因素叠加时会更低场）' },
   { value: 'aliphatic', label: '饱和 C-H 区 (0.8–1.8 ppm；烯丙位/炔丙位或邻近吸电子基的 β-H 约 1.6–2.5，多重去屏蔽时更高)' },
   { value: 'alpha_carbonyl', label: '羰基 α-位 (1.9–3.1 ppm)' },
   { value: 'benzylic', label: '苄位 Ar-CH₂-/Ar-CH₃ (2.2–2.9 ppm；兼为烯丙位时可达 ~3.4)' },
@@ -57,9 +57,9 @@ const SHIFT_CATEGORIES = [
   { value: 'exchangeable_amine', label: '活泼胺基/醇羟基区 (1.0–5.0 ppm, D₂O 交换)' },
   { value: 'alkene', label: '烯烃区 C=C-H (4.8–7.6 ppm)' },
   { value: 'aromatic', label: '芳香/杂芳区 Ar-H (6.5–8.8 ppm；呋喃、吡咯 β-H 可低至 ~5.7，含氮杂环 N 邻位可达 ~9.3)' },
-  { value: 'formate_aldehyde', label: '醛基 / 甲酸酯 / 螯合酚羟基 (8.0–11.5 ppm)' },
+  { value: 'formate_aldehyde', label: '醛基 / 甲酸酯 / 螯合酚羟基 (8.0–11.5 ppm；与羰基螯合的酚羟基可达 ~13)' },
   { value: 'exchangeable_acid', label: '羧酸超低场活泼氢 -COOH (10.5–13.0 ppm, D₂O 交换)' },
-  { value: 'exchangeable_amide', label: '低场活泼 N-H/O-H：酰胺、内酰胺、吡咯、酚 (4.5–12.5 ppm, D₂O 交换)' },
+  { value: 'exchangeable_amide', label: '低场活泼 N-H / O-H：酰胺、内酰胺、脒、吡咯、酚 (4.5–12.5 ppm, D₂O 交换)' },
 ];
 
 const MULTIPLICITIES = [

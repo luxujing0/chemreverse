@@ -26,9 +26,9 @@ SHIFT_CATEGORY_LABELS = {
     "exchangeable_amine": "活泼胺基/醇羟基区 (1.0–5.0 ppm, D₂O 交换)",
     "alkene": "烯烃区 C=C-H (4.8–7.6 ppm)",
     "aromatic": "芳香/杂芳区 Ar-H (6.5–8.8 ppm；呋喃、吡咯 β-H 可低至 ~5.7，含氮杂环 N 邻位可达 ~9.3)",
-    "formate_aldehyde": "醛基/甲酸酯/螯合酚羟基区 (8.0–11.5 ppm)",
+    "formate_aldehyde": "醛基 / 甲酸酯 / 螯合酚羟基 (8.0–11.5 ppm；与羰基螯合的酚羟基可达 ~13)",
     "exchangeable_acid": "羧酸超低场活泼氢 -COOH (10.5–13.0 ppm, D₂O 交换)",
-    "exchangeable_amide": "低场活泼 N-H / O-H：酰胺、内酰胺、吡咯、酚 (4.5–12.5 ppm, D₂O 交换)",
+    "exchangeable_amide": "低场活泼 N-H / O-H：酰胺、内酰胺、脒、吡咯、酚 (4.5–12.5 ppm, D₂O 交换)",
 }
 
 
