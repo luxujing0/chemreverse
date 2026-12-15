@@ -36,6 +36,10 @@ RETIRED_CASES: dict[str, str] = {
         "spectrum has no CO2H signal (expected > 10 ppm) and an extra 1H near 7.9 ppm. Probably a "
         "structure-recording error."
     ),
+    "NMR-193": (
+        "Same integration fault as NMR-129: the C(=O)CH2 doublet (2H) is recorded as 1H and the "
+        "branch CH (1H) as 2H; totals still match the formula."
+    ),
 }
 
 RETIRED_CODES = frozenset(RETIRED_CASES)

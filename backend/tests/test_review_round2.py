@@ -382,3 +382,18 @@ def test_hint_episode_resets_after_solving():
         assert first["is_correct"] and first["hints_used"] == 1
         again = client.post(f"/api/cases/{cid}/submit", json=body).json()
         assert again["hints_used"] == 0
+
+
+# ---------- 8. Every active experimental case has a curated assignment ----------
+
+def test_all_active_experimental_cases_are_curated():
+    from app.retired_cases import RETIRED_CODES
+
+    curation = json.loads((SNAPSHOT.parent / "nmrexp_curation_2026-12-14.json").read_text(encoding="utf-8"))["cases"]
+    active = {c["code"] for c in EXPERIMENTAL} - RETIRED_CODES
+    assert active <= set(curation), sorted(active - set(curation))
+    assert not set(curation) & RETIRED_CODES
+    assert {"NMR-029", "NMR-129", "NMR-130", "NMR-193"} <= RETIRED_CODES
+    for c in EXPERIMENTAL:
+        if c["code"] in active:
+            assert all("｜归属（AI 化学审查" in s["explanation"] for s in c["spectrum"]["signals"]), c["code"]
