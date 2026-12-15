@@ -8,6 +8,7 @@ Provides:
 from __future__ import annotations
 
 from typing import Optional
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..models import Attempt, Case, ErrorRecord, KnowledgePoint, MasteryRecord, Student, TutorConversation
@@ -52,6 +53,34 @@ def case_answer_revealed(db: Session, student_id: int, case_id: int) -> bool:
         .first()
     )
     return level4 is not None
+
+
+def served_hint_stats(db: Session, student_id: int, case_id: int) -> tuple[int, int]:
+    """Hints the server actually served for this case in the current solving episode.
+
+    The episode starts after the student's last correct attempt on the case (or at the
+    beginning), so a re-solve starts from zero while hints taken before a wrong attempt
+    still count.  Returns (hints_used, max_hint_level).  Client-reported values are
+    never used for grading or mastery.
+    """
+    last_solved = (
+        db.query(func.max(Attempt.created_at))
+        .filter(
+            Attempt.student_id == student_id,
+            Attempt.case_id == case_id,
+            Attempt.is_correct == True,  # noqa: E712
+        )
+        .scalar()
+    )
+    q = db.query(func.count(TutorConversation.id), func.max(TutorConversation.hint_level)).filter(
+        TutorConversation.student_id == student_id,
+        TutorConversation.case_id == case_id,
+        TutorConversation.message_type == "hint",
+    )
+    if last_solved is not None:
+        q = q.filter(TutorConversation.created_at > last_solved)
+    count, max_level = q.one()
+    return int(count or 0), int(max_level or 0)
 
 
 def _student_context_summary(db: Session, student_id: int) -> str:

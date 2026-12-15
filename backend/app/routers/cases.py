@@ -12,7 +12,7 @@ from ..services.error_diagnosis import diagnose_attempt
 from ..services.mastery_engine import update_mastery_from_attempt
 from ..services.provenance import is_d2o_exchangeable, public_case_texts
 from ..retired_cases import RETIRED_CODES
-from ..services.tutor_service import case_answer_revealed, generate_attempt_feedback
+from ..services.tutor_service import case_answer_revealed, generate_attempt_feedback, served_hint_stats
 
 router = APIRouter(prefix="/cases", tags=["cases"])
 
@@ -227,6 +227,8 @@ def submit_case_attempt(
     )
 
     is_correct = verification.is_exact_match
+    # Hint usage comes from the server's own hint log, not from the request body.
+    hints_used, max_hint_level = served_hint_stats(db, student.id, case.id)
 
     # 3. Persist Attempt & ReasoningEvents & ErrorRecords
     attempt = Attempt(
@@ -239,8 +241,8 @@ def submit_case_attempt(
         reasoning_text=req.reasoning_text,
         is_correct=is_correct,
         score=diagnosis.process_score,
-        hints_used=req.hints_used,
-        max_hint_level=req.max_hint_level,
+        hints_used=hints_used,
+        max_hint_level=max_hint_level,
         duration_seconds=req.duration_seconds,
         diagnosis_summary={
             "correct_judgments": diagnosis.correct_judgments,
@@ -278,8 +280,8 @@ def submit_case_attempt(
         student=student,
         diagnosis=diagnosis,
         is_correct=is_correct,
-        hints_used=req.hints_used,
-        max_hint_level=req.max_hint_level,
+        hints_used=hints_used,
+        max_hint_level=max_hint_level,
     )
 
     # 5. Personalized AI Tutor feedback
@@ -328,6 +330,8 @@ def submit_case_attempt(
         ],
         ai_feedback=ai_feedback,
         model_used=model_used,
+        hints_used=hints_used,
+        max_hint_level=max_hint_level,
         step_by_step_solution=case.step_by_step_solution if reveal_answer else None,
         target_name_zh=case.target_name_zh if reveal_answer else None,
         target_name_en=case.target_name_en if reveal_answer else None,

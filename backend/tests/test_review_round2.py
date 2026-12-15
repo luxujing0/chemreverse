@@ -354,3 +354,31 @@ def test_d2o_shake_removes_curated_oh_signal():
         assert flags[6.05] is True and flags[7.12] is False
         codes = {c["code"] for c in client.get("/api/cases", params={"student_id": 1}).json()["cases"]}
         assert "NMR-017" not in codes
+
+
+# ---------- 7. Hint usage is counted server-side ----------
+
+def test_hint_usage_is_counted_by_server_not_client():
+    with TestClient(app) as client:
+        sid = client.post("/api/students", json={"display_name": "提示计数测试"}).json()["id"]
+        cid = _case_id(client, "CASE-05")
+        for lvl in (1, 2):
+            assert client.post("/api/tutor/hint", json={"student_id": sid, "case_id": cid, "hint_level": lvl}).status_code == 200
+        # Client under-reports: claims 0 hints.
+        body = {"student_id": sid, "submitted_smiles": "CCBr", "hints_used": 0, "max_hint_level": 0}
+        r = client.post(f"/api/cases/{cid}/submit", json=body).json()
+        assert r["hints_used"] == 2 and r["max_hint_level"] == 2
+        prof = client.get(f"/api/students/{sid}/profile").json()
+        assert prof["attempt_history"][0]["hints_used"] == 2
+
+
+def test_hint_episode_resets_after_solving():
+    with TestClient(app) as client:
+        sid = client.post("/api/students", json={"display_name": "提示重置测试"}).json()["id"]
+        cid = _case_id(client, "CASE-05")
+        client.post("/api/tutor/hint", json={"student_id": sid, "case_id": cid, "hint_level": 1})
+        body = {"student_id": sid, "submitted_smiles": "CCBr"}
+        first = client.post(f"/api/cases/{cid}/submit", json=body).json()
+        assert first["is_correct"] and first["hints_used"] == 1
+        again = client.post(f"/api/cases/{cid}/submit", json=body).json()
+        assert again["hints_used"] == 0

@@ -128,6 +128,8 @@ class AttemptSubmitRequest(BaseModel):
     signal_analyses: list[SignalAnalysisInput] = Field(default_factory=list, max_length=100)
     selected_fragments: list[str] = Field(default_factory=list)
     reasoning_text: str = ""
+    # Accepted for backward compatibility but ignored: hint usage is counted server-side
+    # from the hints actually served (tutor_service.served_hint_stats).
     hints_used: int = Field(default=0, ge=0, le=100)
     max_hint_level: int = Field(default=0, ge=0, le=4)
     duration_seconds: int = Field(default=0, ge=0)
@@ -170,6 +172,8 @@ class AttemptResultOut(BaseModel):
     revealed_signals: Optional[list[SignalOut]] = None
     updated_mastery: list[dict[str, Any]]
     recommended_next_case: Optional[dict[str, Any]] = None
+    hints_used: int = 0  # server-counted
+    max_hint_level: int = 0  # server-counted
 
 
 class HintRequest(BaseModel):

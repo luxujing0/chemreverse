@@ -213,6 +213,9 @@ export interface AttemptResult {
   target_name_en?: string | null;
   target_smiles?: string | null;
   revealed_signals?: Signal[] | null;
+  /** Counted by the server from the hints it actually served. */
+  hints_used?: number;
+  max_hint_level?: number;
   updated_mastery: Array<{
     code: string;
     name_zh: string;

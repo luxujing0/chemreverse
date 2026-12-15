@@ -267,7 +267,7 @@ export const CaseSolverPage: React.FC<Props> = ({
   }
 
   const activeDraft = selectedSignal ? drafts[selectedSignal.label] : null;
-  const zeroHintSuccess = Boolean(result?.is_correct && hintsUsed === 0);
+  const zeroHintSuccess = Boolean(result?.is_correct && (result.hints_used ?? hintsUsed) === 0);
   const blindSolved = Boolean(result?.is_correct && submitMode === 'sketcher' && !selectedOptionId);
 
   return (
