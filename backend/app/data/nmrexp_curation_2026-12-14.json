@@ -252,7 +252,7 @@
    },
    "H-b": {
     "shift_category": "aromatic",
-    "chemical_environment": "噻吩 H-4",
+    "chemical_environment": "噻吩 H-4（最可能；3-取代噻吩中 H-4 通常在最高场，仅凭 1 个 J 值无法完全排除 H-2）",
     "assignment_fragment": "噻吩 C-H"
    },
    "H-c": {
@@ -566,7 +566,7 @@
    },
    "H-b": {
     "shift_category": "aliphatic",
-    "chemical_environment": "炔丙位亚甲基 -C≡C-CH2-（受三键各向异性去屏蔽至 2.33 ppm）",
+    "chemical_environment": "炔丙位亚甲基 -C≡C-CH2-（三键与其共轭的酯羰基共同去屏蔽至 2.33 ppm）",
     "assignment_fragment": "-C≡C-CH2-"
    },
    "H-c": {
@@ -667,7 +667,7 @@
    },
    "H-d": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯环芳氢与 H-3（N-CH=）重叠 (2H)",
+    "chemical_environment": "苯环芳氢与 H-3（N-CH=）重叠 (2H，按异喹啉酮 H-3 的典型位移推定)",
     "assignment_fragment": "Ar-H"
    },
    "H-e": {
@@ -704,7 +704,7 @@
    },
    "H-a": {
     "shift_category": "aromatic",
-    "chemical_environment": "三唑 N 邻位芳氢（邻位偶合 J = 7.9 Hz）",
+    "chemical_environment": "苯环芳氢（d, J = 7.9 Hz；最可能是三唑氮所连碳的邻位氢，与溴代同系物 NMR-096 的 7.83 ppm 对应）",
     "assignment_fragment": "Ar-H"
    },
    "H-c": {
@@ -741,17 +741,17 @@
    },
    "H-a": {
     "shift_category": "aromatic",
-    "chemical_environment": "三唑 N 邻位芳氢 H-10（与 H-9 邻位偶合 J = 8.7 Hz）",
+    "chemical_environment": "三唑氮所连碳的邻位芳氢（只有一个邻位氢，d, J = 8.7 Hz）",
     "assignment_fragment": "Ar-H"
    },
    "H-c": {
     "shift_category": "aromatic",
-    "chemical_environment": "芳氢 H-9（dd：邻位 8.7 Hz + 间位 2.0 Hz）",
+    "chemical_environment": "溴邻位芳氢（dd：与上一个芳氢邻位偶合 8.7 Hz，与另一溴邻位氢间位偶合 2.0 Hz）",
     "assignment_fragment": "Ar-H"
    },
    "H-d": {
     "shift_category": "aromatic",
-    "chemical_environment": "溴邻位芳氢 H-7（仅间位偶合 J = 2.0 Hz）",
+    "chemical_environment": "夹在溴与 CH2 取代碳之间的芳氢（无邻位氢，只有间位偶合 J = 2.0 Hz）",
     "assignment_fragment": "Ar-H"
    }
   },
@@ -763,17 +763,17 @@
    },
    "H-b": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环芳氢 H-4",
+    "chemical_environment": "苯酚环上羟基间位、烯基对位的芳氢",
     "assignment_fragment": "Ar-H"
    },
    "H-c": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环芳氢 H-6",
+    "chemical_environment": "苯酚环上烯基邻位的芳氢（dd）",
     "assignment_fragment": "Ar-H"
    },
    "H-d": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环芳氢 H-3 与 H-5（重叠）",
+    "chemical_environment": "苯酚环上羟基邻位与羟基对位的两个芳氢（重叠）",
     "assignment_fragment": "Ar-H"
    },
    "H-e": {
@@ -837,7 +837,7 @@
    },
    "H-c": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环芳氢 H-3（羟基邻位）",
+    "chemical_environment": "苯酚环芳氢（数据只给出 1 个 J，羟基邻位氢与氟邻位氢都可能，未指认）",
     "assignment_fragment": "Ar-H"
    },
    "H-d": {
@@ -869,17 +869,17 @@
    },
    "H-b": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环 H-3（仅间位偶合 J = 1.9 Hz）",
+    "chemical_environment": "夹在羟基与溴之间的芳氢（无邻位氢，只有间位偶合 J = 1.9 Hz）",
     "assignment_fragment": "Ar-H"
    },
    "H-c": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环 H-5",
+    "chemical_environment": "溴邻位、远离羟基的芳氢（dd：邻位 8.1 Hz + 间位偶合）",
     "assignment_fragment": "Ar-H"
    },
    "H-d": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环 H-6（与 H-5 邻位偶合 J = 8.1 Hz）",
+    "chemical_environment": "烯基邻位芳氢（与溴邻位氢邻位偶合 J = 8.1 Hz）",
     "assignment_fragment": "Ar-H"
    },
    "H-e": {
@@ -906,32 +906,32 @@
    },
    "H-b": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环芳氢",
+    "chemical_environment": "苯酚环芳氢（最可能为溴邻位氢）",
     "assignment_fragment": "Ar-H"
    },
    "H-c": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环 H-4（两个邻位氢，三重峰）",
+    "chemical_environment": "苯酚环中间的芳氢（两个邻位氢，三重峰）",
     "assignment_fragment": "Ar-H"
    },
    "H-d": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环芳氢",
+    "chemical_environment": "苯酚环芳氢（最可能为羟基邻位氢）",
     "assignment_fragment": "Ar-H"
    },
    "H-e": {
     "shift_category": "alkene",
-    "chemical_environment": "末端 =CH2 的一个氢",
+    "chemical_environment": "三个单峰之一：=CH2 两个氢与酚羟基不能仅凭本数据一一指认；按位移最可能为 =CH2 的一个氢",
     "assignment_fragment": "=CH2"
    },
    "H-f": {
     "shift_category": "alkene",
-    "chemical_environment": "=CH2 的另一个氢或酚羟基（与 H-g 位置极近，仅凭本数据无法区分）",
+    "chemical_environment": "三个单峰之一：=CH2 的另一个氢或酚羟基（与 H-g 可互换）",
     "assignment_fragment": "=CH2"
    },
    "H-g": {
     "shift_category": "exchangeable_amide",
-    "chemical_environment": "酚羟基 -OH 或 =CH2 的另一个氢（与 H-f 可互换）",
+    "chemical_environment": "三个单峰之一：酚羟基或 =CH2 的另一个氢（与 H-f 可互换）",
     "assignment_fragment": "Ar-OH"
    }
   },
@@ -953,7 +953,7 @@
    },
    "H-d": {
     "shift_category": "aliphatic",
-    "chemical_environment": "环己基 C-2/C-6 上各一个氢（受杂芳环各向异性去屏蔽）",
+    "chemical_environment": "环己基亚甲基中的 2 个氢（最可能是靠近杂芳环、受其各向异性去屏蔽的 C-2/C-6 氢）",
     "assignment_fragment": "-CH2-"
    },
    "H-e": {

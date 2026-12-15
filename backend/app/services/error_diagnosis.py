@@ -15,20 +15,20 @@ from ..schemas import SignalAnalysisInput
 
 
 SHIFT_CATEGORY_LABELS = {
-    "aliphatic": "饱和烷烃区 (0.8–1.8 ppm)",
-    "alpha_carbonyl": "羰基 α-位 (2.0–3.1 ppm)",
-    "benzylic": "苄位 (2.3–2.9 ppm)",
+    "aliphatic": "饱和 C-H 区 (0.8–1.8 ppm；烯丙位/炔丙位或邻近吸电子基的 β-H 约 1.6–2.5，多重去屏蔽时更高)",
+    "alpha_carbonyl": "羰基 α-位 (1.9–3.1 ppm)",
+    "benzylic": "苄位 Ar-CH₂-/Ar-CH₃ (2.2–2.9 ppm；兼为烯丙位时可达 ~3.4)",
     "alkyne": "末端炔烃屏蔽区 -C≡C-H (1.8–3.2 ppm)",
     "alpha_halogen": "连卤素 α-位 (3.0–4.5 ppm)",
-    "alpha_oxygen": "连氧 α-位 (3.2–4.5 ppm)",
+    "alpha_oxygen": "连氧 α-位 -OCH₃/-OCH₂- (3.2–4.5 ppm；环氧环 2.5–3.2，酯 O-CH、苄氧位可达 ~5.1)",
     "alpha_nitrogen": "连氮 α-位 N-CH₃ / N-CH₂- (2.2–4.4 ppm)",
-    "alpha_sulfur": "连硫 α-位 S-CH₃ / S-CH₂- (2.0–3.5 ppm)",
+    "alpha_sulfur": "连硫 α-位 S-CH₃/S-CH₂- (2.0–3.5 ppm；二硫缩醛 S-CH-S 约 4.5–6)",
     "exchangeable_amine": "活泼胺基/醇羟基区 (1.0–5.0 ppm, D₂O 交换)",
     "alkene": "烯烃区 C=C-H (4.8–7.6 ppm)",
-    "aromatic": "芳香/杂芳区 (6.5–8.8 ppm)",
+    "aromatic": "芳香/杂芳区 Ar-H (6.5–8.8 ppm；呋喃、吡咯 β-H 可低至 ~5.7，含氮杂环 N 邻位可达 ~9.3)",
     "formate_aldehyde": "醛基/甲酸酯/螯合酚羟基区 (8.0–11.5 ppm)",
     "exchangeable_acid": "羧酸超低场活泼氢 -COOH (10.5–13.0 ppm, D₂O 交换)",
-    "exchangeable_amide": "低场活泼 N-H / O-H：酰胺、内酰胺、吡咯、酚 (5.0–12.5 ppm, D₂O 交换)",
+    "exchangeable_amide": "低场活泼 N-H / O-H：酰胺、内酰胺、吡咯、酚 (4.5–12.5 ppm, D₂O 交换)",
 }
 
 
