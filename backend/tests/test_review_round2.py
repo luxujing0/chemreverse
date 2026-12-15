@@ -25,7 +25,7 @@ os.environ["GEMINI_API_KEY"] = ""
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.chemistry.validator import canonicalize_smiles, get_molecular_formula  # noqa: E402
-from app.database import normalize_database_url  # noqa: E402
+from app.database import _normalize_database_url as normalize_database_url  # noqa: E402
 from app.main import app  # noqa: E402
 from app.seed_data import CASES_SEED  # noqa: E402
 from app.seed_foundation_cases import FOUNDATION_CASES  # noqa: E402
