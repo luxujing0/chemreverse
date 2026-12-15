@@ -52,11 +52,14 @@ const SHIFT_CATEGORIES = [
   { value: 'alkyne', label: '末端炔烃磁各向异性屏蔽区 -C≡C-H (1.8–3.2 ppm)' },
   { value: 'alpha_halogen', label: '连卤素 α-位 (3.0–4.5 ppm)' },
   { value: 'alpha_oxygen', label: '连氧 α-位 -OCH₃/-OCH₂- (3.2–4.5 ppm)' },
+  { value: 'alpha_nitrogen', label: '连氮 α-位 N-CH₃/N-CH₂- (2.2–4.4 ppm)' },
+  { value: 'alpha_sulfur', label: '连硫 α-位 S-CH₃/S-CH₂- (2.0–3.5 ppm)' },
   { value: 'exchangeable_amine', label: '活泼胺基/醇羟基区 (1.0–5.0 ppm, D₂O 交换)' },
   { value: 'alkene', label: '烯烃区 C=C-H (4.8–7.6 ppm)' },
   { value: 'aromatic', label: '芳香 / 杂芳区 Ar-H (6.5–8.8 ppm)' },
   { value: 'formate_aldehyde', label: '醛基 / 甲酸酯 / 螯合酚羟基 (8.0–11.5 ppm)' },
   { value: 'exchangeable_acid', label: '羧酸超低场活泼氢 -COOH (10.5–13.0 ppm, D₂O 交换)' },
+  { value: 'exchangeable_amide', label: '低场活泼 N-H/O-H：酰胺、内酰胺、吡咯、酚 (5.0–12.5 ppm, D₂O 交换)' },
 ];
 
 const MULTIPLICITIES = [

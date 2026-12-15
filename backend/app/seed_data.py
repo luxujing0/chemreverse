@@ -1115,7 +1115,7 @@ CASES_SEED = [
                     "coupled_to": [],
                     "chemical_environment": "醇羟基活泼氢 -OH（遇 D2O 消失）",
                     "assignment_fragment": "-OH",
-                    "shift_category": "alpha_carbonyl",
+                    "shift_category": "exchangeable_amine",
                     "explanation": "快速质子交换使 -OH 呈宽单峰且不与相邻亚甲基明显裂分。",
                 },
                 {
@@ -2616,7 +2616,7 @@ CASES_SEED = [
                     "coupled_to": [],
                     "chemical_environment": "受阻旋转 N-甲基（与羰基氧顺/反式之一）",
                     "assignment_fragment": "-N(CH3)2",
-                    "shift_category": "alpha_carbonyl",
+                    "shift_category": "alpha_nitrogen",
                     "explanation": "C-N 部分双键限制旋转，使该甲基与另一甲基化学不等价，独立出峰于 2.97 ppm。",
                 },
                 {
@@ -2629,7 +2629,7 @@ CASES_SEED = [
                     "coupled_to": [],
                     "chemical_environment": "受阻旋转另一 N-甲基",
                     "assignment_fragment": "-N(CH3)2",
-                    "shift_category": "alpha_carbonyl",
+                    "shift_category": "alpha_nitrogen",
                     "explanation": "因处于不同各向异性空间位置，与 H-b 分开约 0.09 ppm 独立出峰。",
                 },
             ],
@@ -2784,7 +2784,7 @@ CASES_SEED = [
                     "coupled_to": ["H-b"],
                     "chemical_environment": "连硝基亚甲基 -CH2NO2",
                     "assignment_fragment": "-CH2CH2CH3",
-                    "shift_category": "alpha_oxygen",
+                    "shift_category": "alpha_nitrogen",
                     "explanation": "硝基强吸电子效应将其 α-亚甲基去屏蔽至 4.38 ppm，与中间 -CH2- 偶合呈三重峰。",
                 },
                 {
@@ -2993,7 +2993,7 @@ CASES_SEED = [
                     "coupled_to": [],
                     "chemical_environment": "吡咯环活泼氢 N-H",
                     "assignment_fragment": "2,5-pyrrole",
-                    "shift_category": "exchangeable_amine",
+                    "shift_category": "exchangeable_amide",
                     "explanation": "吡咯 N-H 受芳香环去屏蔽位于 7.49 ppm，呈宽单峰且可与 D₂O 交换。",
                 },
                 {
@@ -3213,7 +3213,7 @@ CASES_SEED = [
                     "coupled_to": ["H-b"],
                     "chemical_environment": "吗啉环 α-氮亚甲基 -NCH2- (顺/反式之一)",
                     "assignment_fragment": "H-C(=O)N-",
-                    "shift_category": "alpha_oxygen",
+                    "shift_category": "alpha_nitrogen",
                     "explanation": "受阻旋转使氮旁两组亚甲基明显分开。",
                 },
                 {
@@ -3226,7 +3226,7 @@ CASES_SEED = [
                     "coupled_to": ["H-c"],
                     "chemical_environment": "吗啉环 α-氮亚甲基 -NCH2- (另一侧)",
                     "assignment_fragment": "H-C(=O)N-",
-                    "shift_category": "alpha_oxygen",
+                    "shift_category": "alpha_nitrogen",
                     "explanation": "与 H-d 相差 0.18 ppm，直观印证酰胺 C-N 键旋转受阻。",
                 },
             ],
@@ -3480,6 +3480,17 @@ def seed_database(db: Session) -> None:
             for field in ("title", "subtitle", "candidate_options", "hints", "step_by_step_solution", "known_clues"):
                 if getattr(existing, field) != cdata[field]:
                     setattr(existing, field, cdata[field])
+            # Curated per-signal annotations (category / assignment) follow the source too;
+            # measured values (ppm, integration, multiplicity, J) are never touched here.
+            if existing.spectrum is not None:
+                by_label = {s["label"]: s for s in cdata["spectrum"]["signals"]}
+                for sig in existing.spectrum.signals:
+                    src = by_label.get(sig.label)
+                    if src is None:
+                        continue
+                    for field in ("shift_category", "chemical_environment", "assignment_fragment", "explanation"):
+                        if getattr(sig, field) != src[field]:
+                            setattr(sig, field, src[field])
             continue
         spec_data = cdata["spectrum"]
         signals_data = spec_data["signals"]

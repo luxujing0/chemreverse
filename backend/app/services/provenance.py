@@ -88,4 +88,4 @@ def is_d2o_exchangeable(signal) -> bool:
     """Observable outcome of the D2O-shake experiment, without exposing the graded category."""
     cat = signal.shift_category or ""
     mzh = signal.multiplicity_zh or ""
-    return cat in ("exchangeable_acid", "exchangeable_amine") or "D2O" in mzh or "宽" in mzh
+    return cat in ("exchangeable_acid", "exchangeable_amine", "exchangeable_amide") or "D2O" in mzh or "宽" in mzh

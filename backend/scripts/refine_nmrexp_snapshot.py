@@ -33,6 +33,10 @@ from app.chemistry.isomers import flat_canonical_smiles, generate_isomer_distrac
 from app.chemistry.validator import get_molecular_formula  # noqa: E402
 
 SNAPSHOT = ROOT / "app" / "data" / "nmrexp_imported.json"
+# Per-signal assignments from the 2026-12-14 chemistry review (structure-based; the
+# experimental numbers are never changed). Applied idempotently on every run.
+CURATION = ROOT / "app" / "data" / "nmrexp_curation_2026-12-14.json"
+CURATION_TAG = "｜归属（AI 化学审查 2026-12-14，待人工复核）："
 ANON_NAME_ZH = "候选结构"
 # Derived Chinese labels the importer mistranslated (the raw multiplicity code is kept as-is).
 MULT_ZH_FIX = {"br": "宽峰 (broad)", "p": "五重峰 (pentet)"}
@@ -77,14 +81,23 @@ def _build_hints(case: dict) -> dict[str, str]:
     }
 
 
-def _build_steps(case: dict) -> list[str]:
+def _build_steps(case: dict, curated: bool = False) -> list[str]:
     sigs = case["spectrum"]["signals"]
     total_h = sum(s["integration"] for s in sigs)
+    if curated:
+        lines = [f"{_fmt_signal_long(s).rstrip('。')} → {s['chemical_environment']}。" for s in sigs]
+        note = (
+            "注：逐峰归属由 AI 化学审查依据目标结构给出（2026-12-14），实验数值未改动，待课程老师复核；"
+            "偶合对象仍为按 J 值自动推断。"
+        )
+    else:
+        lines = [_fmt_signal_long(s) for s in sigs]
+        note = "注：实验题的偶合对象由 J 值自动推断，未经人工逐峰归属，解谱时请以位移、积分与对称性为主要依据。"
     return [
         f"分子式 {case['formula']} 的不饱和度 IHD = {case['degree_of_unsaturation']}（{_source_tag(case)}）。",
         f"全谱共 {len(sigs)} 组真实实验信号，积分总和 {total_h}H 与分子式总氢数一致（RDKit 核验）。",
-        *[_fmt_signal_long(s) for s in sigs],
-        "注：实验题的偶合对象由 J 值自动推断，未经人工逐峰归属，解谱时请以位移、积分与对称性为主要依据。",
+        *lines,
+        note,
         f"综合对称性、化学位移、积分与裂分，确证目标结构 SMILES：{case['target_smiles']}。",
     ]
 
@@ -111,8 +124,19 @@ def _build_options(case: dict, bank: list[str]) -> list[dict]:
     return opts
 
 
+def _apply_curation(case: dict, curated: dict) -> None:
+    for s in case["spectrum"]["signals"]:
+        c = curated[s["label"]]
+        s["shift_category"] = c["shift_category"]
+        s["chemical_environment"] = c["chemical_environment"]
+        s["assignment_fragment"] = c["assignment_fragment"]
+        base = s["explanation"].split(CURATION_TAG)[0]
+        s["explanation"] = f"{base}{CURATION_TAG}{c['chemical_environment']}。"
+
+
 def refine(cases: list[dict]) -> list[dict]:
     bank = [c["target_smiles"] for c in cases]
+    curation = json.loads(CURATION.read_text(encoding="utf-8"))["cases"] if CURATION.exists() else {}
     for case in cases:
         if case["spectrum"].get("data_source_type") != "experimental_nmrexp":
             continue
@@ -124,9 +148,12 @@ def refine(cases: list[dict]) -> list[dict]:
                 s["multiplicity_zh"] = MULT_ZH_FIX[s["multiplicity"]]
                 for key in ("chemical_environment", "explanation"):
                     s[key] = s[key].replace(old_zh, s["multiplicity_zh"])
+        curated = curation.get(case["code"])
+        if curated:
+            _apply_curation(case, curated)
         case["candidate_options"] = _build_options(case, bank)
         case["hints"] = _build_hints(case)
-        case["step_by_step_solution"] = _build_steps(case)
+        case["step_by_step_solution"] = _build_steps(case, curated=bool(curated))
     return cases
 
 

@@ -21,11 +21,14 @@ SHIFT_CATEGORY_LABELS = {
     "alkyne": "末端炔烃屏蔽区 -C≡C-H (1.8–3.2 ppm)",
     "alpha_halogen": "连卤素 α-位 (3.0–4.5 ppm)",
     "alpha_oxygen": "连氧 α-位 (3.2–4.5 ppm)",
+    "alpha_nitrogen": "连氮 α-位 N-CH₃ / N-CH₂- (2.2–4.4 ppm)",
+    "alpha_sulfur": "连硫 α-位 S-CH₃ / S-CH₂- (2.0–3.5 ppm)",
     "exchangeable_amine": "活泼胺基/醇羟基区 (1.0–5.0 ppm, D₂O 交换)",
     "alkene": "烯烃区 C=C-H (4.8–7.6 ppm)",
     "aromatic": "芳香/杂芳区 (6.5–8.8 ppm)",
     "formate_aldehyde": "醛基/甲酸酯/螯合酚羟基区 (8.0–11.5 ppm)",
     "exchangeable_acid": "羧酸超低场活泼氢 -COOH (10.5–13.0 ppm, D₂O 交换)",
+    "exchangeable_amide": "低场活泼 N-H / O-H：酰胺、内酰胺、吡咯、酚 (5.0–12.5 ppm, D₂O 交换)",
 }
 
 
@@ -38,11 +41,14 @@ SHIFT_CATEGORY_PPM = {
     "alkyne": (1.7, 3.3),
     "alpha_halogen": (2.9, 4.6),
     "alpha_oxygen": (3.0, 4.7),
+    "alpha_nitrogen": (2.1, 4.7),
+    "alpha_sulfur": (1.9, 3.6),
     "exchangeable_amine": (0.5, 5.5),
     "alkene": (4.5, 7.7),
     "aromatic": (6.2, 9.3),
     "formate_aldehyde": (7.9, 11.6),
     "exchangeable_acid": (9.5, 14.5),
+    "exchangeable_amide": (4.5, 13.0),
 }
 
 _MULT_ALIASES = {

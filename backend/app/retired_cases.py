@@ -14,6 +14,12 @@ RETIRED_CASES: dict[str, str] = {
         "spectrum shows δ 4.05 (2H, t) and δ 0.90 (12H, d). Structure and spectrum do not "
         "match; correct against fairnmr500_493 before re-enabling."
     ),
+    # 2026-12-14 chemistry review (manual).
+    "NMR-017": (
+        "Stored structure is 1-adamantanol (OC12CC3CC(CC(C3)C1)C2), which has no methyl group, "
+        "but the spectrum has δ 0.87 (3H, d, J = 6.1 Hz); δ 2.52 also coincides with the "
+        "DMSO-d5 residual signal. Structure and spectrum do not match."
+    ),
 }
 
 RETIRED_CODES = frozenset(RETIRED_CASES)

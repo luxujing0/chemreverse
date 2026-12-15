@@ -21,6 +21,7 @@ function isExchangeableSignal(sig: Signal): boolean {
   return (
     cat === 'exchangeable_acid' ||
     cat === 'exchangeable_amine' ||
+    cat === 'exchangeable_amide' ||
     mzh.includes('D2O') ||
     mzh.includes('宽单峰')
   );

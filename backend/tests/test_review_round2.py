@@ -317,3 +317,40 @@ def test_health_reports_database_backend():
         h = client.get("/api/health").json()
         assert h["database_backend"] in ("sqlite", "postgresql")
         assert isinstance(h["database_persistent"], bool)
+
+
+# ---------- 6. Chemistry review (2026-12-14) ----------
+
+def test_teaching_case_categories_match_the_chemistry():
+    cats = {(c["code"], s["ppm"]): s["shift_category"] for c in CASES_SEED for s in c["spectrum"]["signals"]}
+    assert cats[("CASE-11", 2.61)] == "exchangeable_amine"  # ethanol O-H, was "alpha_carbonyl"
+    assert cats[("CASE-27", 2.97)] == cats[("CASE-27", 2.88)] == "alpha_nitrogen"  # DMF N-CH3
+    assert cats[("CASE-33", 3.57)] == cats[("CASE-33", 3.39)] == "alpha_nitrogen"
+    assert cats[("CASE-29", 4.38)] == "alpha_nitrogen"  # CH2-NO2
+    assert cats[("CASE-31", 7.49)] == "exchangeable_amide"  # pyrrole N-H
+
+
+def test_curated_experimental_cases_are_consistent_and_keep_measured_values():
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from audit_nmrexp_assignments import audit_case
+
+    curation = json.loads((SNAPSHOT.parent / "nmrexp_curation_2026-12-14.json").read_text(encoding="utf-8"))["cases"]
+    by_code = {c["code"]: c for c in EXPERIMENTAL}
+    for code, sigs in curation.items():
+        case = by_code[code]
+        assert {s["label"] for s in case["spectrum"]["signals"]} == set(sigs)
+        for s in case["spectrum"]["signals"]:
+            assert s["shift_category"] == sigs[s["label"]]["shift_category"]
+        assert not [f for f in audit_case(case) if f.startswith("CAT")], code
+    assert "NMR-017" not in curation
+
+
+def test_d2o_shake_removes_curated_oh_signal():
+    with TestClient(app) as client:
+        cid = _case_id(client, "NMR-131")
+        det = client.get(f"/api/cases/{cid}", params={"student_id": 1}).json()
+        flags = {s["ppm"]: s["d2o_exchangeable"] for s in det["spectrum"]["signals"]}
+        assert flags[6.05] is True and flags[7.12] is False
+        codes = {c["code"] for c in client.get("/api/cases", params={"student_id": 1}).json()["cases"]}
+        assert "NMR-017" not in codes

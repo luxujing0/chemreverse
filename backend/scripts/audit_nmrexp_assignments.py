@@ -30,6 +30,11 @@ from rdkit import Chem, RDLogger
 
 RDLogger.DisableLog("rdApp.*")
 
+import sys  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.retired_cases import RETIRED_CODES  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = ROOT / "app" / "data" / "nmrexp_imported.json"
 REPORT = ROOT.parent / "AUDIT_nmrexp_2026-12-14.md"
@@ -42,6 +47,9 @@ J_COUNT = {
 CAT_REQUIRES = {
     "alpha_oxygen": ("an O atom", lambda f: f["O"] > 0),
     "alpha_halogen": ("a halogen", lambda f: f["X"] > 0),
+    "alpha_nitrogen": ("an N atom", lambda f: f["N"] > 0),
+    "alpha_sulfur": ("an S atom", lambda f: f["S"] > 0),
+    "exchangeable_amide": ("an N–H / O–H", lambda f: f["XH"] > 0),
     "exchangeable_amine": ("an O–H / N–H / S–H", lambda f: f["XH"] > 0),
     "exchangeable_acid": ("a CO2H / SO3H / enol O–H", lambda f: f["acidH"] > 0),
     "alkyne": ("a C≡C", lambda f: f["triple"] > 0),
@@ -57,8 +65,8 @@ def _features(mol) -> Counter:
     f = Counter()
     for a in mol.GetAtoms():
         sym = a.GetSymbol()
-        if sym == "O":
-            f["O"] += 1
+        if sym in ("O", "N", "S"):
+            f[sym] += 1
         if sym in ("F", "Cl", "Br", "I"):
             f["X"] += 1
         if sym in ("O", "N", "S") and a.GetTotalNumHs() > 0:
@@ -192,13 +200,16 @@ def main() -> None:
         "- **J**：裂分类型与列出的 J 值个数不符（如 `dd` 只有 1 个 J）。",
         "- **CPL**：偶合对象不互相对应，或两者没有相同的 J 值。注意：偶合对象原本就是按 J 值自动推断的，学生作答时不计分。",
         "- **INT**：积分无法由分子中各原子上的氢组合得到（CH3 必须整组 3H；CH2、NH2 允许拆成 1H + 1H；旋转受阻与非对映异位已考虑）。出现这条通常说明目标结构与谱图不符，是最需要优先核对的一类。",
+        "- 2026-12-14 化学审查已对原先 CAT 提示的 35 道题逐峰归属（`app/data/nmrexp_curation_2026-12-14.json`），并下架 EXP-15、NMR-017。",
+        "- **J** 项为原始数据只列出部分 J 值（如 dd 只给 1 个），属于来源数据的不完整，审查未改动实验数值。",
         "- **CAT**：位移类别需要的结构特征在分子里不存在（如无氧分子标成“连氧 α-位”）。这些类别是导入时按 ppm 阈值生成的，解题后会显示给学生，判分已改为按 ppm 区间，不受影响。",
         "",
         "| 题号 | 目标 SMILES | 提示 |",
         "|---|---|---|",
     ]
     for c, f in flagged:
-        lines.append(f"| {c['code']} | `{c['target_smiles']}` | " + "<br>".join(x.replace("|", "\\|") for x in f) + " |")
+        code = f"{c['code']}（已下架）" if c["code"] in RETIRED_CODES else c["code"]
+        lines.append(f"| {code} | `{c['target_smiles']}` | " + "<br>".join(x.replace("|", "\\|") for x in f) + " |")
     REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {REPORT}")
 
