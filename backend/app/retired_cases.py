@@ -20,6 +20,12 @@ RETIRED_CASES: dict[str, str] = {
         "but the spectrum has δ 0.87 (3H, d, J = 6.1 Hz); δ 2.52 also coincides with the "
         "DMSO-d5 residual signal. Structure and spectrum do not match."
     ),
+    "NMR-029": (
+        "Stored structure is 2-methylindane-1,3-dione, which needs 4 aromatic H (~7.9 ppm), a CH "
+        "quartet and a CH3 doublet. The spectrum shows 9.66 (1H, s), 8.06 (2H, s), two 1H triplets "
+        "(2.44, 2.10) and a CH3 singlet: there is no CH2 to give triplets and the CH3 cannot be a "
+        "singlet. Structure and spectrum do not match."
+    ),
 }
 
 RETIRED_CODES = frozenset(RETIRED_CASES)
