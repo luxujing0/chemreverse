@@ -77,6 +77,43 @@
     "NMR-063",
     "NMR-064",
     "NMR-065"
+   ],
+   "2026-12-15 第 3 批": [
+    "NMR-066",
+    "NMR-067",
+    "NMR-068",
+    "NMR-069",
+    "NMR-070",
+    "NMR-071",
+    "NMR-072",
+    "NMR-073",
+    "NMR-075",
+    "NMR-076",
+    "NMR-077",
+    "NMR-078",
+    "NMR-079",
+    "NMR-082",
+    "NMR-083",
+    "NMR-084",
+    "NMR-085",
+    "NMR-086",
+    "NMR-087",
+    "NMR-088",
+    "NMR-089",
+    "NMR-090",
+    "NMR-091",
+    "NMR-092",
+    "NMR-093",
+    "NMR-094",
+    "NMR-095",
+    "NMR-097",
+    "NMR-098",
+    "NMR-099",
+    "NMR-100",
+    "NMR-101",
+    "NMR-102",
+    "NMR-103",
+    "NMR-104"
    ]
   }
  },
@@ -2937,6 +2974,1166 @@
     "shift_category": "aliphatic",
     "chemical_environment": "哌啶 4-位 CH2",
     "assignment_fragment": "-CH2-"
+   }
+  },
+  "NMR-066": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "甲基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "芳氧基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "芳氧基亚甲基 Ar-O-CH2-",
+    "assignment_fragment": "-OCH2-"
+   },
+   "H-d": {
+    "shift_category": "benzylic",
+    "chemical_environment": "芳环甲基 Ar-CH3 (3H) 与 -CH2-CBr (2H) 重叠",
+    "assignment_fragment": "Ar-CH3 / -CH2-"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "C(CH3)2Br 两个等价甲基（溴在相邻碳上，β 位去屏蔽）",
+    "assignment_fragment": "-C(CH3)2Br"
+   }
+  },
+  "NMR-067": {
+   "H-a": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H（宽峰），遇 D₂O 消失",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "酰胺基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "甲氧基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "alkene",
+    "chemical_environment": "=CH2 中与 F 反式的氢（³J_HF,trans ≈ 48 Hz）",
+    "assignment_fragment": "=CH2"
+   },
+   "H-e": {
+    "shift_category": "alkene",
+    "chemical_environment": "=CH2 中与 F 顺式的氢（³J_HF,cis ≈ 15 Hz）",
+    "assignment_fragment": "=CH2"
+   },
+   "H-f": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "芳香甲氧基 Ar-OCH3",
+    "assignment_fragment": "-OCH3"
+   }
+  },
+  "NMR-068": {
+   "H-a": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H（宽峰），遇 D₂O 消失",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-2/H-6（酰胺基邻位）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-4（两个甲基之间）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "alkene",
+    "chemical_environment": "=CH2 中与 F 反式的氢（³J_HF,trans ≈ 48 Hz）",
+    "assignment_fragment": "=CH2"
+   },
+   "H-e": {
+    "shift_category": "alkene",
+    "chemical_environment": "=CH2 中与 F 顺式的氢（³J_HF,cis ≈ 15 Hz）",
+    "assignment_fragment": "=CH2"
+   },
+   "H-f": {
+    "shift_category": "benzylic",
+    "chemical_environment": "两个等价的 Ar-CH3",
+    "assignment_fragment": "Ar-CH3"
+   }
+  },
+  "NMR-069": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "酯基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "溴邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "酯氧亚甲基 -C(=O)O-CH2-",
+    "assignment_fragment": "-OCH2-"
+   },
+   "H-d": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基 β-CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基 γ-CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基末端甲基",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-070": {
+   "H-a": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "丁烯酸内酯环 O-CH2（同时为烯丙位）",
+    "assignment_fragment": "环 -OCH2-C="
+   },
+   "H-b": {
+    "shift_category": "alpha_halogen",
+    "chemical_environment": "连溴亚甲基 -CH2Br",
+    "assignment_fragment": "-CH2Br"
+   },
+   "H-c": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "炔丙位 -C≡C-CH2-（β 位的溴使其去屏蔽至 3.06 ppm；不是羰基 α-位）",
+    "assignment_fragment": "-C≡C-CH2-"
+   },
+   "H-d": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丙基的烯丙位 CH2（连在内酯 C-3 上）",
+    "assignment_fragment": "=C-CH2-"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丙基中间 CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丙基甲基",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-071": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "酯基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "氯邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "酯氧亚甲基 -C(=O)O-CH2-",
+    "assignment_fragment": "-OCH2-"
+   },
+   "H-d": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基 β-CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基 γ-CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基末端甲基",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-072": {
+   "H-a": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H（宽峰），遇 D₂O 消失",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-2/H-6（仅间位偶合）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-4（两个甲基之间）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "alpha_halogen",
+    "chemical_environment": "CHF 次甲基（²J_HF ≈ 49 Hz + 与 CH3 偶合）",
+    "assignment_fragment": "-CHF-"
+   },
+   "H-e": {
+    "shift_category": "benzylic",
+    "chemical_environment": "两个等价的 Ar-CH3",
+    "assignment_fragment": "Ar-CH3"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "CHF 上的甲基（dd：³J_HF ≈ 25 Hz，³J_HH = 6.8 Hz）",
+    "assignment_fragment": "CH3-CHF-"
+   }
+  },
+  "NMR-073": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "萘环芳氢 (4H)",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "萘环芳氢 (3H)",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "苄位 CH(OH)：同时连氧并处于苄位（含 ³J_HF = 13.8 Hz）",
+    "assignment_fragment": "Ar-CH(OH)-"
+   },
+   "H-d": {
+    "shift_category": "alpha_halogen",
+    "chemical_environment": "CH2F 中的一个氢（²J_HF = 46.8 Hz；邻碳为手性中心，两个氢非对映异位）",
+    "assignment_fragment": "-CH2F"
+   },
+   "H-e": {
+    "shift_category": "alpha_halogen",
+    "chemical_environment": "CH2F 中的另一个氢（²J_HF = 48.4 Hz）",
+    "assignment_fragment": "-CH2F"
+   },
+   "H-f": {
+    "shift_category": "exchangeable_amine",
+    "chemical_environment": "醇羟基 -OH，遇 D₂O 消失",
+    "assignment_fragment": "-OH"
+   }
+  },
+  "NMR-075": {
+   "H-a": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "丁烯酸内酯环 O-CH2",
+    "assignment_fragment": "环 -OCH2-C="
+   },
+   "H-b": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "连羟基亚甲基 -CH2-OH（与 CH2 及 OH 都偶合，表观呈 q）",
+    "assignment_fragment": "-CH2OH"
+   },
+   "H-c": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "炔丙位 -C≡C-CH2-",
+    "assignment_fragment": "-C≡C-CH2-"
+   },
+   "H-d": {
+    "shift_category": "exchangeable_amine",
+    "chemical_environment": "醇羟基 -OH（与 CH2 偶合呈 t），遇 D₂O 消失",
+    "assignment_fragment": "-OH"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丙基的烯丙位 CH2",
+    "assignment_fragment": "=C-CH2-"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丙基中间 CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-g": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丙基甲基",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-076": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "酯基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "甲基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "benzylic",
+    "chemical_environment": "芳环甲基 Ar-CH3",
+    "assignment_fragment": "Ar-CH3"
+   },
+   "H-c": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "酯氧亚甲基 -C(=O)O-CH2-",
+    "assignment_fragment": "-OCH2-"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基 β-CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基 γ-CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-g": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基末端甲基",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-077": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-2 与 H-6（酯基邻位）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-4 与 H-5",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "benzylic",
+    "chemical_environment": "芳环甲基 Ar-CH3",
+    "assignment_fragment": "Ar-CH3"
+   },
+   "H-c": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "酯氧亚甲基 -C(=O)O-CH2-",
+    "assignment_fragment": "-OCH2-"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基 β-CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基 γ-CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-g": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基末端甲基",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-078": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "CF3 邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "酰胺基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "alpha_nitrogen",
+    "chemical_environment": "N-CH3 之一：酰胺 C-N 旋转受阻，两个 N-CH3 不等价",
+    "assignment_fragment": "N-CH3"
+   },
+   "H-d": {
+    "shift_category": "alpha_nitrogen",
+    "chemical_environment": "N-CH3 之另一",
+    "assignment_fragment": "N-CH3"
+   }
+  },
+  "NMR-079": {
+   "H-a": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H（宽峰），遇 D₂O 消失",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "酰胺基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "甲氧基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "芳香甲氧基 Ar-OCH3",
+    "assignment_fragment": "-OCH3"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "CBrF 上的甲基：同碳带 Br、F 和羰基而去屏蔽；³J_HF = 20.7 Hz 呈 d（H–F 偶合）",
+    "assignment_fragment": "CH3-CBrF-"
+   }
+  },
+  "NMR-082": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "萘环 H-1（酰胺基邻位，仅远程小偶合）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "萘环芳氢 (3H)",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "萘环芳氢 (3H)",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "alpha_nitrogen",
+    "chemical_environment": "N-CH3 之一：酰胺 C-N 旋转受阻，两个 N-CH3 不等价",
+    "assignment_fragment": "N-CH3"
+   },
+   "H-e": {
+    "shift_category": "alpha_nitrogen",
+    "chemical_environment": "N-CH3 之另一",
+    "assignment_fragment": "N-CH3"
+   }
+  },
+  "NMR-083": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-2（CF3 与酰胺基之间）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-4 或 H-6",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-6 或 H-4",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-5（两个邻位氢，三重峰）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-e": {
+    "shift_category": "alpha_nitrogen",
+    "chemical_environment": "N-CH3 之一：酰胺 C-N 旋转受阻，两个 N-CH3 不等价",
+    "assignment_fragment": "N-CH3"
+   },
+   "H-f": {
+    "shift_category": "alpha_nitrogen",
+    "chemical_environment": "N-CH3 之另一",
+    "assignment_fragment": "N-CH3"
+   }
+  },
+  "NMR-084": {
+   "H-a": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H，遇 D₂O 消失（数据记为 d, J = 20.6 Hz；N-H 与 F 的远程偶合通常只有几 Hz，此值待查）",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "酰胺基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "二甲氨基邻位 2H（强给电子，屏蔽至 6.70 ppm）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "alkene",
+    "chemical_environment": "=CH2 中与 F 反式的氢（³J_HF,trans ≈ 48 Hz）",
+    "assignment_fragment": "=CH2"
+   },
+   "H-e": {
+    "shift_category": "alkene",
+    "chemical_environment": "=CH2 中与 F 顺式的氢（³J_HF,cis ≈ 15 Hz）",
+    "assignment_fragment": "=CH2"
+   },
+   "H-f": {
+    "shift_category": "alpha_nitrogen",
+    "chemical_environment": "芳胺 N(CH3)2（应为单峰；数据记为 d, J = 2.5 Hz，待查）",
+    "assignment_fragment": "Ar-N(CH3)2"
+   }
+  },
+  "NMR-085": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "N 取代基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "甲氧基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "alpha_halogen",
+    "chemical_environment": "CHF 次甲基（²J_HF ≈ 49 Hz + 与 CH3 偶合）",
+    "assignment_fragment": "-CHF-"
+   },
+   "H-d": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "芳香甲氧基 Ar-OCH3",
+    "assignment_fragment": "-OCH3"
+   },
+   "H-e": {
+    "shift_category": "alpha_nitrogen",
+    "chemical_environment": "酰胺 N-CH3（叔酰胺，无 N-H）",
+    "assignment_fragment": "N-CH3"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "CHF 上的甲基（比仲酰胺类似物 1.66 ppm 偏高场，与 N-芳基叔酰胺的构象有关）",
+    "assignment_fragment": "CH3-CHF-"
+   }
+  },
+  "NMR-086": {
+   "H-a": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H（宽峰），遇 D₂O 消失",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "酰胺基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "二甲氨基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "alpha_halogen",
+    "chemical_environment": "CHF 次甲基（²J_HF ≈ 49 Hz + 与 CH3 偶合）",
+    "assignment_fragment": "-CHF-"
+   },
+   "H-e": {
+    "shift_category": "alpha_nitrogen",
+    "chemical_environment": "芳胺 N(CH3)2",
+    "assignment_fragment": "Ar-N(CH3)2"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "CHF 上的甲基（dd：³J_HF ≈ 25 Hz，³J_HH = 6.8 Hz）",
+    "assignment_fragment": "CH3-CHF-"
+   }
+  },
+  "NMR-087": {
+   "H-a": {
+    "shift_category": "exchangeable_acid",
+    "chemical_environment": "羧酸 -COOH，遇 D₂O 消失",
+    "assignment_fragment": "-COOH"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-5（两个邻位氢，三重峰）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "其余 3 个芳氢",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "alkene",
+    "chemical_environment": "联烯末端 =C=CH2（与相隔 5 键的 Ar-CH2 远程偶合，⁵J = 2.1 Hz 呈 t）",
+    "assignment_fragment": "=C=CH2"
+   },
+   "H-e": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "芳香甲氧基 Ar-OCH3",
+    "assignment_fragment": "-OCH3"
+   },
+   "H-f": {
+    "shift_category": "benzylic",
+    "chemical_environment": "Ar-CH2-C=：既是苄位又是烯丙位（不连氧）",
+    "assignment_fragment": "Ar-CH2-"
+   }
+  },
+  "NMR-088": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "酯基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "氰基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "酯氧亚甲基 -C(=O)O-CH2-",
+    "assignment_fragment": "-OCH2-"
+   },
+   "H-d": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基 β-CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基 γ-CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基末端甲基",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-089": {
+   "H-a": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H（宽峰），遇 D₂O 消失",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-2/H-6",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "alkene",
+    "chemical_environment": "=CH2 中与 F 反式的氢（³J_HF,trans ≈ 48 Hz）",
+    "assignment_fragment": "=CH2"
+   },
+   "H-d": {
+    "shift_category": "alkene",
+    "chemical_environment": "=CH2 中与 F 顺式的氢（³J_HF,cis ≈ 15 Hz）",
+    "assignment_fragment": "=CH2"
+   },
+   "H-e": {
+    "shift_category": "benzylic",
+    "chemical_environment": "3,5-位两个等价 Ar-CH3",
+    "assignment_fragment": "Ar-CH3"
+   },
+   "H-f": {
+    "shift_category": "benzylic",
+    "chemical_environment": "4-位 Ar-CH3",
+    "assignment_fragment": "Ar-CH3"
+   }
+  },
+  "NMR-090": {
+   "H-a": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H（可能与 F 有远程偶合，数据记为 d, J = 6.7 Hz），遇 D₂O 消失",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-2/H-6",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "alpha_halogen",
+    "chemical_environment": "CHF 次甲基（²J_HF ≈ 49 Hz + 与 CH3 偶合）",
+    "assignment_fragment": "-CHF-"
+   },
+   "H-d": {
+    "shift_category": "benzylic",
+    "chemical_environment": "3,5-位两个等价 Ar-CH3",
+    "assignment_fragment": "Ar-CH3"
+   },
+   "H-e": {
+    "shift_category": "benzylic",
+    "chemical_environment": "4-位 Ar-CH3",
+    "assignment_fragment": "Ar-CH3"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "CHF 上的甲基（dd：³J_HF ≈ 25 Hz，³J_HH = 6.8 Hz）",
+    "assignment_fragment": "CH3-CHF-"
+   }
+  },
+  "NMR-091": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯甲酰基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯甲酰基对位 1H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯甲酰基间位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯氧基间位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-e": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯氧基对位 1H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-f": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯氧基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   }
+  },
+  "NMR-092": {
+   "H-a": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H（宽峰），遇 D₂O 消失",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯甲酰基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "N-苯基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯甲酰基对位 1H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-e": {
+    "shift_category": "aromatic",
+    "chemical_environment": "间位芳氢 2H（苯甲酰基或 N-苯基之一）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-f": {
+    "shift_category": "aromatic",
+    "chemical_environment": "另一组间位 2H 与 N-苯基对位 1H（与 H-e 的对应不能仅凭本数据确定；本谱整体比文献值偏高场约 0.1–0.4 ppm，待查）",
+    "assignment_fragment": "Ar-H"
+   }
+  },
+  "NMR-093": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "吡啶 H-3/H-5",
+    "assignment_fragment": "Py-H"
+   },
+   "H-b": {
+    "shift_category": "benzylic",
+    "chemical_environment": "吡啶 2,6-位两个等价甲基（杂芳环上的甲基，与苄位甲基同类）",
+    "assignment_fragment": "Py-CH3"
+   },
+   "H-c": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "环己基 CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-d": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "环己基 CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "环己基 CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "季碳甲基",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-094": {
+   "H-a": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H（宽峰），遇 D₂O 消失",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-4（N 取代基与 O 之间，仅间位偶合）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-6（dd：邻位 8.4 Hz + 间位 2.1 Hz）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-7（O 邻位）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-e": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "亚甲二氧基 O-CH2-O：一个碳连两个氧，去屏蔽至 ~5.9 ppm（不是烯氢）",
+    "assignment_fragment": "-OCH2O-"
+   },
+   "H-f": {
+    "shift_category": "alpha_halogen",
+    "chemical_environment": "CHF 次甲基（²J_HF ≈ 49 Hz + 与 CH3 偶合）",
+    "assignment_fragment": "-CHF-"
+   },
+   "H-g": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "CHF 上的甲基（dd：³J_HF ≈ 25 Hz，³J_HH = 6.8 Hz）",
+    "assignment_fragment": "CH3-CHF-"
+   }
+  },
+  "NMR-095": {
+   "H-a": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H（宽峰），遇 D₂O 消失",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-4（仅间位偶合）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-6（dd）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-7（O 邻位）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-e": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "亚甲二氧基 O-CH2-O（不是烯氢）",
+    "assignment_fragment": "-OCH2O-"
+   },
+   "H-f": {
+    "shift_category": "alkene",
+    "chemical_environment": "=CH2 中与 F 反式的氢（³J_HF,trans ≈ 48 Hz）",
+    "assignment_fragment": "=CH2"
+   },
+   "H-g": {
+    "shift_category": "alkene",
+    "chemical_environment": "=CH2 中与 F 顺式的氢（³J_HF,cis ≈ 15 Hz）",
+    "assignment_fragment": "=CH2"
+   }
+  },
+  "NMR-097": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯并噻唑 H-4（N 一侧）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯并噻唑 H-7（S 一侧）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯并噻唑 H-5/H-6 之一",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯并噻唑 H-5/H-6 之另一",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-e": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "乙酯 -OCH2CH3",
+    "assignment_fragment": "-OCH2-"
+   },
+   "H-f": {
+    "shift_category": "alpha_carbonyl",
+    "chemical_environment": "夹在酯羰基与噻唑 C=N 之间的 CH2",
+    "assignment_fragment": "-C(=O)-CH2-C=N"
+   },
+   "H-g": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "乙酯甲基（C6D6 溶剂中位移偏高场）",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-098": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-8（C(OH) 取代碳的邻位）",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "芳氢 (2H)",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "H-5",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "benzylic",
+    "chemical_environment": "4-位苄位 CH2",
+    "assignment_fragment": "Ar-CH2-"
+   },
+   "H-e": {
+    "shift_category": "exchangeable_amine",
+    "chemical_environment": "叔醇 -OH 或炔氢（与 H-f 不能仅凭本数据区分；按常见位移更可能是 OH）",
+    "assignment_fragment": "-OH"
+   },
+   "H-f": {
+    "shift_category": "alkyne",
+    "chemical_environment": "末端炔氢或 OH（与 H-e 可互换；按常见位移更可能是炔氢）",
+    "assignment_fragment": "-C≡C-H"
+   },
+   "H-g": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "3-位 CH2（与 CF2 相邻，受两个 F 去屏蔽并与之偶合）",
+    "assignment_fragment": "-CH2-CF2-"
+   }
+  },
+  "NMR-099": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "1 个芳氢与烯氢 =CH-CH3 重叠 (2H)；烯氢与 CH3 偶合应为 q（按同类结构 NMR-131 的 7.12 ppm 类推）",
+    "assignment_fragment": "Ar-H / =CH-"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯酚环芳氢",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯酚环芳氢 (2H)",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "酚羟基 -OH（单峰；烯氢与 CH3 偶合不会是单峰，故此峰归为 OH），遇 D₂O 消失",
+    "assignment_fragment": "Ar-OH"
+   },
+   "H-e": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "乙酯 -OCH2CH3",
+    "assignment_fragment": "-OCH2-"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "烯丙位甲基 CH3-CH=（与烯氢偶合呈 d）",
+    "assignment_fragment": "CH3-CH="
+   },
+   "H-g": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "乙酯甲基",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-100": {
+   "H-a": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "丁烯酸内酯环 O-CH2",
+    "assignment_fragment": "环 -OCH2-C="
+   },
+   "H-b": {
+    "shift_category": "alpha_halogen",
+    "chemical_environment": "连氯亚甲基 -CH2Cl",
+    "assignment_fragment": "-CH2Cl"
+   },
+   "H-c": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "炔丙位 -C≡C-CH2-（不是羰基 α-位）",
+    "assignment_fragment": "-C≡C-CH2-"
+   },
+   "H-d": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丙基的烯丙位 CH2",
+    "assignment_fragment": "=C-CH2-"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "-CH2-CH2-CH2Cl 中间 CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丙基中间 CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-g": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丙基甲基",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-101": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "酯基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "甲氧基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-d": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "芳香甲氧基 Ar-OCH3",
+    "assignment_fragment": "-OCH3"
+   },
+   "H-c": {
+    "shift_category": "alpha_oxygen",
+    "chemical_environment": "酯氧亚甲基 -C(=O)O-CH2-",
+    "assignment_fragment": "-OCH2-"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基 β-CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基 γ-CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-g": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "丁基末端甲基",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-102": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯甲酰基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "间位 + 对位 3H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H，遇 D₂O 消失",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-d": {
+    "shift_category": "alpha_nitrogen",
+    "chemical_environment": "N-CH 次甲基（环己基 C-1）",
+    "assignment_fragment": "N-CH<"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "环己基 CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "环己基 CH2",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-g": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "环己基 CH2 (6H)",
+    "assignment_fragment": "-CH2-"
+   }
+  },
+  "NMR-103": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "苯甲酰基邻位 2H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "间位 + 对位 3H",
+    "assignment_fragment": "Ar-H"
+   },
+   "H-c": {
+    "shift_category": "exchangeable_amide",
+    "chemical_environment": "仲酰胺 N-H，遇 D₂O 消失",
+    "assignment_fragment": "-C(=O)NH-"
+   },
+   "H-d": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "两个乙基 CH2 中各一个氢：两个乙基等价，但同一 CH2 的两个氢是非对映异位氢，分两组出峰",
+    "assignment_fragment": "-CH2CH3"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "两个乙基 CH2 中的另一个氢",
+    "assignment_fragment": "-CH2CH3"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "季碳甲基（β 位连 N）",
+    "assignment_fragment": "-CH3"
+   },
+   "H-g": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "两个乙基甲基",
+    "assignment_fragment": "-CH3"
+   }
+  },
+  "NMR-104": {
+   "H-a": {
+    "shift_category": "aromatic",
+    "chemical_environment": "噻吩 H-3（羰基邻位）",
+    "assignment_fragment": "噻吩 C-H"
+   },
+   "H-b": {
+    "shift_category": "aromatic",
+    "chemical_environment": "噻吩 H-5（S 邻位）",
+    "assignment_fragment": "噻吩 C-H"
+   },
+   "H-c": {
+    "shift_category": "aromatic",
+    "chemical_environment": "噻吩 H-4",
+    "assignment_fragment": "噻吩 C-H"
+   },
+   "H-d": {
+    "shift_category": "alpha_carbonyl",
+    "chemical_environment": "羰基 α-亚甲基 -C(=O)-CH2-CH（与 CH 偶合呈 d）",
+    "assignment_fragment": "-C(=O)CH2-"
+   },
+   "H-e": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "支链次甲基（羰基 β 位，不是 α 位）",
+    "assignment_fragment": "-CH<"
+   },
+   "H-f": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "4 个 CH2 (8H)",
+    "assignment_fragment": "-CH2-"
+   },
+   "H-g": {
+    "shift_category": "aliphatic",
+    "chemical_environment": "两个甲基 (6H)",
+    "assignment_fragment": "-CH3"
    }
   }
  }
