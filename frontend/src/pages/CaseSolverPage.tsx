@@ -51,7 +51,7 @@ const SHIFT_CATEGORIES = [
   { value: 'benzylic', label: '苄位 Ar-CH₂-/Ar-CH₃ (2.2–2.9 ppm；兼为烯丙位时可达 ~3.4)' },
   { value: 'alkyne', label: '末端炔烃磁各向异性屏蔽区 -C≡C-H (1.8–3.2 ppm)' },
   { value: 'alpha_halogen', label: '连卤素 α-位 (3.0–4.5 ppm)' },
-  { value: 'alpha_oxygen', label: '连氧 α-位 -OCH₃/-OCH₂- (3.2–4.5 ppm；环氧环 2.5–3.2，酯 O-CH、苄氧位可达 ~5.1，O-CH₂-O 约 5.9)' },
+  { value: 'alpha_oxygen', label: '连氧 α-位 -OCH₃/-OCH₂- (3.2–4.5 ppm；环氧环 2.5–3.2，酯 O-CH、苄氧位可达 ~5.3，O-CH₂-O 约 5.9)' },
   { value: 'alpha_nitrogen', label: '连氮 α-位 N-CH₃/N-CH₂- (2.2–4.4 ppm)' },
   { value: 'alpha_sulfur', label: '连硫 α-位 S-CH₃/S-CH₂- (2.0–3.5 ppm；二硫缩醛 S-CH-S 约 4.5–6)' },
   { value: 'exchangeable_amine', label: '活泼胺基/醇羟基区 (1.0–5.0 ppm, D₂O 交换)' },

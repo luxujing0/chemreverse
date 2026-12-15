@@ -26,6 +26,16 @@ RETIRED_CASES: dict[str, str] = {
         "(2.44, 2.10) and a CH3 singlet: there is no CH2 to give triplets and the CH3 cannot be a "
         "singlet. Structure and spectrum do not match."
     ),
+    "NMR-129": (
+        "Integrations do not fit the structure (3-ethyl-1-phenylheptan-1-one): the benzoyl ortho "
+        "signal (2H) is recorded as 1H and the branch CH (1H) as 2H. The total still matches the "
+        "formula, so the automatic integration check passes, but students would be misled."
+    ),
+    "NMR-130": (
+        "Stored structure is a free carbamic acid (R-NH-CO2H), which normally decarboxylates; the "
+        "spectrum has no CO2H signal (expected > 10 ppm) and an extra 1H near 7.9 ppm. Probably a "
+        "structure-recording error."
+    ),
 }
 
 RETIRED_CODES = frozenset(RETIRED_CASES)
