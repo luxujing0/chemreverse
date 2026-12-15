@@ -448,6 +448,12 @@ export const CaseSolverPage: React.FC<Props> = ({
                       </option>
                     ))}
                   </select>
+                  {activeDraft.shift_category && (
+                    // Long category labels are cut off inside a closed <select> on phones.
+                    <p className="mt-1 text-[11px] leading-snug text-slate-400">
+                      已选：{SHIFT_CATEGORIES.find((c) => c.value === activeDraft.shift_category)?.label}
+                    </p>
+                  )}
                 </div>
 
                 <div>

@@ -64,6 +64,8 @@ def test_full_adaptive_learning_loop():
         h = client.get("/api/health")
         assert h.status_code == 200
         assert h.json()["rdkit_available"] is True
+        # Start from a clean student 1 even on a reused (persistent) test database.
+        assert client.post("/api/students/1/reset").status_code == 200
 
         # 2. Dashboard initial state
         dash = client.get("/api/students/1/dashboard")

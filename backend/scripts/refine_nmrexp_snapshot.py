@@ -36,8 +36,8 @@ SNAPSHOT = ROOT / "app" / "data" / "nmrexp_imported.json"
 # Per-signal assignments from the 2026-12-14 chemistry review (structure-based; the
 # experimental numbers are never changed). Applied idempotently on every run.
 CURATION = ROOT / "app" / "data" / "nmrexp_curation_2026-12-14.json"
-CURATION_TAG = "｜归属（AI 化学审查，待人工复核）："
-LEGACY_TAGS = ("｜归属（AI 化学审查 2026-12-14，待人工复核）：",)
+CURATION_TAG = "｜归属（AI 化学审查依据结构给出，待人工复核）"
+LEGACY_TAGS = ("｜归属（AI 化学审查，待人工复核）：", "｜归属（AI 化学审查 2026-12-14，待人工复核）：")
 ANON_NAME_ZH = "候选结构"
 # Derived Chinese labels the importer mistranslated (the raw multiplicity code is kept as-is).
 MULT_ZH_FIX = {"br": "宽峰 (broad)", "p": "五重峰 (pentet)"}
@@ -134,7 +134,9 @@ def _apply_curation(case: dict, curated: dict) -> None:
         base = s["explanation"]
         for tag in (CURATION_TAG, *LEGACY_TAGS):
             base = base.split(tag)[0]
-        s["explanation"] = f"{base}{CURATION_TAG}{c['chemical_environment']}。"
+        # The assignment itself is shown in chemical_environment; the explanation only
+        # carries the provenance note, so the text is not displayed twice.
+        s["explanation"] = f"{base}{CURATION_TAG}。"
 
 
 def refine(cases: list[dict]) -> list[dict]:
