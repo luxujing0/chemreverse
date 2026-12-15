@@ -11,4 +11,4 @@ services:
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
       - key: DATABASE_URL
-        value: sqlite:////tmp/chemreverse.db
+        sync: false

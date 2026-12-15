@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .chemistry.validator import RDKIT_AVAILABLE
 from .config import BASE_DIR, settings
-from .database import Base, SessionLocal, engine
+from .database import Base, IS_DATABASE_PERSISTENT, SessionLocal, engine
 from .routers import cases, chemistry, diagnostic, students, tutor
 from .seed_data import seed_database
 from .services.llm_client import llm_client
@@ -49,6 +49,7 @@ def health_check():
         "rdkit_available": RDKIT_AVAILABLE,
         "gemini_configured": llm_client.is_configured,
         "gemini_model": settings.GEMINI_MODEL,
+        "database_persistent": IS_DATABASE_PERSISTENT,
     }
 
 
