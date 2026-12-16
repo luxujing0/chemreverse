@@ -80,6 +80,10 @@ html[data-theme="light"] .text-amber-300 {
   color: #b45309 !important;
 }
 
+html[data-theme="light"] .text-purple-300 {
+  color: #7e22ce !important;
+}
+
 html[data-theme="light"] .text-rose-100,
 html[data-theme="light"] .text-rose-200,
 html[data-theme="light"] .text-rose-300 {
