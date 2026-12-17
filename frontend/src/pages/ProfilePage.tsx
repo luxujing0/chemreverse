@@ -5,7 +5,8 @@ import { MasteryBadge, MasteryBar } from '../components/MasteryBadge';
 import { MasteryRadar } from '../components/MasteryRadar';
 import { MicroQuizModal } from '../components/MicroQuizModal';
 import { ProgressTrendChart } from '../components/ProgressTrendChart';
-import type { ProfileAnalytics } from '../types/nmr';
+import { AchievementGrid } from '../components/GameWidgets';
+import type { GameSummary, ProfileAnalytics } from '../types/nmr';
 import { kpNameZh } from '../utils/kpLabels';
 
 interface Props {
@@ -46,6 +47,7 @@ export const ProfilePage: React.FC<Props> = ({ studentId, onOpenCase, onResetCom
       }>;
     }>;
   } | null>(null);
+  const [game, setGame] = useState<GameSummary | null>(null);
   const [microQuizKp, setMicroQuizKp] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [resetting, setResetting] = useState(false);
@@ -57,6 +59,7 @@ export const ProfilePage: React.FC<Props> = ({ studentId, onOpenCase, onResetCom
         setData(prof);
         setNotebook(nb);
       })
+      .then(() => api.getGame(studentId).then(setGame, () => setGame(null)))
       .finally(() => setLoading(false));
   };
 
@@ -102,6 +105,7 @@ export const ProfilePage: React.FC<Props> = ({ studentId, onOpenCase, onResetCom
             </div>
             <p className="text-xs text-slate-400">
               {data.student.major} · Level {data.student.current_level} · {data.student.xp} XP
+              {game && ` · ${game.rank.title}`}
             </p>
           </div>
         </div>
@@ -113,6 +117,12 @@ export const ProfilePage: React.FC<Props> = ({ studentId, onOpenCase, onResetCom
           {data.learning_advice}
         </div>
       </div>
+
+      {game && (
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+          <AchievementGrid achievements={game.achievements} />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Detailed Mastery Table */}

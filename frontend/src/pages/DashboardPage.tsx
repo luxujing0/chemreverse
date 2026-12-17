@@ -12,6 +12,7 @@ import {
 import { api } from '../api/client';
 import { MasteryBadge, MasteryBar } from '../components/MasteryBadge';
 import { MasteryRadar } from '../components/MasteryRadar';
+import { AchievementGrid, DailyChallengeCard, RankCard } from '../components/GameWidgets';
 import type { DashboardData } from '../types/nmr';
 
 interface Props {
@@ -57,7 +58,7 @@ export const DashboardPage: React.FC<Props> = ({
     <div className="space-y-6">
       {/* Initial Diagnostic Banner */}
       {!student.diagnostic_completed && (
-        <div className="rounded-2xl border border-cyan-500/40 bg-gradient-to-r from-cyan-950/70 via-slate-900 to-indigo-950/60 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="cr-hero rounded-2xl border border-cyan-500/40 bg-gradient-to-r from-cyan-950/70 via-slate-900 to-indigo-950/60 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
               <Sparkles className="w-4 h-4" />
@@ -104,14 +105,20 @@ export const DashboardPage: React.FC<Props> = ({
             <span className="text-xs text-slate-400">/ {stats.total_kps} 项</span>
           </div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="text-xs text-slate-400">学习经验值</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-amber-300">{student.xp} XP</span>
-            <span className="text-xs text-slate-400">累计 {stats.total_attempts} 次提交</span>
+        {data.game ? (
+          <RankCard rank={data.game.rank} streakDays={data.game.streak_days} totalAttempts={stats.total_attempts} />
+        ) : (
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+            <div className="text-xs text-slate-400">学习经验值</div>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="text-2xl font-bold text-amber-300">{student.xp} XP</span>
+              <span className="text-xs text-slate-400">累计 {stats.total_attempts} 次提交</span>
+            </div>
           </div>
-        </div>
+        )}
       </div>
+
+      {data.game?.daily_challenge && <DailyChallengeCard daily={data.game.daily_challenge} onOpen={onOpenCase} />}
 
       {/* Main Two-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -205,6 +212,12 @@ export const DashboardPage: React.FC<Props> = ({
 
         {/* Right Sidebar: Mastery Radar, Weak Spots & Recent Attempts */}
         <div className="space-y-6">
+          {data.game && (
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+              <AchievementGrid achievements={data.game.achievements} compact />
+            </div>
+          )}
+
           <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
             <h3 className="text-sm font-semibold text-white mb-2">12 维能力雷达图</h3>
             <MasteryRadar mastery={mastery} />

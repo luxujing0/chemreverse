@@ -4,6 +4,7 @@ import type {
   CaseSummary,
   DashboardData,
   DiagnosticQuestion,
+  GameSummary,
   MasteryItem,
   ProfileAnalytics,
   RecommendedCase,
@@ -87,6 +88,8 @@ export const api = {
 
   getDashboard: (studentId = 1) =>
     request<DashboardData>(`/students/${studentId}/dashboard`),
+
+  getGame: (studentId = 1) => request<GameSummary>(`/students/${studentId}/game`),
 
   getLearningPath: (studentId = 1) =>
     request<{ items: MasteryItem[] }>(`/students/${studentId}/learning-path`),

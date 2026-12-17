@@ -11,6 +11,7 @@ from ..services.adaptive_engine import (
     get_mastery_map,
     recommend_next_case,
 )
+from ..services import gamification
 from ..services.micro_lessons import get_micro_lesson
 from ..retired_cases import RETIRED_CODES
 from ..services.provenance import redact_source_ids
@@ -176,6 +177,7 @@ def get_dashboard(student_id: int, db: Session = Depends(get_db)):
     weak_spots.sort(key=lambda x: (x["mastery_score"], -x["recent_error_streak"]))
 
     recommended = recommend_next_case(db, student_id)
+    game = gamification.summary(db, student)
 
     # Recent attempts with case info
     case_map = {c.id: c for c in db.query(Case).all()}
@@ -202,9 +204,10 @@ def get_dashboard(student_id: int, db: Session = Depends(get_db)):
             "diagnostic_completed": student.diagnostic_completed,
             "current_level": student.current_level,
             "xp": student.xp,
-            "streak_days": student.streak_days,
+            "streak_days": game["streak_days"],
             "last_active_at": student.last_active_at,
         },
+        "game": game,
         "stats": {
             "avg_mastery": avg_mastery,
             "solved_cases": len(solved_case_ids),
@@ -218,6 +221,13 @@ def get_dashboard(student_id: int, db: Session = Depends(get_db)):
         "recommended_next_case": recommended,
         "recent_attempts": recent_attempts,
     }
+
+
+@router.get("/{student_id}/game")
+def get_game_summary(student_id: int, db: Session = Depends(get_db)):
+    """Rank, day streak, daily challenge and achievements (all derived from attempts)."""
+    student = _get_student_or_404(db, student_id)
+    return gamification.summary(db, student)
 
 
 @router.get("/{student_id}/learning-path")
@@ -320,7 +330,7 @@ def get_profile_analytics(student_id: int, db: Session = Depends(get_db)):
             "diagnostic_completed": student.diagnostic_completed,
             "current_level": student.current_level,
             "xp": student.xp,
-            "streak_days": student.streak_days,
+            "streak_days": gamification.current_streak(gamification.activity_days(db, student.id), gamification.local_day(None)),
         },
         "mastery": mastery_list,
         "error_breakdown": dict(err_type_counts),

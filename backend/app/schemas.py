@@ -174,6 +174,7 @@ class AttemptResultOut(BaseModel):
     recommended_next_case: Optional[dict[str, Any]] = None
     hints_used: int = 0  # server-counted
     max_hint_level: int = 0  # server-counted
+    reward: Optional[dict[str, Any]] = None  # game layer (services/gamification.py)
 
 
 class HintRequest(BaseModel):

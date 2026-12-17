@@ -9,6 +9,7 @@ from ..models import Attempt, Case, ErrorRecord, ReasoningEvent, Student
 from ..schemas import AttemptResultOut, AttemptSubmitRequest, ErrorItemOut, SignalOut
 from ..services.adaptive_engine import recommend_next_case
 from ..services.error_diagnosis import diagnose_attempt
+from ..services import gamification
 from ..services.mastery_engine import update_mastery_from_attempt
 from ..services.provenance import is_d2o_exchangeable, public_case_texts
 from ..retired_cases import RETIRED_CODES
@@ -249,6 +250,8 @@ def submit_case_attempt(
             "error_count": len(diagnosis.errors),
         },
     )
+    unlocked_before = gamification.unlocked_codes(db, student.id)
+    rank_before = gamification.rank_info(student.xp)["tier"]
     db.add(attempt)
     db.flush()
 
@@ -283,6 +286,28 @@ def submit_case_attempt(
         hints_used=hints_used,
         max_hint_level=max_hint_level,
     )
+
+    # 4b. Game layer: XP once per case, streak, new achievements (no effect on correctness).
+    xp = gamification.submission_xp(db, student.id, case, attempt.id, is_correct, hints_used)
+    student.xp += xp["xp"]
+    streak = gamification.current_streak(
+        gamification.activity_days(db, student.id), gamification.local_day(None)
+    )
+    student.streak_days = max(1, streak)
+    rank = gamification.rank_info(student.xp)
+    new_achievements = [
+        a for a in gamification.achievements(db, student.id) if a["unlocked"] and a["code"] not in unlocked_before
+    ]
+    reward = {
+        "xp_gained": xp["xp"],
+        "first_solve": xp["first_solve"],
+        "no_hint_bonus": xp["no_hint_bonus"],
+        "daily_bonus": xp["daily_bonus"],
+        "streak_days": streak,
+        "rank": rank,
+        "rank_up": rank["tier"] > rank_before,
+        "new_achievements": new_achievements,
+    }
 
     # 5. Personalized AI Tutor feedback
     ai_feedback, model_used = generate_attempt_feedback(
@@ -341,4 +366,5 @@ def submit_case_attempt(
         else None,
         updated_mastery=updated_mastery,
         recommended_next_case=recommended,
+        reward=reward,
     )

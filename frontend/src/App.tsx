@@ -13,6 +13,7 @@ import {
   Users,
   Waves,
   X,
+  Zap,
 } from 'lucide-react';
 import { api } from './api/client';
 import { NmrCheatSheetModal } from './components/NmrCheatSheetModal';
@@ -21,10 +22,11 @@ import { DashboardPage } from './pages/DashboardPage';
 import { DiagnosticPage } from './pages/DiagnosticPage';
 import { LearningPathPage } from './pages/LearningPathPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { ShiftBlitzPage } from './pages/ShiftBlitzPage';
 import { SpinLabPage } from './pages/SpinLabPage';
 import { TutorPage } from './pages/TutorPage';
 
-type TabKey = 'dashboard' | 'path' | 'case' | 'spinlab' | 'tutor' | 'profile' | 'diagnostic';
+type TabKey = 'dashboard' | 'path' | 'case' | 'blitz' | 'spinlab' | 'tutor' | 'profile' | 'diagnostic';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
@@ -119,6 +121,7 @@ export function App() {
     { key: 'dashboard', label: '学习主页', icon: <LayoutDashboard className="w-4 h-4" /> },
     { key: 'path', label: '知识体系', icon: <Compass className="w-4 h-4" /> },
     { key: 'case', label: 'CASE 解谱', icon: <FlaskConical className="w-4 h-4" /> },
+    { key: 'blitz', label: '闪电战', icon: <Zap className="w-4 h-4" /> },
     { key: 'spinlab', label: '量子模拟', icon: <Waves className="w-4 h-4" /> },
     { key: 'tutor', label: 'AI 导师', icon: <Bot className="w-4 h-4" /> },
     { key: 'profile', label: '知识画像', icon: <UserCircle2 className="w-4 h-4" /> },
@@ -260,6 +263,7 @@ export function App() {
             onSelectCase={setActiveCaseId}
           />
         )}
+        {activeTab === 'blitz' && <ShiftBlitzPage studentId={studentId} />}
         {activeTab === 'spinlab' && <SpinLabPage theme={theme} />}
         {activeTab === 'tutor' && <TutorPage studentId={studentId} />}
         {activeTab === 'profile' && (

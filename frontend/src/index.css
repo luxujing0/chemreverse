@@ -160,3 +160,43 @@ html[data-theme="light"] .bg-slate-950\/95.text-amber-300 {
 ::-webkit-scrollbar-thumb:hover {
   background: #64748b;
 }
+
+/* --- Game layer (2026-12-17) --- */
+html[data-theme="light"] .text-orange-300,
+html[data-theme="light"] .text-orange-400 { color: #c2410c !important; }
+
+/* Correct-answer burst: "¹H" particles fly out from the centre of the result card. */
+@keyframes cr-burst {
+  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(1); opacity: 0; }
+}
+.cr-particle {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  pointer-events: none;
+  font-weight: 700;
+  animation: cr-burst 1.4s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+@keyframes cr-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.cr-pop { animation: cr-pop 0.45s ease-out both; }
+@keyframes cr-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.cr-shake { animation: cr-shake 0.25s ease-in-out 2; }
+@media (prefers-reduced-motion: reduce) {
+  .cr-particle { display: none; }
+  .cr-pop, .cr-shake { animation: none; }
+}
+
+/* Light-mode gaps found while checking the game layer (pre-existing) */
+html[data-theme="light"] .text-cyan-100 { color: #0c4a6e !important; }
+html[data-theme="light"] .cr-hero {
+  background-image: linear-gradient(to right, #ecfeff, #f8fafc, #eef2ff) !important;
+}

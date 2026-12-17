@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { RewardBurst } from '../components/GameWidgets';
 import { CaseExplorerModal } from '../components/CaseExplorerModal';
 import { MicroQuizModal } from '../components/MicroQuizModal';
 import { MolecularBudgetTool } from '../components/MolecularBudgetTool';
@@ -778,12 +779,14 @@ export const CaseSolverPage: React.FC<Props> = ({
           {/* Post-Submission Diagnostic Result */}
           {result && (
             <div
+              key={result.attempt_id}
               className={`rounded-2xl border p-5 space-y-4 ${
                 result.is_correct
                   ? 'border-emerald-500/40 bg-emerald-500/10'
-                  : 'border-amber-500/40 bg-amber-500/10'
+                  : 'cr-shake border-amber-500/40 bg-amber-500/10'
               }`}
             >
+              {result.reward && <RewardBurst reward={result.reward} celebrate={result.is_correct} />}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   {result.is_correct ? (
