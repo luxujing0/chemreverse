@@ -8,11 +8,11 @@ export const RankCard: React.FC<{ rank: RankInfo; streakDays: number; totalAttem
   streakDays,
   totalAttempts,
 }) => (
-  <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-    <div className="flex items-center justify-between text-xs text-slate-400">
-      <span>段位 · Tier {rank.tier}</span>
+  <div className="col-span-3 lg:col-span-1 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+    <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+      <span className="whitespace-nowrap">段位 · Tier {rank.tier}</span>
       <span
-        className={`inline-flex items-center gap-1 font-semibold ${streakDays > 0 ? 'text-orange-300' : 'text-slate-500'}`}
+        className={`inline-flex items-center gap-1 whitespace-nowrap font-semibold ${streakDays > 0 ? 'text-orange-300' : 'text-slate-500'}`}
         title="连续解谱天数（北京时间）"
       >
         <Flame className="w-3.5 h-3.5" />
@@ -46,10 +46,10 @@ export const DailyChallengeCard: React.FC<{ daily: DailyChallenge; onOpen: (case
     }`}
   >
     <div className="space-y-1">
-      <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-amber-300">
         <CalendarDays className="w-4 h-4" />
         每日一谱 · {daily.date}
-        <span className="text-slate-400 font-normal">（所有同学同一题，每天零点刷新）</span>
+        <span className="hidden sm:inline text-slate-400 font-normal">（所有同学同一题，每天零点刷新）</span>
       </div>
       <div className="text-sm font-bold text-white">
         {daily.case_code} · {daily.title}

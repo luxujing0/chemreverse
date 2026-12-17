@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Bot, Lightbulb, Send, Sparkles, User } from 'lucide-react';
 import { api } from '../api/client';
+import { RichText } from '../utils/richText';
 import type { TutorMessage } from '../types/nmr';
 
 interface Props {
@@ -169,7 +170,7 @@ export const TutorPanel: React.FC<Props> = ({
                     : 'bg-slate-800/90 border border-slate-700 text-slate-200'
                 }`}
               >
-                {m.content}
+                <RichText text={m.content} />
               </div>
             </div>
           ))

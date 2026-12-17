@@ -17,6 +17,8 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { RichText } from '../utils/richText';
+import { PageLoader } from '../components/PageLoader';
 import { RewardBurst } from '../components/GameWidgets';
 import { CaseExplorerModal } from '../components/CaseExplorerModal';
 import { MicroQuizModal } from '../components/MicroQuizModal';
@@ -264,7 +266,7 @@ export const CaseSolverPage: React.FC<Props> = ({
   };
 
   if (loading || !detail) {
-    return <div className="py-20 text-center text-sm text-slate-400">正在加载氢谱案件与谱图数据...</div>;
+    return <PageLoader label="正在加载氢谱案件与谱图数据" />;
   }
 
   const activeDraft = selectedSignal ? drafts[selectedSignal.label] : null;
@@ -279,8 +281,8 @@ export const CaseSolverPage: React.FC<Props> = ({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="font-semibold text-cyan-300">🧪 实验室操作指南：</span>
             <span>① 谱图支持<strong>滚轮缩放 / 框选放大 / 双击复位</strong>（触屏：横向拖动框选、双指缩放）</span>
-            <span>② 按 <strong>D</strong> 键模拟 <strong>D₂O 振摇</strong>检测活泼氢</span>
-            <span>③ 右侧 <strong>AI 导师</strong> 提供 4 级渐进提示，绝不直接剧透</span>
+            <span>② 点 <strong>D₂O 振摇</strong>按钮（键盘 <strong>D</strong>）检测活泼氢</span>
+            <span>③ <span className="hidden lg:inline">右侧</span><span className="lg:hidden">页面下方</span>的 <strong>AI 导师</strong> 提供 4 级渐进提示，绝不直接剧透</span>
           </div>
           <button
             type="button"
@@ -822,7 +824,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                   <Sparkles className="w-3.5 h-3.5" />
                   AI 私人导师个性化反馈 ({result.model_used})
                 </div>
-                {result.ai_feedback}
+                <RichText text={result.ai_feedback} />
               </div>
 
               {result.errors.length > 0 && (

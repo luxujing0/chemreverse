@@ -68,6 +68,11 @@ export function App() {
     }
   }, [theme]);
 
+  // A new tab starts at its top instead of inheriting the previous page's scroll position.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [activeTab, activeCaseId]);
+
   useEffect(() => {
     try {
       localStorage.setItem('chemreverse_student_id', String(studentId));
@@ -131,7 +136,7 @@ export function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
@@ -146,28 +151,6 @@ export function App() {
             </div>
           </button>
 
-          {/* On phones the nav takes its own full-width, horizontally scrollable row
-              instead of overflowing the viewport */}
-          <nav className="order-last w-full min-w-0 md:order-none md:w-auto md:flex-1 md:justify-center flex items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-            {navItems.map((item) => {
-              const active = activeTab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setActiveTab(item.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition shrink-0 ${
-                    active
-                      ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-500/35'
-                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900 border border-transparent'
-                  }`}
-                >
-                  {item.icon}
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
 
           <div className="flex items-center gap-1.5 text-[11px] shrink-0">
             {/* Responsive Persona Switcher + Create Independent Profile */}
@@ -224,7 +207,7 @@ export function App() {
             </button>
 
             <span
-              className={`hidden xl:inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 border ${
+              className={`hidden md:inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 border ${
                 health?.rdkit_available
                   ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
                   : 'border-slate-700 bg-slate-900 text-slate-400'
@@ -235,6 +218,35 @@ export function App() {
             </span>
           </div>
         </div>
+        {/* Tabs get their own full-width row: seven tabs never fit beside the brand and
+            controls, and a clipped first/last tab is easy to miss. Scrolls on phones. */}
+        <nav
+          aria-label="主导航"
+          className="max-w-7xl mx-auto px-2 sm:px-6 flex items-end gap-0.5 sm:gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {navItems.map((item) => {
+            const active = activeTab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveTab(item.key)}
+                aria-current={active ? 'page' : undefined}
+                ref={active ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
+                className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm font-medium transition shrink-0 rounded-t-lg ${
+                  active ? 'text-cyan-300' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
+                }`}
+              >
+                {item.icon}
+                {item.label}
+                <span
+                  aria-hidden
+                  className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full transition ${active ? 'bg-cyan-400' : 'bg-transparent'}`}
+                />
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
       {/* Main Content */}

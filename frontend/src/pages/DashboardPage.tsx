@@ -10,6 +10,7 @@ import {
   Target,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { PageLoader } from '../components/PageLoader';
 import { MasteryBadge, MasteryBar } from '../components/MasteryBadge';
 import { MasteryRadar } from '../components/MasteryRadar';
 import { AchievementGrid, DailyChallengeCard, RankCard } from '../components/GameWidgets';
@@ -42,7 +43,7 @@ export const DashboardPage: React.FC<Props> = ({
   }, [studentId]);
 
   if (loading) {
-    return <div className="py-20 text-center text-sm text-slate-400">正在加载你的 ¹H NMR 学习画像...</div>;
+    return <PageLoader label="正在加载你的 ¹H NMR 学习画像" />;
   }
   if (error || !data) {
     return (
@@ -81,27 +82,27 @@ export const DashboardPage: React.FC<Props> = ({
       )}
 
       {/* Top Metrics */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="text-xs text-slate-400">综合掌握度</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-cyan-300">
+      <div className="grid grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 sm:p-4">
+          <div className="text-[11px] sm:text-xs text-slate-400">综合掌握度</div>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xl sm:text-2xl font-bold text-cyan-300">
               {Math.round(stats.avg_mastery * 100)}%
             </span>
             <span className="text-xs text-slate-400">Level {student.current_level}</span>
           </div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="text-xs text-slate-400">已破解氢谱案件</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-emerald-300">{stats.solved_cases}</span>
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 sm:p-4">
+          <div className="text-[11px] sm:text-xs text-slate-400">已破解氢谱案件</div>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xl sm:text-2xl font-bold text-emerald-300">{stats.solved_cases}</span>
             <span className="text-xs text-slate-400">/ {stats.total_cases} CASE</span>
           </div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="text-xs text-slate-400">核心知识点达标</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-indigo-300">{stats.mastered_kps}</span>
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 sm:p-4">
+          <div className="text-[11px] sm:text-xs text-slate-400">核心知识点达标</div>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xl sm:text-2xl font-bold text-indigo-300">{stats.mastered_kps}</span>
             <span className="text-xs text-slate-400">/ {stats.total_kps} 项</span>
           </div>
         </div>

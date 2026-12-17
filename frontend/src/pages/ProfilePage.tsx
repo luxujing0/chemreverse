@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, BookMarked, CheckCircle2, GraduationCap, History, Sparkles, UserCheck } from 'lucide-react';
 import { api } from '../api/client';
+import { PageLoader } from '../components/PageLoader';
 import { MasteryBadge, MasteryBar } from '../components/MasteryBadge';
 import { MasteryRadar } from '../components/MasteryRadar';
 import { MicroQuizModal } from '../components/MicroQuizModal';
@@ -80,7 +81,7 @@ export const ProfilePage: React.FC<Props> = ({ studentId, onOpenCase, onResetCom
   };
 
   if (loading || !data) {
-    return <div className="py-16 text-center text-sm text-slate-400">正在加载学习画像与历史分析...</div>;
+    return <PageLoader label="正在加载学习画像与历史分析" />;
   }
 
   return (
