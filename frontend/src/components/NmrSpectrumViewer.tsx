@@ -483,13 +483,18 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   const traceColor = isLight ? '#0369a1' : '#22d3ee';
   const integralColor = isLight ? '#059669' : '#10b981';
 
+  // Some literature records give no spectrometer frequency; the spectrum is still drawn at
+  // frequency_mhz, but the label must not claim it was measured there.
+  const freqReported = !(spectrum.data_source_note || '').includes('频率未注明');
+
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900/90 shadow-lg overflow-hidden">
       {/* Spectrum Lab Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/70 px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded-md bg-cyan-500/15 px-2 py-0.5 text-xs font-semibold text-cyan-300 border border-cyan-500/30">
-            ¹H NMR · {spectrum.frequency_mhz} MHz · <ChemText text={spectrum.solvent} className="ml-0.5" />
+            ¹H NMR · {freqReported ? `${spectrum.frequency_mhz} MHz` : '频率未注明'} ·{' '}
+            {spectrum.solvent === '未注明' ? '溶剂未注明' : <ChemText text={spectrum.solvent} className="ml-0.5" />}
           </span>
           <span
             className={`text-xs px-2 py-0.5 rounded-md border font-medium ${

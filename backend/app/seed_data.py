@@ -2981,7 +2981,7 @@ CASES_SEED = [
             "ppm_min": 0.0,
             "ppm_max": 9.0,
             "data_source_type": "experimental_nmrexp",
-            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_007, CDCl3)",
+            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_007, CDCl3) · 400 MHz · 原始文献峰表与 NMRexp 收录记录逐峰一致（文献来源 DOI: 10.1021/acscatal.6b02953）",
             "signals": [
                 {
                     "label": "H-a",
@@ -3065,7 +3065,7 @@ CASES_SEED = [
             "ppm_min": 0.0,
             "ppm_max": 5.0,
             "data_source_type": "experimental_nmrexp",
-            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_017, CDCl3)",
+            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_017, CDCl3) · 400 MHz · 原始文献峰表与 NMRexp 收录记录逐峰一致（文献来源 DOI: 10.1021/ol102980t）",
             "signals": [
                 {
                     "label": "H-a",
@@ -3131,7 +3131,7 @@ CASES_SEED = [
         "formula": "C5H9NO2",
         "degree_of_unsaturation": 2.0,
         "solvent": "CDCl3",
-        "frequency_mhz": 400,
+        "frequency_mhz": 500,
         "known_clues": [
             "本案采用 NMRexp (FairNMR500: fairnmr500_340) 真实文献实验 ¹H NMR 数据。",
             "分子式 C5H9NO2，IHD = 2（1 个六元吗啉环 + 1 个甲酰胺羰基）。",
@@ -3162,7 +3162,7 @@ CASES_SEED = [
             "ppm_min": 0.0,
             "ppm_max": 9.0,
             "data_source_type": "experimental_nmrexp",
-            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_340, CDCl3)",
+            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_340, CDCl3) · 500 MHz · 原始文献峰表与 NMRexp 收录记录逐峰一致（文献来源 DOI: 10.1039/d2cc00572g）",
             "signals": [
                 {
                     "label": "H-a",
@@ -3241,7 +3241,7 @@ CASES_SEED = [
         "formula": "C6H7NO",
         "degree_of_unsaturation": 4.0,
         "solvent": "CDCl3",
-        "frequency_mhz": 400,
+        "frequency_mhz": 300,
         "known_clues": [
             "本案采用 NMRexp (FairNMR500: fairnmr500_022) 真实文献实验 ¹H NMR 数据。",
             "分子式 C6H7NO，IHD = 4（单取代吡啶环）。",
@@ -3273,7 +3273,7 @@ CASES_SEED = [
             "ppm_min": 0.0,
             "ppm_max": 9.5,
             "data_source_type": "experimental_nmrexp",
-            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_022, CDCl3)",
+            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_022, CDCl3) · 300 MHz · 原始文献峰表与 NMRexp 收录记录逐峰一致（文献来源 DOI: 10.1002/adsc.201500930）",
             "signals": [
                 {
                     "label": "H-a",
@@ -3477,18 +3477,34 @@ def seed_database(db: Session) -> None:
             # Keep already-seeded databases in sync with curated teaching content
             # (options, hints, solution text). Spectra/signals and student data are untouched.
             existing = existing_cases[cdata["code"]]
-            for field in ("title", "subtitle", "candidate_options", "hints", "step_by_step_solution", "known_clues"):
+            for field in (
+                "title", "subtitle", "candidate_options", "hints", "step_by_step_solution", "known_clues",
+                "target_name_zh", "solvent", "frequency_mhz",
+            ):
                 if getattr(existing, field) != cdata[field]:
                     setattr(existing, field, cdata[field])
-            # Curated per-signal annotations (category / assignment / coupling partners) follow the source too;
-            # measured values (ppm, integration, multiplicity, J) are never touched here.
+            # Per-signal data follow the source too.  The measured values are included because the
+            # snapshot is checked peak by peak against the NMRexp / FairNMR500 source records
+            # (2026-12-17: J values the importer dropped, two replaced peak lists); a signal is
+            # matched by label and never added or removed here.
             if existing.spectrum is not None:
-                by_label = {s["label"]: s for s in cdata["spectrum"]["signals"]}
+                spec_src = cdata["spectrum"]
+                spec_fields = {
+                    "solvent": cdata["solvent"],
+                    "frequency_mhz": cdata["frequency_mhz"],
+                    "data_source_note": spec_src["data_source_note"],
+                    "ppm_max": spec_src["ppm_max"],
+                }
+                for field, value in spec_fields.items():
+                    if getattr(existing.spectrum, field) != value:
+                        setattr(existing.spectrum, field, value)
+                by_label = {s["label"]: s for s in spec_src["signals"]}
                 for sig in existing.spectrum.signals:
                     src = by_label.get(sig.label)
                     if src is None:
                         continue
                     for field in (
+                        "ppm", "integration", "multiplicity", "multiplicity_zh", "j_values_hz",
                         "shift_category", "chemical_environment", "assignment_fragment", "explanation", "coupled_to",
                     ):
                         if getattr(sig, field) != src[field]:

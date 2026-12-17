@@ -16,7 +16,18 @@ What it changes (deterministic, idempotent):
    signals and at least one of them must report a J value (the pair explains a reported
    splitting); otherwise the run aborts.
 
-What it never changes: experimental signal data (ppm, integration, multiplicity, J), the
+5. j_values_hz: restores J values the old importer dropped (it read only the first J of
+   "J = 7.5 Hz, 1.6 Hz" or "J = 5.0, J = 2.9 Hz").  The curation file ("source_j") quotes
+   the source peak verbatim; the run aborts unless the stored list is a truncated form
+   (prefix or suffix) of the restored one and the restored values appear in that text.
+
+6. provenance: from the 2026-12-17 cross-check against NMRexp and doi.org ("provenance"):
+   original-paper DOI and spectrometer frequency for FairNMR500 cases whose peak list matches
+   an NMRexp record exactly; "频率未注明" / "溶剂未注明" where the source reports none (the
+   importer had filled in 400 MHz / CDCl3); a warning where the DOI does not resolve; and two
+   peak lists replaced by a cleaner record of the same compound ("record_swap").
+
+What it never changes otherwise: experimental signal data (ppm, integration, multiplicity), the
 target structure, provenance fields (subtitle, data_source_note, DOI / FairNMR ids,
 target_name_zh). Every target and option is re-verified with RDKit before writing.
 
@@ -27,6 +38,7 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -35,6 +47,7 @@ sys.path.insert(0, str(ROOT))
 
 from app.chemistry.isomers import flat_canonical_smiles, generate_isomer_distractors  # noqa: E402
 from app.chemistry.validator import get_molecular_formula  # noqa: E402
+from app.services.nmrexp_parser import parse_hnmr_string  # noqa: E402
 
 SNAPSHOT = ROOT / "app" / "data" / "nmrexp_imported.json"
 # Per-signal assignments from the 2026-12-14 chemistry review (structure-based; the
@@ -59,8 +72,9 @@ def _fmt_signal_long(s: dict) -> str:
 
 def _source_tag(case: dict) -> str:
     note = case["spectrum"].get("data_source_note", "")
-    if "DOI:" in note:
-        return "文献来源 DOI: " + note.split("DOI:", 1)[1].split(",")[0].strip()
+    m = re.search(r"DOI:\s*(10\.[^\s,，·)）]+)", note)
+    if m:
+        return "文献来源 DOI: " + m.group(1)
     if "ID:" in note:
         return "来源 " + note.split("ID:", 1)[1].split(",")[0].strip()
     return "来源 NMRexp"
@@ -158,11 +172,133 @@ def _apply_coupling(case: dict, pairs: list[str]) -> None:
         s["coupled_to"] = sorted(partners[lbl])
 
 
+def _restore_source_j(case: dict, fixes: dict) -> None:
+    sig = {s["label"]: s for s in case["spectrum"]["signals"]}
+    for lbl, fix in fixes.items():
+        s = sig[lbl]
+        new, old = fix["j_values_hz"], s["j_values_hz"]
+        text = fix["source_text"]
+        assert text.startswith(f"{s['ppm']:.2f} ("), f"{case['code']} {lbl}: source peak is not δ {s['ppm']}"
+        assert all(f"{j:.1f}" in text for j in new), f"{case['code']} {lbl}: {new} not in {text!r}"
+        assert old == new or (len(old) < len(new) and old in (new[: len(old)], new[-len(old):])), (
+            f"{case['code']} {lbl}: stored {old} is not a truncated form of {new}"
+        )
+        if old == new:
+            continue
+        old_txt = "J = " + ", ".join(str(j) for j in old) + " Hz"
+        new_txt = "J = " + ", ".join(str(j) for j in new) + " Hz"
+        assert old_txt in s["explanation"], f"{case['code']} {lbl}: {old_txt!r} not in explanation"
+        s["explanation"] = s["explanation"].replace(old_txt, new_txt, 1)
+        s["j_values_hz"] = list(new)
+
+
+DRAW_MHZ = 400  # drawing frequency used when the source reports none
+FREQ_NOTE = f"频率未注明（谱图按 {DRAW_MHZ} MHz 绘制）"
+
+
+def _texts(case: dict):
+    """(getter, setter) pairs for every provenance-bearing text field of a case."""
+    spec = case["spectrum"]
+    yield lambda: case["title"], lambda v: case.__setitem__("title", v)
+    yield lambda: case["subtitle"], lambda v: case.__setitem__("subtitle", v)
+    yield lambda: case["target_name_zh"], lambda v: case.__setitem__("target_name_zh", v)
+    yield lambda: spec["data_source_note"], lambda v: spec.__setitem__("data_source_note", v)
+    for i in range(len(case["known_clues"])):
+        yield (lambda i=i: case["known_clues"][i]), (lambda v, i=i: case["known_clues"].__setitem__(i, v))
+    if "4" in case.get("hints", {}):
+        yield lambda: case["hints"]["4"], lambda v: case["hints"].__setitem__("4", v)
+    for sg in spec["signals"]:
+        yield (lambda sg=sg: sg["explanation"]), (lambda v, sg=sg: sg.__setitem__("explanation", v))
+
+
+def _sub_all(case: dict, old: str, new: str) -> int:
+    n = 0
+    for get, put in _texts(case):
+        if old in get():
+            put(get().replace(old, new))
+            n += 1
+    return n
+
+
+def _swap_record(case: dict, swap: dict) -> None:
+    """Replace the peak list with another NMRexp record of the same compound."""
+    sigs = case["spectrum"]["signals"]
+    new = parse_hnmr_string("δ " + swap["text"])["signals"]
+    assert [s["integration"] for s in new] == [s["integration"] for s in sigs], f"{case['code']}: swap changes integrations"
+    old_doi = re.search(r"DOI:\s*(10\.[^\s,，·)）]+)", case["subtitle"] + case["spectrum"]["data_source_note"])
+    if old_doi and old_doi.group(1) != swap["doi"]:
+        _sub_all(case, old_doi.group(1), swap["doi"])  # NMRexp-imported case: one DOI everywhere
+    for s, n in zip(sigs, new):
+        s["ppm"], s["multiplicity"], s["multiplicity_zh"] = n["ppm"], n["multiplicity"], n["multiplicity_zh"]
+        s["j_values_hz"] = n["j_values_hz"]
+        j_txt = f", J = {', '.join(str(x) for x in n['j_values_hz'])} Hz" if n["j_values_hz"] else ""
+        tail = s["explanation"].split("。", 1)[1] if "。" in s["explanation"] else ""
+        s["explanation"] = (
+            f"NMRexp 文献实测 (DOI: {swap['doi']})：δ {n['ppm']:.2f} ppm, 积分 {n['integration']}H, "
+            f"{n['multiplicity_zh']}{j_txt}。{tail}"
+        )
+    case["spectrum"]["ppm_max"] = max(case["spectrum"]["ppm_max"], max(n["ppm"] for n in new) + 0.5)
+    if case["frequency_mhz"] != swap["freq"]:
+        _sub_all(case, f"{case['frequency_mhz']} MHz", f"{swap['freq']} MHz")
+        case["frequency_mhz"] = swap["freq"]
+    spec = case["spectrum"]
+    if swap["doi"] not in spec["data_source_note"]:
+        spec["data_source_note"] += f" · 峰表改用同一化合物的另一篇文献记录（文献来源 DOI: {swap['doi']}）· {swap['freq']} MHz"
+    if case["subtitle"].startswith("NMRexp 真实实验数据 · ") and f"{swap['freq']} MHz" not in case["subtitle"]:
+        case["subtitle"] = case["subtitle"].replace("NMRexp 真实实验数据 · ", f"NMRexp 真实实验数据 · {swap['freq']} MHz · ", 1)
+    if swap["doi"] not in case["known_clues"][0]:
+        case["known_clues"][0] += f"（文献来源 DOI: {swap['doi']}）"
+    hint4 = case["hints"]["4"]
+    if "峰表更换" not in hint4:
+        case["hints"]["4"] = f"{hint4} 峰表更换说明：{swap['reason']}。"
+
+
+def _apply_provenance(case: dict, prov: dict) -> None:
+    code, spec = case["code"], case["spectrum"]
+    swap = prov.get("record_swap", {}).get(code)
+    if swap:
+        _swap_record(case, swap)
+    orig = prov.get("original_doi", {}).get(code)
+    if orig:
+        doi, freq = orig["doi"], orig["frequency_mhz"]
+        if doi not in spec["data_source_note"]:
+            freq_txt = f"{freq} MHz" if freq else FREQ_NOTE
+            spec["data_source_note"] += f" · {freq_txt} · 原始文献峰表与 NMRexp 收录记录逐峰一致（文献来源 DOI: {doi}）"
+            case["known_clues"][0] += f"（文献来源 DOI: {doi}）"
+            case["subtitle"] = case["subtitle"].replace(
+                "NMRexp 真实实验数据 · ", f"NMRexp 真实实验数据 · {freq} MHz · " if freq else "NMRexp 真实实验数据 · 频率未注明 · ", 1
+            )
+            case["hints"]["4"] = re.sub(r"（来源 (fairnmr500_\d+)）", rf"（来源 \1；文献来源 DOI: {doi}）", case["hints"]["4"], count=1)
+        if freq:
+            case["frequency_mhz"] = freq
+    if code in prov.get("frequency_not_reported", []):
+        _sub_all(case, f"· {DRAW_MHZ} MHz ·", "· 频率未注明 ·")
+        _sub_all(case, f", {DRAW_MHZ} MHz,", f", {FREQ_NOTE},")
+        _sub_all(case, f" ({DRAW_MHZ} MHz)", "（频率未注明）")
+        _sub_all(case, f"({DRAW_MHZ} MHz)", "（频率未注明）")
+        assert "频率未注明" in spec["data_source_note"], f"{code}: frequency text not found"
+        case["frequency_mhz"] = DRAW_MHZ
+    if code in prov.get("solvent_not_reported", []):
+        _sub_all(case, "溶剂 not_known", "溶剂未注明")
+        _sub_all(case, "not_known", "溶剂未注明")
+        _sub_all(case, "溶剂 CDCl3 (", "溶剂未注明 (")
+        _sub_all(case, ", CDCl3)", ", 溶剂未注明)")
+        if case["subtitle"].endswith(" · CDCl3"):
+            case["subtitle"] = case["subtitle"][: -len("CDCl3")] + "溶剂未注明"
+        assert "溶剂未注明" in spec["data_source_note"], f"{code}: solvent text not found"
+        case["solvent"] = "未注明"
+    if code in prov.get("doi_unresolved", []):
+        if "无法在 doi.org 解析" not in spec["data_source_note"]:
+            spec["data_source_note"] += " · 注意：NMRexp 记录的这个 DOI 无法在 doi.org 解析，原始文献暂无法追溯"
+
+
 def refine(cases: list[dict]) -> list[dict]:
     bank = [c["target_smiles"] for c in cases]
     cur_doc = json.loads(CURATION.read_text(encoding="utf-8")) if CURATION.exists() else {}
     curation = cur_doc.get("cases", {})
     coupling = cur_doc.get("coupling", {})
+    source_j = cur_doc.get("source_j", {})
+    provenance = cur_doc.get("provenance", {})
     for case in cases:
         if case["spectrum"].get("data_source_type") != "experimental_nmrexp":
             continue
@@ -174,6 +310,9 @@ def refine(cases: list[dict]) -> list[dict]:
                 s["multiplicity_zh"] = MULT_ZH_FIX[s["multiplicity"]]
                 for key in ("chemical_environment", "explanation"):
                     s[key] = s[key].replace(old_zh, s["multiplicity_zh"])
+        if case["code"] in source_j:
+            _restore_source_j(case, source_j[case["code"]])
+        _apply_provenance(case, provenance)
         curated = curation.get(case["code"])
         if curated:
             _apply_curation(case, curated)

@@ -177,6 +177,23 @@ def audit_case(case: dict) -> list[str]:
     return flags
 
 
+# Remaining flags checked one by one on 2026-12-17 against the source record and, where one
+# exists, other papers on the same compound (NMRexp search by structure).  See REVIEW §十七.
+VERIFIED = {
+    "EXP-01": "原始文献 DOI 10.1002/anie.201201409（500 MHz）峰表与本题逐峰一致；NMRexp 中没有同一化合物的其他记录。"
+              "HO-CH2 记为 dd (7.3, 4.6 Hz) 而 S-CH2 为 t (6.0 Hz)，两者应互相偶合（³J ≈ 6 Hz）；"
+              "这是原文的报告方式（HO-CH2 还可能与 OH 偶合），结构与位移无误，数值按原文保留。",
+    "EXP-23": "原始文献 DOI 10.1002/adsc.201000499（频率、溶剂均未注明）峰表一致；NMRexp 中没有其他记录。"
+              "对位二取代苯两组 2H 的邻位 J 应相同（约 8.8 Hz），原文 9.0 / 5.7 Hz 不一致，5.7 Hz 很可能是原文笔误；"
+              "两个 H–F 偶合（CH3-CF 22.8 Hz、CH3-C(=O) ⁴J 5.1 Hz）与结构相符。数值按原文保留。",
+    "NMR-018": "与原文一致，不是错误：噻吩 H-2 记为 d (3.2 Hz)，未分辨出与 H-4 的 ⁴J ≈ 1.4 Hz（H-4 一侧已报告 1.4 Hz）。",
+    "NMR-163": "与原文一致，不是错误：H-7 报告了与 H-4 的对位 ⁵J = 0.4 Hz，H-4 一侧未分辨；H-4 与 H-6 的间位 2.3 Hz 两侧一致。",
+    "NMR-173": "原文 DOI 10.1002/ajoc.201700681（250 MHz）峰表一致；NMRexp 中没有其他记录。"
+               "对位二取代苯两组 2H 的邻位 J 应相同（约 8.2 Hz），原文 7.3 / 8.3 Hz 不一致，很可能是 250 MHz 下读数误差；"
+               "位移与结构相符，数值按原文保留。",
+}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--write", action="store_true")
@@ -189,7 +206,7 @@ def main() -> None:
     if not args.write:
         return
     lines = [
-        "# NMRexp 实验题标注一致性审计（2026-12-14）",
+        "# NMRexp 实验题标注一致性审计（2026-12-14 建立，2026-12-17 更新）",
         "",
         "由 `backend/scripts/audit_nmrexp_assignments.py` 自动生成，**只读，不修改数据**。",
         "列出的是确定性规则发现的内部不一致，需要化学老师逐条核对原始文献后再改 `nmrexp_imported.json`。",
@@ -204,7 +221,7 @@ def main() -> None:
         "- **CPL**：偶合对象不互相对应、两个信号都没有报告 J，或两者都报告了 J 却没有相同的值（±1.0 Hz）。2026-12-16 起偶合对象已依据结构核对（`coupling` 字段），剩下的提示是来源数据 J 值本身不一致或只在一侧报告，逐条说明见 REVIEW 第十六节；学生作答时不计分。",
         "- **INT**：积分无法由分子中各原子上的氢组合得到（CH3 必须整组 3H；CH2、NH2 允许拆成 1H + 1H；旋转受阻与非对映异位已考虑）。出现这条通常说明目标结构与谱图不符，是最需要优先核对的一类。",
         "- 2026-12-14 化学审查已对原先 CAT 提示的 35 道题逐峰归属（`app/data/nmrexp_curation_2026-12-14.json`），并下架 EXP-15、NMR-017。",
-        "- **J** 项为原始数据只列出部分 J 值（如 dd 只给 1 个），属于来源数据的不完整，审查未改动实验数值。",
+        "- **J**：2026-12-16 版本的 9 条 J 提示经 2026-12-17 与 NMRexp 原文逐峰比对，并非来源不完整，而是旧解析器只读到第一个 J（`J = 7.5 Hz, 1.6 Hz`、`J = 5.0, J = 2.9 Hz` 等写法）；解析器已修复，7 道题的 9 个峰已按原文补全（`source_fixes.py`），现在没有 J 提示。",
         "- **CAT**：位移类别需要的结构特征在分子里不存在（如无氧分子标成“连氧 α-位”）。这些类别是导入时按 ppm 阈值生成的，解题后会显示给学生，判分已改为按 ppm 区间，不受影响。",
         "",
         "| 题号 | 目标 SMILES | 提示 |",
@@ -213,6 +230,9 @@ def main() -> None:
     for c, f in flagged:
         code = f"{c['code']}（已下架）" if c["code"] in RETIRED_CODES else c["code"]
         lines.append(f"| {code} | `{c['target_smiles']}` | " + "<br>".join(x.replace("|", "\\|") for x in f) + " |")
+    lines += ["", "## 剩余提示逐条核实（2026-12-17）", ""]
+    lines += [f"- **{code}**：{note}" for code, note in VERIFIED.items() if any(c["code"] == code for c, _ in flagged)]
+    lines += ["- **EXP-15、NMR-017**：已下架，恢复前需要核对原始文献。"]
     REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {REPORT}")
 

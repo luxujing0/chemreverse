@@ -202,6 +202,15 @@
     "NMR-198",
     "NMR-199",
     "NMR-200"
+   ],
+   "2026-12-17 第 6 批（J 补全后复核）": [
+    "EXP-09",
+    "NMR-006",
+    "NMR-015",
+    "NMR-016",
+    "NMR-126",
+    "NMR-131",
+    "NMR-140"
    ]
   },
   "coupling_batches": {
@@ -398,6 +407,23 @@
     "NMR-197",
     "NMR-199",
     "NMR-200"
+   ],
+   "2026-12-17 偶合第 5 批（J 补全后复核）": [
+    "NMR-015",
+    "NMR-105",
+    "NMR-126",
+    "NMR-140"
+   ]
+  },
+  "source_fixes": {
+   "2026-12-17 J 值按来源补全": [
+    "NMR-006",
+    "NMR-016",
+    "NMR-105",
+    "NMR-126",
+    "NMR-131",
+    "NMR-139",
+    "NMR-140"
    ]
   }
  },
@@ -648,7 +674,7 @@
    },
    "H-b": {
     "shift_category": "aromatic",
-    "chemical_environment": "噻吩 H-4（最可能；3-取代噻吩中 H-4 通常在最高场，仅凭 1 个 J 值无法完全排除 H-2）",
+    "chemical_environment": "噻吩 H-4（dd：与 H-5 的 ³J = 4.8 Hz、与 H-2 的 ⁴J = 1.4 Hz）",
     "assignment_fragment": "噻吩 C-H"
    },
    "H-c": {
@@ -670,17 +696,17 @@
   "NMR-016": {
    "H-a": {
     "shift_category": "aromatic",
-    "chemical_environment": "噻吩环芳氢",
+    "chemical_environment": "噻吩 H-2（dd：与 H-5 的 3.0 Hz、与 H-4 的 1.5 Hz，无 5 Hz 邻位偶合）",
     "assignment_fragment": "噻吩 C-H"
    },
    "H-b": {
     "shift_category": "aromatic",
-    "chemical_environment": "噻吩环芳氢",
+    "chemical_environment": "噻吩 H-5（dd：与 H-4 的 5.0 Hz、与 H-2 的 2.9 Hz）",
     "assignment_fragment": "噻吩 C-H"
    },
    "H-c": {
     "shift_category": "aromatic",
-    "chemical_environment": "噻吩环芳氢",
+    "chemical_environment": "噻吩 H-4（dd：与 H-5 的 5.0 Hz、与 H-2 的 1.5 Hz）",
     "assignment_fragment": "噻吩 C-H"
    },
    "H-d": {
@@ -1191,17 +1217,17 @@
   "NMR-126": {
    "H-a": {
     "shift_category": "aromatic",
-    "chemical_environment": "4-氯苯基 4H 与苯酚环 1 个芳氢重叠 (5H)",
+    "chemical_environment": "4-氯苯基 4H 与苯酚环上羟基间位、烯基对位的芳氢重叠 (5H)",
     "assignment_fragment": "Ar-H"
    },
    "H-b": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环芳氢",
+    "chemical_environment": "苯酚环上烯基邻位的芳氢（dd：邻位 7.5 Hz + 间位 1.3 Hz，与同系物 NMR-105 的 7.13 ppm 对应）",
     "assignment_fragment": "Ar-H"
    },
    "H-c": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环芳氢 (2H)",
+    "chemical_environment": "苯酚环上羟基邻位与羟基对位的两个芳氢（重叠）",
     "assignment_fragment": "Ar-H"
    },
    "H-d": {
@@ -1228,12 +1254,12 @@
    },
    "H-b": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环芳氢 (2H)",
+    "chemical_environment": "苯酚环上羟基邻位的芳氢与氟邻位、羟基间位的芳氢（重叠）",
     "assignment_fragment": "Ar-H"
    },
    "H-c": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环芳氢（数据只给出 1 个 J，羟基邻位氢与氟邻位氢都可能，未指认）",
+    "chemical_environment": "夹在氟与烯基之间的芳氢（dd：³J_HF = 8.8 Hz + 间位 ⁴J_HH = 3.0 Hz，没有邻位氢）",
     "assignment_fragment": "Ar-H"
    },
    "H-d": {
@@ -1312,7 +1338,7 @@
    },
    "H-d": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯酚环芳氢（最可能为羟基邻位氢）",
+    "chemical_environment": "苯酚环芳氢（dd：邻位 8.1 Hz + 间位 1.0 Hz；按位移最可能为羟基邻位氢）",
     "assignment_fragment": "Ar-H"
    },
    "H-e": {
@@ -1508,7 +1534,7 @@
   "EXP-09": {
    "H-a": {
     "shift_category": "aromatic",
-    "chemical_environment": "苯环邻位 2H（与 C=N 共轭而去屏蔽；文献值约 7.9 ppm，本数据偏高场，待查）",
+    "chemical_environment": "苯环邻位 2H（与 C=N 共轭而去屏蔽）",
     "assignment_fragment": "Ar-H"
    },
    "H-b": {
@@ -2217,17 +2243,17 @@
   "NMR-015": {
    "H-a": {
     "shift_category": "aromatic",
-    "chemical_environment": "噻吩 H-3（羰基邻位；按 2-酰基噻吩的典型顺序推定）",
+    "chemical_environment": "噻吩 H-3（dd：³J₃₄ = 3.8 Hz、⁴J₃₅ = 1.3 Hz；羰基邻位去屏蔽）",
     "assignment_fragment": "噻吩 C-H"
    },
    "H-b": {
     "shift_category": "aromatic",
-    "chemical_environment": "噻吩 H-5（S 邻位）",
+    "chemical_environment": "噻吩 H-5（dd：³J₄₅ = 5.1 Hz、⁴J₃₅ = 1.3 Hz；S 邻位）",
     "assignment_fragment": "噻吩 C-H"
    },
    "H-c": {
     "shift_category": "aromatic",
-    "chemical_environment": "噻吩 H-4（与 H-3、H-5 都偶合，dd）",
+    "chemical_environment": "噻吩 H-4（dd：与 H-5 的 5.1 Hz、与 H-3 的 3.8 Hz）",
     "assignment_fragment": "噻吩 C-H"
    },
    "H-d": {
@@ -7318,6 +7344,7 @@
    "H-b|H-c"
   ],
   "NMR-015": [
+   "H-a|H-b",
    "H-a|H-c",
    "H-b|H-c"
   ],
@@ -7602,6 +7629,7 @@
    "H-d|H-e"
   ],
   "NMR-105": [
+   "H-b|H-c",
    "H-c|H-d",
    "H-e|H-f"
   ],
@@ -7666,7 +7694,10 @@
   "NMR-125": [
    "H-d|H-e"
   ],
-  "NMR-126": [],
+  "NMR-126": [
+   "H-a|H-b",
+   "H-b|H-c"
+  ],
   "NMR-127": [
    "H-d|H-e"
   ],
@@ -7711,6 +7742,7 @@
   ],
   "NMR-140": [
    "H-b|H-c",
+   "H-b|H-d",
    "H-c|H-d"
   ],
   "NMR-141": [
@@ -7911,5 +7943,221 @@
   "NMR-200": [
    "H-a|H-b"
   ]
+ },
+ "source_j": {
+  "NMR-006": {
+   "H-b": {
+    "j_values_hz": [
+     4.8,
+     1.4
+    ],
+    "source_text": "7.18 (dd, J = 4.8, J = 1.4 Hz, 1H)"
+   }
+  },
+  "NMR-016": {
+   "H-a": {
+    "j_values_hz": [
+     3.0,
+     1.5
+    ],
+    "source_text": "7.34 (dd, J = 3.0 Hz, J = 1.5 Hz, 1H)"
+   },
+   "H-b": {
+    "j_values_hz": [
+     5.0,
+     2.9
+    ],
+    "source_text": "7.26 (dd, J = 5.0, J = 2.9 Hz, 1H)"
+   },
+   "H-c": {
+    "j_values_hz": [
+     5.0,
+     1.5
+    ],
+    "source_text": "7.24 (dd, J = 5.0, J = 1.5 Hz, 1H)"
+   }
+  },
+  "NMR-105": {
+   "H-c": {
+    "j_values_hz": [
+     7.5,
+     1.6
+    ],
+    "source_text": "7.13 (dd, J = 7.5 Hz, 1.6 Hz, 1H)"
+   }
+  },
+  "NMR-126": {
+   "H-b": {
+    "j_values_hz": [
+     7.5,
+     1.3
+    ],
+    "source_text": "7.09 (dd, J = 7.5 Hz, 1.3 Hz, 1H)"
+   }
+  },
+  "NMR-131": {
+   "H-c": {
+    "j_values_hz": [
+     8.8,
+     3.0
+    ],
+    "source_text": "6.72 (dd, J = 8.8 Hz, 3.0 Hz, 1H)"
+   }
+  },
+  "NMR-139": {
+   "H-c": {
+    "j_values_hz": [
+     8.1,
+     1.9
+    ],
+    "source_text": "7.07 (dd, J = 8.1 Hz, 1.9 Hz, 1H)"
+   }
+  },
+  "NMR-140": {
+   "H-d": {
+    "j_values_hz": [
+     8.1,
+     1.0
+    ],
+    "source_text": "6.97 (dd, J = 8.1 Hz, 1.0 Hz, 1H)"
+   }
+  }
+ },
+ "provenance": {
+  "original_doi": {
+   "EXP-01": {
+    "doi": "10.1002/anie.201201409",
+    "frequency_mhz": 500
+   },
+   "EXP-02": {
+    "doi": "10.1021/acs.orglett.0c02697",
+    "frequency_mhz": 500
+   },
+   "EXP-03": {
+    "doi": "10.1021/jacs.3c07317",
+    "frequency_mhz": 500
+   },
+   "EXP-04": {
+    "doi": "10.1021/acs.orglett.7b03204",
+    "frequency_mhz": 500
+   },
+   "EXP-05": {
+    "doi": "10.1021/acscatal.9b03442",
+    "frequency_mhz": 600
+   },
+   "EXP-06": {
+    "doi": "10.1002/anie.202406161",
+    "frequency_mhz": 600
+   },
+   "EXP-07": {
+    "doi": "10.1021/ja1057407",
+    "frequency_mhz": 500
+   },
+   "EXP-08": {
+    "doi": "10.1021/ol301674m",
+    "frequency_mhz": 400
+   },
+   "EXP-10": {
+    "doi": "10.1021/acs.orglett.0c03236",
+    "frequency_mhz": 500
+   },
+   "EXP-11": {
+    "doi": "10.1039/d3sc03824f",
+    "frequency_mhz": 400
+   },
+   "EXP-12": {
+    "doi": "10.1021/jacs.3c02113",
+    "frequency_mhz": 400
+   },
+   "EXP-13": {
+    "doi": "10.1039/d0ob01966f",
+    "frequency_mhz": 400
+   },
+   "EXP-14": {
+    "doi": "10.1039/d1gc03440e",
+    "frequency_mhz": 400
+   },
+   "EXP-16": {
+    "doi": "10.1039/d3sc00060e",
+    "frequency_mhz": 500
+   },
+   "EXP-18": {
+    "doi": "10.1002/ejoc.201901119",
+    "frequency_mhz": 400
+   },
+   "EXP-19": {
+    "doi": "10.1021/acs.orglett.2c01675",
+    "frequency_mhz": 400
+   },
+   "EXP-21": {
+    "doi": "10.1021/acscatal.4c07103",
+    "frequency_mhz": 400
+   },
+   "EXP-22": {
+    "doi": "10.1039/c9qo00400a",
+    "frequency_mhz": null
+   },
+   "EXP-23": {
+    "doi": "10.1002/adsc.201000499",
+    "frequency_mhz": null
+   },
+   "EXP-24": {
+    "doi": "10.1021/acs.orglett.8b01034",
+    "frequency_mhz": 300
+   },
+   "EXP-25": {
+    "doi": "10.1021/acscatal.4c04509",
+    "frequency_mhz": 400
+   },
+   "EXP-26": {
+    "doi": "10.1021/jacs.9b12053",
+    "frequency_mhz": 400
+   },
+   "EXP-27": {
+    "doi": "10.1021/acs.orglett.9b01101",
+    "frequency_mhz": 300
+   },
+   "EXP-28": {
+    "doi": "10.1002/anie.202008138",
+    "frequency_mhz": 400
+   },
+   "EXP-29": {
+    "doi": "10.1002/chem.201501576",
+    "frequency_mhz": 500
+   }
+  },
+  "frequency_not_reported": [
+   "NMR-002",
+   "NMR-006",
+   "NMR-008",
+   "NMR-016",
+   "NMR-019",
+   "NMR-032",
+   "NMR-064",
+   "NMR-172"
+  ],
+  "solvent_not_reported": [
+   "EXP-23",
+   "NMR-074",
+   "NMR-096"
+  ],
+  "doi_unresolved": [
+   "NMR-074",
+   "NMR-096"
+  ],
+  "record_swap": {
+   "EXP-09": {
+    "doi": "10.1021/acs.orglett.0c03868",
+    "freq": 400,
+    "text": "7.97-7.95 (m, 2H), 7.51-7.47 (m, 1H), 7.44-7.40 (m, 2H), 4.46 (t, J = 9.5 Hz, 2H), 4.08 (t, J = 9.5 Hz, 2H)",
+    "reason": "FairNMR500 原记录（文献来源 DOI: 10.1039/c9cc00557a）把苯环邻位 2H 写成 7.95-7.30 (m)，取中值得到的 7.62 ppm 有误；另有 5 篇独立文献给出 7.92–7.97 ppm"
+   },
+   "NMR-015": {
+    "doi": "10.1002/anie.202003831",
+    "freq": 400,
+    "text": "7.96 (dd, J = 3.8, 1.3 Hz, 1H, Ar-H), 7.54 (dd, J = 5.1, 1.3 Hz, 1H, Ar-H), 7.10 (dd, J = 5.1, 3.8 Hz, 1H, Ar-H), 3.77 (s, 3H, OCH3), 3.36 (s, 3H, NCH3)",
+    "reason": "原记录（文献来源 DOI: 10.1021/acs.orglett.4c02314，300 MHz）的噻吩 J 值 4.8 / 6.1 / 4.9, 4.0 Hz 彼此对不上；另两篇独立文献位移相同，J 值为 3.8 / 5.1 / 1.3 Hz（即现用记录）与 3.8 / 5.0 / 1.1 Hz（J. Korean Chem. Soc. 2005）"
+   }
+  }
  }
 }

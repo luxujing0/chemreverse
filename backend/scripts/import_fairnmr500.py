@@ -133,6 +133,9 @@ def fetch_clean_fairnmr500() -> list[dict]:
                     smiles=smi,
                     structured_peaks=peaks,
                     solvent=row.get("solvent") or "CDCl3",
+                    # FairNMR500 records carry no spectrometer frequency: 400 MHz is only the
+                    # drawing frequency.  refine_nmrexp_snapshot.py adds the original paper's DOI
+                    # and frequency where an NMRexp record matches peak for peak.
                     frequency_mhz=400,
                     source_id=row.get("id") or f"fairnmr500_{row.get('fair_idx', offset)}",
                 )

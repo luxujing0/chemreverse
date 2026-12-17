@@ -45,6 +45,36 @@ def _extract_h_count(formula: str) -> int:
     return int(m.group(1)) if m.group(1) else 1
 
 
+_J_TOKEN = re.compile(
+    r"^(?:\d?J\s*(?:\([^)]*\)|[A-Za-z0-9-]*)\s*=\s*)?(\d+(?:\.\d+)?)\s*(?:Hz)?$",
+    flags=re.IGNORECASE,
+)
+
+
+def _parse_j_values(inside: str) -> list[float]:
+    """All coupling constants of one peak, in the order the source lists them.
+
+    Literature strings write several J values in different ways:
+    ``J = 8.9, 2.3 Hz``, ``J = 7.5 Hz, 1.6 Hz``, ``J = 5.0, J = 2.9 Hz`` and ``3J = 6.04 Hz``.
+    The J list starts at the first ``J =`` and runs over the following
+    comma-separated numbers; it ends at the first token that is not a J value
+    (for example the integration ``1H`` or a label such as ``OCH2``).
+    """
+    # Drop commas inside labels such as J(H,F) so they do not split the list.
+    text = re.sub(r"\(([^)]*)\)", lambda m: "(" + m.group(1).replace(",", "") + ")", inside)
+    start = re.search(r"(?<![A-Za-z])\d?J(?:\s*\([^)]*\)|[A-Za-z0-9-]*)\s*=", text, flags=re.IGNORECASE)
+    if not start:
+        return []
+    tail = re.sub(r"\s+and\s+", ", ", text[start.start():], flags=re.IGNORECASE)
+    values: list[float] = []
+    for token in tail.split(","):
+        m = _J_TOKEN.match(token.strip())
+        if not m:
+            break
+        values.append(round(float(m.group(1)), 1))
+    return values
+
+
 def _infer_shift_category(ppm: float, multiplicity: str) -> str:
     if ppm >= 10.3:
         return "exchangeable_acid"
@@ -95,13 +125,7 @@ def parse_hnmr_string(nmr_text: str) -> dict[str, Any]:
         integration = int(round(float(h_match.group(1)))) if h_match else 1
 
         # Coupling constants (e.g., J = 8.8 Hz or J = 16.0, 7.7 Hz)
-        j_values: list[float] = []
-        j_match = re.search(
-            r"J\s*=\s*([\d.,\s]+?)\s*Hz", inside, flags=re.IGNORECASE
-        )
-        if j_match:
-            for num in re.findall(r"\d+(?:\.\d+)?", j_match.group(1)):
-                j_values.append(round(float(num), 1))
+        j_values = _parse_j_values(inside)
 
         # Multiplicity token (first non-J, non-H token)
         mult_raw = "m"
