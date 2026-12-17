@@ -4,8 +4,13 @@ import {
   BookOpen,
   Bot,
   Compass,
+  Check,
+  Copy,
   FlaskConical,
+  GraduationCap,
   HelpCircle,
+  KeyRound,
+  Lock,
   LayoutDashboard,
   Moon,
   Sun,
@@ -16,7 +21,9 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { api } from './api/client';
+import { api, setStudentToken } from './api/client';
+import { profileStore, type StoredProfile } from './utils/profileStore';
+import { TeacherPage } from './pages/TeacherPage';
 import { GuidedTour, type TourStep } from './components/GuidedTour';
 import { NmrCheatSheetModal } from './components/NmrCheatSheetModal';
 import { CaseSolverPage } from './pages/CaseSolverPage';
@@ -28,7 +35,7 @@ import { ShiftBlitzPage } from './pages/ShiftBlitzPage';
 import { SpinLabPage } from './pages/SpinLabPage';
 import { TutorPage } from './pages/TutorPage';
 
-type TabKey = 'dashboard' | 'path' | 'case' | 'blitz' | 'spinlab' | 'tutor' | 'profile' | 'diagnostic';
+type TabKey = 'dashboard' | 'path' | 'case' | 'blitz' | 'spinlab' | 'tutor' | 'profile' | 'diagnostic' | 'teacher';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
@@ -44,10 +51,20 @@ export function App() {
   const [students, setStudents] = useState<
     Array<{ id: number; username: string; display_name: string }>
   >([]);
+  const [myProfiles, setMyProfiles] = useState<StoredProfile[]>(() => profileStore.list());
   const [createProfileOpen, setCreateProfileOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newMajor, setNewMajor] = useState('化学专业 / 有机波谱解析');
+  const [newJoinCode, setNewJoinCode] = useState('');
   const [creatingProfile, setCreatingProfile] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  // Shown once right after a protected profile is created.
+  const [newRecovery, setNewRecovery] = useState<{ name: string; token: string; classroom: string | null } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [loginCode, setLoginCode] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -61,6 +78,11 @@ export function App() {
     rdkit_available: boolean;
     gemini_configured: boolean;
   } | null>(null);
+
+  // Set synchronously during render so the pages' first requests already carry it.
+  setStudentToken(myProfiles.find((p) => p.id === studentId)?.token ?? null);
+
+  const refreshMyProfiles = () => setMyProfiles(profileStore.list());
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -120,8 +142,8 @@ export function App() {
         before: () => setActiveTab('dashboard'),
       },
       {
-        title: '七个功能区',
-        body: '学习主页看进度与推荐；知识体系按考点刷题；CASE 解谱是主战场；闪电战、量子模拟用来热身和直观理解；AI 导师随时答疑；知识画像记录你的成长。',
+        title: '功能区一览',
+        body: '学习主页看进度与推荐；知识体系按考点刷题；CASE 解谱是主战场；闪电战、量子模拟用来热身和直观理解；AI 导师随时答疑；知识画像记录成长、加入班级；教师端供老师查看班级学情。',
         targets: ['nav'],
         before: () => setActiveTab('dashboard'),
       },
@@ -182,7 +204,13 @@ export function App() {
       .listStudents()
       .then((r) => {
         setStudents(r.students);
-        if (r.students.length > 0 && !r.students.some((s) => s.id === studentId)) {
+        const mine = profileStore.list();
+        if (
+          r.students.length > 0 &&
+          !r.students.some((s) => s.id === studentId) &&
+          !mine.some((p) => p.id === studentId)
+        ) {
+          // The saved profile is protected and this browser has no key for it (or it is gone).
           setStudentId(r.students[0].id);
         }
       })
@@ -194,18 +222,61 @@ export function App() {
     const trimmed = newName.trim();
     if (!trimmed || creatingProfile) return;
     setCreatingProfile(true);
+    setCreateError(null);
     try {
-      const created = await api.createStudent(trimmed, newMajor.trim());
-      setStudents((prev) => [...prev, created]);
+      const created = await api.createStudent(trimmed, newMajor.trim(), newJoinCode.trim());
+      profileStore.save({ id: created.id, display_name: created.display_name, token: created.access_token });
+      refreshMyProfiles();
       setStudentId(created.id);
       setActiveCaseId(null);
       setCreateProfileOpen(false);
       setNewName('');
+      setNewJoinCode('');
       setActiveTab('dashboard');
+      setCopied(false);
+      setNewRecovery({ name: created.display_name, token: created.access_token, classroom: created.classroom?.name ?? null });
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : '创建失败，请稍后再试');
     } finally {
       setCreatingProfile(false);
     }
   };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginCode.trim() || loggingIn) return;
+    setLoggingIn(true);
+    setLoginError(null);
+    try {
+      const s = await api.loginWithRecoveryCode(loginCode);
+      profileStore.save({ id: s.id, display_name: s.display_name, token: loginCode.trim() });
+      refreshMyProfiles();
+      setStudentId(s.id);
+      setActiveCaseId(null);
+      setLoginOpen(false);
+      setLoginCode('');
+      setActiveTab('dashboard');
+    } catch (err) {
+      setLoginError(err instanceof Error ? err.message : '登录失败');
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  // Switcher: this browser's protected profiles first, then the open ones.
+  const switcherOptions = [
+    ...myProfiles.map((p) => ({ id: p.id, label: `🔒 ${p.display_name}` })),
+    ...students.filter((s) => !myProfiles.some((p) => p.id === s.id)).map((s) => ({ id: s.id, label: s.display_name })),
+  ];
 
   const openCase = (caseId: number) => {
     setActiveCaseId(caseId);
@@ -220,6 +291,7 @@ export function App() {
     { key: 'spinlab', label: '量子模拟', icon: <Waves className="w-4 h-4" /> },
     { key: 'tutor', label: 'AI 导师', icon: <Bot className="w-4 h-4" /> },
     { key: 'profile', label: '知识画像', icon: <UserCircle2 className="w-4 h-4" /> },
+    { key: 'teacher', label: '教师端', icon: <GraduationCap className="w-4 h-4" /> },
   ];
 
   return (
@@ -242,10 +314,10 @@ export function App() {
           </button>
 
 
-          <div className="flex items-center gap-1.5 text-[11px] shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 text-[11px] shrink-0">
             {/* Responsive Persona Switcher + Create Independent Profile */}
-            {students.length > 0 && (
-              <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1">
+            {switcherOptions.length > 0 && (
+              <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-1.5 sm:px-2 py-1">
                 <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <select
                   value={studentId}
@@ -253,12 +325,12 @@ export function App() {
                     setStudentId(Number(e.target.value));
                     setActiveCaseId(null);
                   }}
-                  className="bg-transparent text-xs text-slate-200 focus:outline-none cursor-pointer max-w-[125px] sm:max-w-[160px]"
+                  className="bg-transparent text-xs text-slate-200 focus:outline-none cursor-pointer max-w-[78px] min-[400px]:max-w-[110px] sm:max-w-[160px]"
                   title="切换学生画像，支持多人各自独立存档"
                 >
-                  {students.map((s) => (
+                  {switcherOptions.map((s) => (
                     <option key={s.id} value={s.id} className="bg-slate-900 text-slate-100">
-                      {s.display_name}
+                      {s.label}
                     </option>
                   ))}
                 </select>
@@ -269,6 +341,18 @@ export function App() {
                   title="新建我的专属学习档案（避免与同学进度串号）"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginError(null);
+                    setLoginOpen(true);
+                  }}
+                  className="rounded p-1.5 sm:p-0.5 text-cyan-400 hover:bg-cyan-500/20 transition"
+                  title="用恢复码登录（换设备或清除浏览器数据后找回档案）"
+                  aria-label="用恢复码登录"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}
@@ -380,9 +464,23 @@ export function App() {
         {activeTab === 'blitz' && <ShiftBlitzPage studentId={studentId} />}
         {activeTab === 'spinlab' && <SpinLabPage theme={theme} />}
         {activeTab === 'tutor' && <TutorPage studentId={studentId} />}
+        {activeTab === 'teacher' && <TeacherPage onOpenCase={openCase} />}
         {activeTab === 'profile' && (
           <ProfilePage
             studentId={studentId}
+            isDemo={['demo_student', 'student_a', 'student_b'].includes(
+              students.find((s) => s.id === studentId)?.username ?? ''
+            )}
+            localToken={myProfiles.find((p) => p.id === studentId)?.token ?? null}
+            onProtected={(token) => {
+              const name =
+                students.find((s) => s.id === studentId)?.display_name ??
+                myProfiles.find((p) => p.id === studentId)?.display_name ??
+                '我的档案';
+              profileStore.save({ id: studentId, display_name: name, token });
+              refreshMyProfiles();
+              setStudents((prev) => prev.filter((s) => s.id !== studentId));
+            }}
             onOpenCase={openCase}
             onResetComplete={() => setActiveTab('dashboard')}
           />
@@ -390,6 +488,88 @@ export function App() {
       </main>
 
       <GuidedTour steps={tourSteps} open={tourOpen} onClose={closeTour} />
+
+      {/* Recovery code, shown once after creating a protected profile */}
+      {newRecovery && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+          <div role="dialog" aria-label="保存恢复码" className="w-full max-w-md rounded-2xl border border-emerald-500/40 bg-slate-900 p-5 space-y-3 shadow-2xl">
+            <div className="flex items-center gap-2 text-sm font-bold text-white">
+              <Lock className="w-4 h-4 text-emerald-400" />
+              档案「{newRecovery.name}」已创建并加密
+            </div>
+            {newRecovery.classroom && (
+              <p className="text-xs text-emerald-300">已加入班级：{newRecovery.classroom}</p>
+            )}
+            <p className="text-xs text-slate-300 leading-relaxed">
+              这是你的<strong>恢复码</strong>。本浏览器已经记住它；换手机/电脑或清除浏览器数据后，点顶栏的钥匙图标输入它即可找回档案。请截图或抄下来，<strong>丢失后无法找回</strong>，也不要发给别人。
+            </p>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-mono tracking-wider text-emerald-200 select-all">
+                {newRecovery.token}
+              </code>
+              <button
+                type="button"
+                onClick={() => copyText(newRecovery.token)}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-2 text-xs text-slate-200 hover:bg-slate-800"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? '已复制' : '复制'}
+              </button>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setNewRecovery(null)}
+                className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400"
+              >
+                我已保存，开始学习
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sign in with a recovery code */}
+      {loginOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+          <form
+            onSubmit={handleLogin}
+            aria-label="用恢复码登录"
+            className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-3 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-bold text-white">
+                <KeyRound className="w-4 h-4 text-cyan-400" />
+                用恢复码找回档案
+              </div>
+              <button type="button" onClick={() => setLoginOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800" aria-label="关闭">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <input
+              type="text"
+              autoFocus
+              value={loginCode}
+              onChange={(e) => setLoginCode(e.target.value.toUpperCase())}
+              placeholder="CR-XXXX-XXXX-XXXX-XXXX"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-mono tracking-wider text-slate-100 focus:border-cyan-500 focus:outline-none"
+            />
+            {loginError && <p className="text-xs text-rose-400">{loginError}</p>}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setLoginOpen(false)} className="rounded-xl border border-slate-700 px-3.5 py-2 text-xs text-slate-300 hover:bg-slate-800">
+                取消
+              </button>
+              <button
+                type="submit"
+                disabled={loggingIn || !loginCode.trim()}
+                className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40"
+              >
+                {loggingIn ? '验证中...' : '登录'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
       <NmrCheatSheetModal open={cheatSheetOpen} onClose={() => setCheatSheetOpen(false)} />
 
       {/* Create Independent Student Profile Modal */}
@@ -413,7 +593,7 @@ export function App() {
               </button>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              无需注册密码，输入昵称即可拥有独立的 12 维知识画像、诊断结果、错题本与自适应推题记录，避免和同学互相覆盖进度。
+              无需注册密码，输入昵称即可拥有独立的 12 维知识画像、诊断结果、错题本与自适应推题记录。新档案会自动加密，只有本浏览器能打开；创建后会给你一个恢复码，换设备时用它找回。
             </p>
             <div className="space-y-3">
               <div>
@@ -438,7 +618,20 @@ export function App() {
                   className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
                 />
               </div>
+              <div>
+                <label className="block text-xs text-slate-300 mb-1">班级码（选填，老师给的 6 位码）</label>
+                <input
+                  type="text"
+                  maxLength={16}
+                  value={newJoinCode}
+                  onChange={(e) => setNewJoinCode(e.target.value.toUpperCase())}
+                  placeholder="例如 K7PQ2M"
+                  autoCapitalize="characters"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-mono tracking-widest text-slate-100 focus:border-cyan-500 focus:outline-none"
+                />
+              </div>
             </div>
+            {createError && <p className="text-xs text-rose-400">{createError}</p>}
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"

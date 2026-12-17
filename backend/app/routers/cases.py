@@ -13,6 +13,7 @@ from ..services import gamification
 from ..services.mastery_engine import update_mastery_from_attempt
 from ..services.provenance import is_d2o_exchangeable, public_case_texts
 from ..retired_cases import RETIRED_CODES
+from ..services.access import ensure_student_access, student_token_header
 from ..services.tutor_service import case_answer_revealed, generate_attempt_feedback, served_hint_stats
 
 router = APIRouter(prefix="/cases", tags=["cases"])
@@ -49,7 +50,12 @@ COMMON_FRAGMENTS_POOL = [
 
 
 @router.get("")
-def list_cases(student_id: int = Query(1), db: Session = Depends(get_db)):
+def list_cases(
+    student_id: int = Query(1),
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+):
+    ensure_student_access(db, student_id, token)
     cases = (
         db.query(Case)
         .filter(Case.code.notin_(RETIRED_CODES))
@@ -90,7 +96,9 @@ def get_recommended_case(
     exclude_case_id: Optional[int] = Query(None),
     focus_kp: Optional[str] = Query(None),
     db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
 ):
+    ensure_student_access(db, student_id, token)
     rec = recommend_next_case(
         db, student_id=student_id, exclude_case_id=exclude_case_id, focus_kp_code=focus_kp
     )
@@ -104,7 +112,9 @@ def get_case_detail(
     case_id: int,
     student_id: int = Query(1),
     db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
 ):
+    ensure_student_access(db, student_id, token)
     case = db.query(Case).filter(Case.id == case_id).first()
     if not case or not case.spectrum or case.code in RETIRED_CODES:
         raise HTTPException(status_code=404, detail="未找到该氢谱案件")
@@ -195,10 +205,12 @@ def submit_case_attempt(
     case_id: int,
     req: AttemptSubmitRequest,
     db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
 ):
     student = db.query(Student).filter(Student.id == req.student_id).first()
     if not student:
         raise HTTPException(status_code=404, detail="未找到该学生")
+    ensure_student_access(db, student.id, token)
 
     case = db.query(Case).filter(Case.id == case_id).first()
     if not case or not case.spectrum or case.code in RETIRED_CODES:

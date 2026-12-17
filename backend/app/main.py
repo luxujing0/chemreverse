@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from .chemistry.validator import RDKIT_AVAILABLE
 from .config import BASE_DIR, settings
 from .database import Base, IS_DATABASE_PERSISTENT, SessionLocal, engine
-from .routers import cases, chemistry, diagnostic, students, tutor
+from .routers import cases, chemistry, classes, diagnostic, students, tutor
 from .seed_data import seed_database
 from .services.llm_client import llm_client
 
@@ -59,6 +59,7 @@ app.include_router(diagnostic.router, prefix=settings.API_PREFIX)
 app.include_router(cases.router, prefix=settings.API_PREFIX)
 app.include_router(tutor.router, prefix=settings.API_PREFIX)
 app.include_router(chemistry.router, prefix=settings.API_PREFIX)
+app.include_router(classes.router, prefix=settings.API_PREFIX)
 
 # Single-port production mode: serve built React SPA if frontend/dist exists
 _static_env = os.getenv("STATIC_DIR", "").strip()

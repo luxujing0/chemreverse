@@ -7,6 +7,7 @@ import { MasteryRadar } from '../components/MasteryRadar';
 import { MicroQuizModal } from '../components/MicroQuizModal';
 import { ProgressTrendChart } from '../components/ProgressTrendChart';
 import { AchievementGrid } from '../components/GameWidgets';
+import { AccountCard } from '../components/AccountCard';
 import type { GameSummary, ProfileAnalytics } from '../types/nmr';
 import { kpNameZh } from '../utils/kpLabels';
 
@@ -14,6 +15,9 @@ interface Props {
   studentId: number;
   onOpenCase: (caseId: number) => void;
   onResetComplete?: () => void;
+  isDemo?: boolean;
+  localToken?: string | null;
+  onProtected?: (token: string) => void;
 }
 
 const ERROR_TYPE_LABELS: Record<string, string> = {
@@ -27,7 +31,14 @@ const ERROR_TYPE_LABELS: Record<string, string> = {
   concept_error: '核心概念理解错误',
 };
 
-export const ProfilePage: React.FC<Props> = ({ studentId, onOpenCase, onResetComplete }) => {
+export const ProfilePage: React.FC<Props> = ({
+  studentId,
+  onOpenCase,
+  onResetComplete,
+  isDemo = false,
+  localToken = null,
+  onProtected,
+}) => {
   const [data, setData] = useState<ProfileAnalytics | null>(null);
   const [notebook, setNotebook] = useState<{
     total_errors: number;
@@ -118,6 +129,13 @@ export const ProfilePage: React.FC<Props> = ({ studentId, onOpenCase, onResetCom
           {data.learning_advice}
         </div>
       </div>
+
+      <AccountCard
+        studentId={studentId}
+        isDemo={isDemo}
+        localToken={localToken}
+        onProtected={(t) => onProtected?.(t)}
+      />
 
       {game && (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">

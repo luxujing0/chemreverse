@@ -1,3 +1,5 @@
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -5,6 +7,7 @@ from ..database import get_db
 from ..models import Student
 from ..schemas import DiagnosticSubmitRequest
 from ..seed_data import DIAGNOSTIC_QUESTIONS
+from ..services.access import ensure_student_access, student_token_header
 from ..services.adaptive_engine import recommend_next_case
 from ..services.mastery_engine import update_mastery_from_diagnostic
 
@@ -29,10 +32,15 @@ def get_diagnostic_questions():
 
 
 @router.post("/submit")
-def submit_diagnostic(req: DiagnosticSubmitRequest, db: Session = Depends(get_db)):
+def submit_diagnostic(
+    req: DiagnosticSubmitRequest,
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+):
     student = db.query(Student).filter(Student.id == req.student_id).first()
     if not student:
         raise HTTPException(status_code=404, detail="未找到该学生")
+    ensure_student_access(db, student.id, token)
 
     q_map = {q["id"]: q for q in DIAGNOSTIC_QUESTIONS}
     results = []
