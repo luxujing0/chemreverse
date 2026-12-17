@@ -84,6 +84,24 @@ const MULTIPLICITIES = [
   { value: 'm', label: 'm · 多重峰 (multiplet)' },
 ];
 
+// Experimental targets named from PubChem carry "PubChem CID n" as their English name:
+// link it so the name can be checked at the source.
+const TargetSource: React.FC<{ label?: string | null }> = ({ label }) => {
+  if (!label) return null;
+  const m = /^PubChem CID (\d+)$/.exec(label);
+  if (!m) return <span>({label})</span>;
+  return (
+    <a
+      href={`https://pubchem.ncbi.nlm.nih.gov/compound/${m[1]}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-sm font-normal text-cyan-300 underline decoration-dotted hover:text-cyan-200"
+    >
+      (PubChem CID {m[1]})
+    </a>
+  );
+};
+
 export const CaseSolverPage: React.FC<Props> = ({
   studentId,
   caseId,
@@ -895,9 +913,14 @@ export const CaseSolverPage: React.FC<Props> = ({
                     <AlertCircle className="w-5 h-5 text-amber-400" />
                   )}
                   <h3 className="text-base font-bold text-white">
-                    {result.is_correct
-                      ? `解谱成功！目标分子：${result.target_name_zh} (${result.target_name_en})`
-                      : '结构尚未完全匹配 · 请查看 AI 过程诊断'}
+                    {result.is_correct ? (
+                      <>
+                        解谱成功！目标分子：{result.target_name_zh}{' '}
+                        <TargetSource label={result.target_name_en} />
+                      </>
+                    ) : (
+                      '结构尚未完全匹配 · 请查看 AI 过程诊断'
+                    )}
                   </h3>
                   {zeroHintSuccess && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">

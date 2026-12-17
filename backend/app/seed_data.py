@@ -3349,6 +3349,36 @@ CASES_SEED = [
 CASES_SEED = CASES_SEED + FOUNDATION_CASES
 
 
+PUBCHEM_NAMES = Path(__file__).resolve().parent / "data" / "compound_names_pubchem.json"
+_pubchem_cache: dict | None = None
+
+
+def _pubchem_names() -> dict:
+    global _pubchem_cache
+    if _pubchem_cache is None:
+        try:
+            _pubchem_cache = json.loads(PUBCHEM_NAMES.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _pubchem_cache = {}
+    return _pubchem_cache
+
+
+def apply_pubchem_name(cdata: dict) -> dict:
+    """Name an experimental target from compound_names_pubchem.json, if PubChem knows it.
+
+    The snapshot has only a placeholder ("实验分子 C5H10OS (...)", SMILES as the English
+    name).  scripts/fetch_pubchem_names.py matched each target to PubChem by full InChIKey;
+    the name is PubChem's IUPAC name and the English slot carries the CID for tracing.
+    Shown only after the case is solved (or the Level-4 walkthrough), like any name.
+    """
+    rec = _pubchem_names().get(cdata.get("code", ""))
+    if not rec or rec.get("status") != "ok" or not str(cdata.get("target_name_zh", "")).startswith("实验分子"):
+        return cdata
+    if rec.get("smiles") != cdata.get("target_smiles"):
+        return cdata  # structure changed since the lookup: keep the placeholder
+    return {**cdata, "target_name_zh": rec["name"], "target_name_en": f"PubChem CID {rec['cid']}"}
+
+
 def seed_database(db: Session) -> None:
     """Idempotently populate default student, knowledge points, and verified cases."""
     # 1. Knowledge points (idempotent upsert for order & description)
@@ -3468,6 +3498,7 @@ def seed_database(db: Session) -> None:
                 all_cases_to_seed.extend(extra_cases)
         except Exception:
             pass
+    all_cases_to_seed = [apply_pubchem_name(c) for c in all_cases_to_seed]
 
     existing_cases = {c.code: c for c in db.query(Case).all()}
     for cdata in all_cases_to_seed:
@@ -3479,7 +3510,7 @@ def seed_database(db: Session) -> None:
             existing = existing_cases[cdata["code"]]
             for field in (
                 "title", "subtitle", "candidate_options", "hints", "step_by_step_solution", "known_clues",
-                "target_name_zh", "solvent", "frequency_mhz",
+                "target_name_zh", "target_name_en", "solvent", "frequency_mhz",
             ):
                 if getattr(existing, field) != cdata[field]:
                     setattr(existing, field, cdata[field])

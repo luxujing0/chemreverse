@@ -1,0 +1,1992 @@
+{
+ "EXP-01": {
+  "inchikey": "TXVPENUAAUDPOH-UHFFFAOYSA-N",
+  "smiles": "C=CCSCCO",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 12950001,
+  "name": "2-prop-2-enylsulfanylethanol",
+  "title": "2-[(Prop-2-en-1-yl)sulfanyl]ethan-1-ol",
+  "iupac_name": "2-prop-2-enylsulfanylethanol"
+ },
+ "EXP-02": {
+  "inchikey": "DMOCGGOMDLWUGF-UHFFFAOYSA-N",
+  "smiles": "COC1=C(C)C(=O)OC1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 11815368,
+  "name": "3-methoxy-4-methyl-2H-furan-5-one",
+  "title": "3-methoxy-4-methyl-2H-furan-5-one",
+  "iupac_name": "3-methoxy-4-methyl-2H-furan-5-one"
+ },
+ "EXP-03": {
+  "inchikey": "BIJRUEBMNUUNIJ-UHFFFAOYSA-N",
+  "smiles": "N=C(N)c1ccncc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 409094,
+  "name": "pyridine-4-carboximidamide",
+  "title": "Isonicotinamidine",
+  "iupac_name": "pyridine-4-carboximidamide"
+ },
+ "EXP-04": {
+  "inchikey": "QQZIGOQVRQGDAL-HYXAFXHYSA-N",
+  "smiles": "N/C(=C\\[N+](=O)[O-])C1CC1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "EXP-05": {
+  "inchikey": "YFCDLVPYFMHRQZ-UHFFFAOYSA-N",
+  "smiles": "O=NN(CCO)CCO",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 14223,
+  "name": "N,N-bis(2-hydroxyethyl)nitrous amide",
+  "title": "N-Nitrosodiethanolamine",
+  "iupac_name": "N,N-bis(2-hydroxyethyl)nitrous amide"
+ },
+ "EXP-06": {
+  "inchikey": "FIOWURLJHHEJIA-UHFFFAOYSA-N",
+  "smiles": "C1=CCc2cnccc2C1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 53801286,
+  "name": "5,8-dihydroisoquinoline",
+  "title": "5,8-Dihydroisoquinoline",
+  "iupac_name": "5,8-dihydroisoquinoline"
+ },
+ "EXP-07": {
+  "inchikey": "YSEIRMTWYIYLOW-UHFFFAOYSA-N",
+  "smiles": "O=C(CI)Sc1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 71368123,
+  "name": "S-phenyl 2-iodoethanethioate",
+  "title": "S-Phenyl iodoethanethioate",
+  "iupac_name": "S-phenyl 2-iodoethanethioate"
+ },
+ "EXP-08": {
+  "inchikey": "RDZSNJCMRDNQNB-UHFFFAOYSA-N",
+  "smiles": "Cn1ccc2cc(F)ccc21",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 4777835,
+  "name": "5-fluoro-1-methylindole",
+  "title": "5-Fluoro-1-methylindole",
+  "iupac_name": "5-fluoro-1-methylindole"
+ },
+ "EXP-09": {
+  "inchikey": "ZXTHWIZHGLNEPG-UHFFFAOYSA-N",
+  "smiles": "c1ccc(C2=NCCO2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 244030,
+  "name": "2-phenyl-4,5-dihydro-1,3-oxazole",
+  "title": "2-Phenyl-2-oxazoline",
+  "iupac_name": "2-phenyl-4,5-dihydro-1,3-oxazole"
+ },
+ "EXP-10": {
+  "inchikey": "BBTZESOWFQCKIC-NSCUHMNNSA-N",
+  "smiles": "C/C=C/Cc1cccc(Br)c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 149743902,
+  "name": "1-bromo-3-[(E)-but-2-enyl]benzene",
+  "title": null,
+  "iupac_name": "1-bromo-3-[(E)-but-2-enyl]benzene"
+ },
+ "EXP-11": {
+  "inchikey": "QZKJOROJWMBCIL-UHFFFAOYSA-N",
+  "smiles": "[O-][n+]1ccc(-c2ccco2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 12215240,
+  "name": "4-(furan-2-yl)-1-oxidopyridin-1-ium",
+  "title": null,
+  "iupac_name": "4-(furan-2-yl)-1-oxidopyridin-1-ium"
+ },
+ "EXP-12": {
+  "inchikey": "PTTSCAGWOHYHDN-UHFFFAOYSA-N",
+  "smiles": "CC(C)(C)OC1C2C=CC1C=C2",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 70138,
+  "name": "7-[(2-methylpropan-2-yl)oxy]bicyclo[2.2.1]hepta-2,5-diene",
+  "title": "7-tert-Butoxybicyclo(2.2.1)hepta-2,5-diene",
+  "iupac_name": "7-[(2-methylpropan-2-yl)oxy]bicyclo[2.2.1]hepta-2,5-diene"
+ },
+ "EXP-13": {
+  "inchikey": "MZAUOCRPISRSTQ-UHFFFAOYSA-N",
+  "smiles": "CC(C)C(=O)CSc1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 551265,
+  "name": "3-methyl-1-phenylsulfanylbutan-2-one",
+  "title": "3-Methyl-1-phenylsulfanyl-butan-2-one",
+  "iupac_name": "3-methyl-1-phenylsulfanylbutan-2-one"
+ },
+ "EXP-14": {
+  "inchikey": "CPMNXCAQPPXJRJ-UHFFFAOYSA-N",
+  "smiles": "[N-]=[N+]=NCCS(=O)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 13816334,
+  "name": "2-azidoethylsulfinylbenzene",
+  "title": "[(2-Azidoethyl)sulfinyl]benzene",
+  "iupac_name": "2-azidoethylsulfinylbenzene"
+ },
+ "EXP-15": {
+  "inchikey": "OMRXEBOYKRYRTF-UHFFFAOYSA-N",
+  "smiles": "CC(C)(C)CCC(=O)OC(C)(C)C",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 18520778,
+  "name": "tert-butyl 4,4-dimethylpentanoate",
+  "title": "Tert-butyl 4,4-dimethylpentanoate",
+  "iupac_name": "tert-butyl 4,4-dimethylpentanoate"
+ },
+ "EXP-16": {
+  "inchikey": "DNKUUJIWBZTEGU-RQOWECAXSA-N",
+  "smiles": "COC(=S)C/C=C\\n1cc(F)cn1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "EXP-17": {
+  "inchikey": "DKGGHTXWRQZICB-UHFFFAOYSA-N",
+  "smiles": "C#CCCCOCc1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 563055,
+  "name": "pent-4-ynoxymethylbenzene",
+  "title": "((Pent-4-yn-1-yloxy)methyl)benzene",
+  "iupac_name": "pent-4-ynoxymethylbenzene"
+ },
+ "EXP-18": {
+  "inchikey": "SPGJFXDPLJJZKG-XFXZXTDPSA-N",
+  "smiles": "CC(C)C/C(=C/Br)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "EXP-19": {
+  "inchikey": "WGMMTPWFPUPFKG-UHFFFAOYSA-N",
+  "smiles": "COc1ccc(S(=O)(=O)N=[N+]=[N-])cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 3881043,
+  "name": "N-diazo-4-methoxybenzenesulfonamide",
+  "title": "p-Methoxybenzenesulfonyl azide",
+  "iupac_name": "N-diazo-4-methoxybenzenesulfonamide"
+ },
+ "EXP-20": {
+  "inchikey": "YTFFQLVORMIWEO-UHFFFAOYSA-N",
+  "smiles": "N#Cc1ccc(C(F)C(F)(F)F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 139245532,
+  "name": "4-(1,2,2,2-tetrafluoroethyl)benzonitrile",
+  "title": "4-(1,2,2,2-Tetrafluoroethyl)benzonitrile",
+  "iupac_name": "4-(1,2,2,2-tetrafluoroethyl)benzonitrile"
+ },
+ "EXP-21": {
+  "inchikey": "GRTNOUSOHQAZNZ-UHFFFAOYSA-N",
+  "smiles": "Cc1cc2c(cc1C)N(C)CCN2C",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 144156,
+  "name": "1,4,6,7-tetramethyl-2,3-dihydroquinoxaline",
+  "title": "Quinoxaline, 1,2,3,4-tetrahydro-1,4,6,7-tetramethyl-",
+  "iupac_name": "1,4,6,7-tetramethyl-2,3-dihydroquinoxaline"
+ },
+ "EXP-22": {
+  "inchikey": "WHIPAXKVSNCDNN-UHFFFAOYSA-N",
+  "smiles": "Cc1ccc(CCCC(Cl)(Cl)Cl)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "EXP-23": {
+  "inchikey": "YBPJBBYWQAJLFR-UHFFFAOYSA-N",
+  "smiles": "COc1ccc(C(C)(F)C(C)=O)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "EXP-24": {
+  "inchikey": "NOQLJHZALUFUGZ-UHFFFAOYSA-N",
+  "smiles": "O=c1c(I)coc2cc(O)cc(O)c12",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 134857074,
+  "name": "5,7-dihydroxy-3-iodochromen-4-one",
+  "title": "5,7-Dihydroxy-3-iodo-4H-chromen-4-one",
+  "iupac_name": "5,7-dihydroxy-3-iodochromen-4-one"
+ },
+ "EXP-25": {
+  "inchikey": "WKZGWWKITNSHOK-SNVBAGLBSA-N",
+  "smiles": "C#C[C@@H](SC(=O)SC)C1CCCCC1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "EXP-26": {
+  "inchikey": "LFKXLLZHPBPBHV-UHFFFAOYSA-N",
+  "smiles": "C[Si](C)(C)C(=O)CCc1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 11241208,
+  "name": "3-phenyl-1-trimethylsilylpropan-1-one",
+  "title": "Silane, trimethyl(1-oxo-3-phenylpropyl)-",
+  "iupac_name": "3-phenyl-1-trimethylsilylpropan-1-one"
+ },
+ "EXP-27": {
+  "inchikey": "JGHCGQPWRCOVGS-UHFFFAOYSA-N",
+  "smiles": "C=C(C)COc1cc(C=O)ccc1F",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "EXP-28": {
+  "inchikey": "IYYUIIVBJNRBSG-UHFFFAOYSA-N",
+  "smiles": "OC(Cc1ccc(Cl)cc1)C(F)(F)F",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 54592855,
+  "name": "3-(4-chlorophenyl)-1,1,1-trifluoropropan-2-ol",
+  "title": "3-(4-Chlorophenyl)-1,1,1-trifluoropropan-2-ol",
+  "iupac_name": "3-(4-chlorophenyl)-1,1,1-trifluoropropan-2-ol"
+ },
+ "EXP-29": {
+  "inchikey": "NLEVDEHAYUDSSH-UHFFFAOYSA-N",
+  "smiles": "CC1(COCc2ccccc2)COC1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 15348399,
+  "name": "3-methyl-3-(phenylmethoxymethyl)oxetane",
+  "title": "3-[(Benzyloxy)methyl]-3-methyloxetane",
+  "iupac_name": "3-methyl-3-(phenylmethoxymethyl)oxetane"
+ },
+ "NMR-001": {
+  "inchikey": "JCWLEWKPXYZHGQ-UHFFFAOYSA-N",
+  "smiles": "CC(C)OC(=O)CBr",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 121593,
+  "name": "propan-2-yl 2-bromoacetate",
+  "title": "Isopropyl bromoacetate",
+  "iupac_name": "propan-2-yl 2-bromoacetate"
+ },
+ "NMR-002": {
+  "inchikey": "PUMCQAGLTAGULO-UHFFFAOYSA-N",
+  "smiles": "CCC#CC(=O)OC",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 90470,
+  "name": "methyl pent-2-ynoate",
+  "title": "2-Pentynoic acid, methyl ester",
+  "iupac_name": "methyl pent-2-ynoate"
+ },
+ "NMR-003": {
+  "inchikey": "MLSRFRBXFYXEGY-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)N(C)OC",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 57382630,
+  "name": "2-fluoro-N-methoxy-N-methylprop-2-enamide",
+  "title": "2-fluoro-N-methoxy-N-methylprop-2-enamide",
+  "iupac_name": "2-fluoro-N-methoxy-N-methylprop-2-enamide"
+ },
+ "NMR-004": {
+  "inchikey": "WLVCBAMXYMWGLJ-UHFFFAOYSA-N",
+  "smiles": "CCCCC(CC)CCl",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 31240,
+  "name": "3-(chloromethyl)heptane",
+  "title": "2-Ethylhexyl chloride",
+  "iupac_name": "3-(chloromethyl)heptane"
+ },
+ "NMR-005": {
+  "inchikey": "PYLVZPQGYKIMKO-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)N1CCC1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 163223796,
+  "name": "1-(azetidin-1-yl)-2-fluoroprop-2-en-1-one",
+  "title": "1-(Azetidin-1-yl)-2-fluoroprop-2-en-1-one",
+  "iupac_name": "1-(azetidin-1-yl)-2-fluoroprop-2-en-1-one"
+ },
+ "NMR-006": {
+  "inchikey": "TUYOBXSKORYPFU-UHFFFAOYSA-N",
+  "smiles": "c1cc(C2SCCS2)cs1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 102047899,
+  "name": "2-thiophen-3-yl-1,3-dithiolane",
+  "title": "2-(Thiophen-3-yl)-1,3-dithiolane",
+  "iupac_name": "2-thiophen-3-yl-1,3-dithiolane"
+ },
+ "NMR-007": {
+  "inchikey": "CXBLJKFKCLWTJR-UHFFFAOYSA-N",
+  "smiles": "CN(C)C(=O)c1ccco1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 139401,
+  "name": "N,N-dimethylfuran-2-carboxamide",
+  "title": "2-Furancarboxamide, N,N-dimethyl-",
+  "iupac_name": "N,N-dimethylfuran-2-carboxamide"
+ },
+ "NMR-008": {
+  "inchikey": "IATZLNCRIIUXJM-UHFFFAOYSA-N",
+  "smiles": "CCCCC#CC(=O)OC",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 87859,
+  "name": "methyl hept-2-ynoate",
+  "title": "Methyl 2-heptynoate",
+  "iupac_name": "methyl hept-2-ynoate"
+ },
+ "NMR-009": {
+  "inchikey": "NCCHARWOCKOHIH-UHFFFAOYSA-N",
+  "smiles": "CNC(=O)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 11954,
+  "name": "N-methylbenzamide",
+  "title": "N-Methylbenzamide",
+  "iupac_name": "N-methylbenzamide"
+ },
+ "NMR-010": {
+  "inchikey": "UETUERIKTPJQDM-UHFFFAOYSA-N",
+  "smiles": "OC(CF)C1CCCCC1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 84716338,
+  "name": "1-cyclohexyl-2-fluoroethanol",
+  "title": "1-Cyclohexyl-2-fluoroethan-1-ol",
+  "iupac_name": "1-cyclohexyl-2-fluoroethanol"
+ },
+ "NMR-011": {
+  "inchikey": "NIEHEMAZEULEKB-UHFFFAOYSA-N",
+  "smiles": "CCc1ccccc1OC",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 84654,
+  "name": "1-ethyl-2-methoxybenzene",
+  "title": "Benzene, 1-ethyl-2-methoxy-",
+  "iupac_name": "1-ethyl-2-methoxybenzene"
+ },
+ "NMR-012": {
+  "inchikey": "IMNDHOCGZLYMRO-UHFFFAOYSA-N",
+  "smiles": "CN(C)C(=O)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 11916,
+  "name": "N,N-dimethylbenzamide",
+  "title": "N,N-Dimethylbenzamide",
+  "iupac_name": "N,N-dimethylbenzamide"
+ },
+ "NMR-013": {
+  "inchikey": "WYQRNAHSMSMAMV-UHFFFAOYSA-N",
+  "smiles": "CN(C)C(=O)c1ccncc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 233395,
+  "name": "N,N-dimethylpyridine-4-carboxamide",
+  "title": "n,n-Dimethylpyridine-4-carboxamide",
+  "iupac_name": "N,N-dimethylpyridine-4-carboxamide"
+ },
+ "NMR-014": {
+  "inchikey": "QCPORYSHAZPBCG-UHFFFAOYSA-N",
+  "smiles": "CC(=O)NOc1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 537524,
+  "name": "N-phenoxyacetamide",
+  "title": "N-Phenoxyacetamide",
+  "iupac_name": "N-phenoxyacetamide"
+ },
+ "NMR-015": {
+  "inchikey": "DGMGILGPRYQSOX-UHFFFAOYSA-N",
+  "smiles": "CON(C)C(=O)c1cccs1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 3613942,
+  "name": "N-methoxy-N-methylthiophene-2-carboxamide",
+  "title": "N-Methoxy-N-methyl-2-thiophenecarboxamide",
+  "iupac_name": "N-methoxy-N-methylthiophene-2-carboxamide"
+ },
+ "NMR-016": {
+  "inchikey": "PCTICDRIQNYHKB-UHFFFAOYSA-N",
+  "smiles": "CC1(c2ccsc2)SCCS1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 102047898,
+  "name": "2-methyl-2-thiophen-3-yl-1,3-dithiolane",
+  "title": "2-Methyl-2-thiophen-3-yl-1,3-dithiolane",
+  "iupac_name": "2-methyl-2-thiophen-3-yl-1,3-dithiolane"
+ },
+ "NMR-017": {
+  "inchikey": "VLLNJDMHDJRNFK-UHFFFAOYSA-N",
+  "smiles": "OC12CC3CC(CC(C3)C1)C2",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 64152,
+  "name": "adamantan-1-ol",
+  "title": "1-Adamantanol",
+  "iupac_name": "adamantan-1-ol"
+ },
+ "NMR-018": {
+  "inchikey": "RDKVNRDUOFISQJ-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1ccsc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-019": {
+  "inchikey": "GDCQMGYMFGPMCX-UHFFFAOYSA-N",
+  "smiles": "CCCCC#CC(=O)OCC",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 85647,
+  "name": "ethyl hept-2-ynoate",
+  "title": "Ethyl hept-2-ynoate",
+  "iupac_name": "ethyl hept-2-ynoate"
+ },
+ "NMR-020": {
+  "inchikey": "VNPWIDIVQOFLQS-UHFFFAOYSA-N",
+  "smiles": "CC1NC(=O)c2ccccc21",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 11286552,
+  "name": "3-methyl-2,3-dihydroisoindol-1-one",
+  "title": "3-Methyl-1-isoindolinone",
+  "iupac_name": "3-methyl-2,3-dihydroisoindol-1-one"
+ },
+ "NMR-021": {
+  "inchikey": "FARSXMMESQDZMY-UHFFFAOYSA-N",
+  "smiles": "CN(C)C(=O)c1ccc(Cl)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 84180,
+  "name": "4-chloro-N,N-dimethylbenzamide",
+  "title": "4-Chloro-N,N-dimethylbenzamide",
+  "iupac_name": "4-chloro-N,N-dimethylbenzamide"
+ },
+ "NMR-022": {
+  "inchikey": "SWYVHBPXKKDGLL-UHFFFAOYSA-N",
+  "smiles": "Cc1cccc(C(=O)N(C)C)c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 81351,
+  "name": "N,N,3-trimethylbenzamide",
+  "title": "Benzamide, N,N,3-trimethyl-",
+  "iupac_name": "N,N,3-trimethylbenzamide"
+ },
+ "NMR-023": {
+  "inchikey": "LVALCNRQGAWRFC-UHFFFAOYSA-N",
+  "smiles": "Cc1ccccc1C(=O)N(C)C",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 226901,
+  "name": "N,N,2-trimethylbenzamide",
+  "title": "n,n,2-Trimethylbenzamide",
+  "iupac_name": "N,N,2-trimethylbenzamide"
+ },
+ "NMR-024": {
+  "inchikey": "CMZVUWYTEVKLHH-UHFFFAOYSA-N",
+  "smiles": "CC(=O)NOc1cccc(Br)c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 176436097,
+  "name": "N-(3-bromophenoxy)acetamide",
+  "title": "N-(3-bromophenoxy)acetamide",
+  "iupac_name": "N-(3-bromophenoxy)acetamide"
+ },
+ "NMR-025": {
+  "inchikey": "PXJCOBVKRKKWQL-UHFFFAOYSA-N",
+  "smiles": "CC(=O)NOc1ccc(F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 71726189,
+  "name": "N-(4-fluorophenoxy)acetamide",
+  "title": "N-(4-fluorophenoxy)acetamide",
+  "iupac_name": "N-(4-fluorophenoxy)acetamide"
+ },
+ "NMR-026": {
+  "inchikey": "BRRVYBRXLUEEJP-UHFFFAOYSA-N",
+  "smiles": "CN(C)C(=O)c1ccc(Br)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 140389,
+  "name": "4-bromo-N,N-dimethylbenzamide",
+  "title": "4-bromo-N,N-dimethylbenzamide",
+  "iupac_name": "4-bromo-N,N-dimethylbenzamide"
+ },
+ "NMR-027": {
+  "inchikey": "ULKWBVNMJZUEBD-UHFFFAOYSA-N",
+  "smiles": "Cc1ccc(C(=O)N(C)C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 84179,
+  "name": "N,N,4-trimethylbenzamide",
+  "title": "4,N,N-Trimethylbenzamide",
+  "iupac_name": "N,N,4-trimethylbenzamide"
+ },
+ "NMR-028": {
+  "inchikey": "YXZWFSQKJSVWMC-SNVBAGLBSA-N",
+  "smiles": "C#C[C@@](O)(C=O)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 131023787,
+  "name": "(2S)-2-hydroxy-2-phenylbut-3-ynal",
+  "title": null,
+  "iupac_name": "(2S)-2-hydroxy-2-phenylbut-3-ynal"
+ },
+ "NMR-029": {
+  "inchikey": "VBTBCNRVYWGDPP-UHFFFAOYSA-N",
+  "smiles": "CC1C(=O)c2ccccc2C1=O",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 96159,
+  "name": "2-methylindene-1,3-dione",
+  "title": "2-Methyl-1,3-indanedione",
+  "iupac_name": "2-methylindene-1,3-dione"
+ },
+ "NMR-030": {
+  "inchikey": "ZVPCSZKWXRTXJC-UHFFFAOYSA-N",
+  "smiles": "CC(=O)NOc1cccc(C)c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 102440503,
+  "name": "N-(3-methylphenoxy)acetamide",
+  "title": "N-(3-methylphenoxy)acetamide",
+  "iupac_name": "N-(3-methylphenoxy)acetamide"
+ },
+ "NMR-031": {
+  "inchikey": "WIGJIZHTPPMRRK-UHFFFAOYSA-N",
+  "smiles": "CC(=O)NOc1ccc(C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 10654597,
+  "name": "N-(4-methylphenoxy)acetamide",
+  "title": "Schembl27656730",
+  "iupac_name": "N-(4-methylphenoxy)acetamide"
+ },
+ "NMR-032": {
+  "inchikey": "QJFMGQYHLFGLAZ-UHFFFAOYSA-N",
+  "smiles": "CCCCC#CC(=O)OC(C)C",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 87198036,
+  "name": "propan-2-yl hept-2-ynoate",
+  "title": "Propan-2-yl hept-2-ynoate",
+  "iupac_name": "propan-2-yl hept-2-ynoate"
+ },
+ "NMR-033": {
+  "inchikey": "AVBPTIYKXNVKNJ-UHFFFAOYSA-N",
+  "smiles": "Cc1ccc2c(=O)[nH]ccc2c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 15451673,
+  "name": "6-methyl-2H-isoquinolin-1-one",
+  "title": "6-Methylisoquinolin-1(2H)-one",
+  "iupac_name": "6-methyl-2H-isoquinolin-1-one"
+ },
+ "NMR-034": {
+  "inchikey": "HSHVNTUUPGCHSY-ZETCQYMHSA-N",
+  "smiles": "C[C@H](F)C(=O)Nc1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 10702234,
+  "name": "(2S)-2-fluoro-N-phenylpropanamide",
+  "title": "(2S)-2-fluoro-N-phenylpropanamide",
+  "iupac_name": "(2S)-2-fluoro-N-phenylpropanamide"
+ },
+ "NMR-035": {
+  "inchikey": "SCFGHUPWFAZKCC-UHFFFAOYSA-N",
+  "smiles": "CC(=O)NOc1ccccc1C",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 91515050,
+  "name": "N-(2-methylphenoxy)acetamide",
+  "title": "Methylphenoxy acetamide",
+  "iupac_name": "N-(2-methylphenoxy)acetamide"
+ },
+ "NMR-036": {
+  "inchikey": "MVBZPHKLBBUMNK-UHFFFAOYSA-N",
+  "smiles": "CON(C)C(=O)C1CCCCC1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 11769007,
+  "name": "N-methoxy-N-methylcyclohexanecarboxamide",
+  "title": "N-methoxy-N-methylcyclohexanecarboxamide",
+  "iupac_name": "N-methoxy-N-methylcyclohexanecarboxamide"
+ },
+ "NMR-037": {
+  "inchikey": "VMAXDUQEOGFUHO-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 89356538,
+  "name": "2-fluoro-N-phenylprop-2-enamide",
+  "title": "2-fluoro-N-phenylprop-2-enamide",
+  "iupac_name": "2-fluoro-N-phenylprop-2-enamide"
+ },
+ "NMR-038": {
+  "inchikey": "GBELKHDXSDLJJP-VOTSOKGWSA-N",
+  "smiles": "OC(/C=C/c1ccccc1)CF",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 58581811,
+  "name": "(E)-1-fluoro-4-phenylbut-3-en-2-ol",
+  "title": "1-Fluoro-4-phenylbut-3-en-2-ol",
+  "iupac_name": "(E)-1-fluoro-4-phenylbut-3-en-2-ol"
+ },
+ "NMR-039": {
+  "inchikey": "PAMQYEWNNPDBLM-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1ccco1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 11409,
+  "name": "butyl furan-2-carboxylate",
+  "title": "Butyl 2-furoate",
+  "iupac_name": "butyl furan-2-carboxylate"
+ },
+ "NMR-040": {
+  "inchikey": "CPSNYKXHMCDALW-UHFFFAOYSA-N",
+  "smiles": "CN(C)C(=O)c1ccc(C#N)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 16227796,
+  "name": "4-cyano-N,N-dimethylbenzamide",
+  "title": "4-cyano-N,N-dimethylbenzamide",
+  "iupac_name": "4-cyano-N,N-dimethylbenzamide"
+ },
+ "NMR-041": {
+  "inchikey": "OCGXPFSUJVHRHA-UHFFFAOYSA-N",
+  "smiles": "COc1ccc(C(=O)N(C)C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 81713,
+  "name": "4-methoxy-N,N-dimethylbenzamide",
+  "title": "N,N-dimethyl-p-methoxybenzamide",
+  "iupac_name": "4-methoxy-N,N-dimethylbenzamide"
+ },
+ "NMR-042": {
+  "inchikey": "LCPDQUGTRRHFHB-UHFFFAOYSA-N",
+  "smiles": "CC(=O)NOc1cc(Cl)cc(Cl)c1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-043": {
+  "inchikey": "JFLVXYRFUSRSCR-UHFFFAOYSA-N",
+  "smiles": "CON(C)C(=O)c1ccc(C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 5133773,
+  "name": "N-methoxy-N,4-dimethylbenzamide",
+  "title": "N-Methoxy-N,4-dimethylbenzamide",
+  "iupac_name": "N-methoxy-N,4-dimethylbenzamide"
+ },
+ "NMR-044": {
+  "inchikey": "MPSVDCFUZLGFKX-JTQLQIEISA-N",
+  "smiles": "COC(=O)[C@@](C)(N)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 10130216,
+  "name": "methyl (2S)-2-amino-2-phenylpropanoate",
+  "title": "(+)-2-Phenyl-D-alanine methyl ester",
+  "iupac_name": "methyl (2S)-2-amino-2-phenylpropanoate"
+ },
+ "NMR-045": {
+  "inchikey": "FDBVFKPSUNQAHK-UHFFFAOYSA-N",
+  "smiles": "CN(C)C(=O)CCc1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 64816,
+  "name": "N,N-dimethyl-3-phenylpropanamide",
+  "title": "N,N-Dimethylhydrocinnamide",
+  "iupac_name": "N,N-dimethyl-3-phenylpropanamide"
+ },
+ "NMR-046": {
+  "inchikey": "JLNGEXDJAQASHD-UHFFFAOYSA-N",
+  "smiles": "CCN(CC)C(=O)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 15542,
+  "name": "N,N-diethylbenzamide",
+  "title": "N,N-Diethylbenzamide",
+  "iupac_name": "N,N-diethylbenzamide"
+ },
+ "NMR-047": {
+  "inchikey": "JAFHHNYLLHRTIT-UHFFFAOYSA-N",
+  "smiles": "O=C(c1ccccc1)n1cccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 640314,
+  "name": "phenyl(pyrrol-1-yl)methanone",
+  "title": "phenyl(1H-pyrrol-1-yl)methanone",
+  "iupac_name": "phenyl(pyrrol-1-yl)methanone"
+ },
+ "NMR-048": {
+  "inchikey": "BGUIZQYQWQACDW-ONEGZZNKSA-N",
+  "smiles": "CCOC(=O)/C=C/C(=O)OCCO",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 10921270,
+  "name": "1-O-ethyl 4-O-(2-hydroxyethyl) (E)-but-2-enedioate",
+  "title": "Ethyl 2-hydroxyethyl (2E)-but-2-enedioate",
+  "iupac_name": "1-O-ethyl 4-O-(2-hydroxyethyl) (E)-but-2-enedioate"
+ },
+ "NMR-049": {
+  "inchikey": "SKCSUTAYQKSKTC-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1ccc(Cl)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 14154803,
+  "name": "N-(4-chlorophenyl)-2-fluoroprop-2-enamide",
+  "title": "N-(4-chlorophenyl)-2-fluoroprop-2-enamide",
+  "iupac_name": "N-(4-chlorophenyl)-2-fluoroprop-2-enamide"
+ },
+ "NMR-050": {
+  "inchikey": "XKVJHXDFBKEUJP-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1ccc(F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-051": {
+  "inchikey": "HKVYQSUAWMDRNW-LURJTMIESA-N",
+  "smiles": "C[C@H](F)C(=O)Nc1ccc(Cl)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-052": {
+  "inchikey": "SEYIFAJVUKORIA-LURJTMIESA-N",
+  "smiles": "C[C@H](F)C(=O)Nc1ccc(F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-053": {
+  "inchikey": "UMQFMEMKBWWILL-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1ccncc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 83769,
+  "name": "butyl pyridine-4-carboxylate",
+  "title": "Butyl isonicotinate",
+  "iupac_name": "butyl pyridine-4-carboxylate"
+ },
+ "NMR-054": {
+  "inchikey": "OTGRGVVHWBMTMY-UHFFFAOYSA-N",
+  "smiles": "CCCCCCCC(=O)N(C)OC",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 59064,
+  "name": "N-methoxy-N-methyloctanamide",
+  "title": "Octanohydroxamic acid, N-methyl-, methyl ester",
+  "iupac_name": "N-methoxy-N-methyloctanamide"
+ },
+ "NMR-055": {
+  "inchikey": "UXAZFUABINHWGY-UHFFFAOYSA-N",
+  "smiles": "COc1ccc2cc[nH]c(=O)c2c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 12643530,
+  "name": "7-methoxy-2H-isoquinolin-1-one",
+  "title": "7-Methoxy-1,2-dihydroisoquinolin-1-one",
+  "iupac_name": "7-methoxy-2H-isoquinolin-1-one"
+ },
+ "NMR-056": {
+  "inchikey": "VIQDUCBDZPYNNX-UHFFFAOYSA-N",
+  "smiles": "O=C(c1ccccc1)N1CCCC1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 966800,
+  "name": "phenyl(pyrrolidin-1-yl)methanone",
+  "title": "1-Benzoylpyrrolidine",
+  "iupac_name": "phenyl(pyrrolidin-1-yl)methanone"
+ },
+ "NMR-057": {
+  "inchikey": "NGOSNYKKXDFDRW-UHFFFAOYSA-N",
+  "smiles": "C=C(C(=O)OC)c1ccccc1O",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 117266987,
+  "name": "methyl 2-(2-hydroxyphenyl)prop-2-enoate",
+  "title": "Schembl6237542",
+  "iupac_name": "methyl 2-(2-hydroxyphenyl)prop-2-enoate"
+ },
+ "NMR-058": {
+  "inchikey": "XSIFPSYPOVKYCO-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 8698,
+  "name": "butyl benzoate",
+  "title": "Butyl Benzoate",
+  "iupac_name": "butyl benzoate"
+ },
+ "NMR-059": {
+  "inchikey": "FLCWYEUDIOQXEB-UHFFFAOYSA-N",
+  "smiles": "O=C(c1ccccc1)N1CCOCC1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 15114,
+  "name": "morpholin-4-yl(phenyl)methanone",
+  "title": "N-Benzoylmorpholine",
+  "iupac_name": "morpholin-4-yl(phenyl)methanone"
+ },
+ "NMR-060": {
+  "inchikey": "DDIRXWIVNDPWLW-UHFFFAOYSA-N",
+  "smiles": "O=S1(=O)c2ccccc2S(=O)(=O)C1F",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 45276052,
+  "name": "2-fluoro-1lambda6,3lambda6-benzodithiole 1,1,3,3-tetraoxide",
+  "title": "2-Fluoro-2H-benzo[d][1,3]dithiole 1,1,3,3-tetraoxide",
+  "iupac_name": "2-fluoro-1lambda6,3lambda6-benzodithiole 1,1,3,3-tetraoxide"
+ },
+ "NMR-061": {
+  "inchikey": "FIRHLPVYIMMZPV-UHFFFAOYSA-N",
+  "smiles": "COc1ccc(C(=O)N(C)OC)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 15105748,
+  "name": "N,4-dimethoxy-N-methylbenzamide",
+  "title": "N,4-Dimethoxy-N-methylbenzamide",
+  "iupac_name": "N,4-dimethoxy-N-methylbenzamide"
+ },
+ "NMR-062": {
+  "inchikey": "MMXLBVGVYSBEPO-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Oc1ccc(OC)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 151094997,
+  "name": "(4-methoxyphenyl) 2-fluoroprop-2-enoate",
+  "title": null,
+  "iupac_name": "(4-methoxyphenyl) 2-fluoroprop-2-enoate"
+ },
+ "NMR-063": {
+  "inchikey": "MNHNHFXKAPDHJQ-UHFFFAOYSA-N",
+  "smiles": "COC(=O)Cc1nc2ccccc2o1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 365131,
+  "name": "methyl 2-(1,3-benzoxazol-2-yl)acetate",
+  "title": "Methyl 1,3-benzoxazol-2-ylacetate",
+  "iupac_name": "methyl 2-(1,3-benzoxazol-2-yl)acetate"
+ },
+ "NMR-064": {
+  "inchikey": "DDVOVTHMBTWNNK-UHFFFAOYSA-N",
+  "smiles": "COC(=O)C#CCCc1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 45379869,
+  "name": "methyl 5-phenylpent-2-ynoate",
+  "title": "Methyl 5-phenylpent-2-ynoate",
+  "iupac_name": "methyl 5-phenylpent-2-ynoate"
+ },
+ "NMR-065": {
+  "inchikey": "YXTROGRGRSPWKL-UHFFFAOYSA-N",
+  "smiles": "O=C(c1ccccc1)N1CCCCC1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 69892,
+  "name": "phenyl(piperidin-1-yl)methanone",
+  "title": "Benzoylpiperidine",
+  "iupac_name": "phenyl(piperidin-1-yl)methanone"
+ },
+ "NMR-066": {
+  "inchikey": "NEUTYWNXYOPHND-UHFFFAOYSA-N",
+  "smiles": "Cc1ccc(OCCC(C)(C)Br)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-067": {
+  "inchikey": "OWTSFINPYUCKLD-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1ccc(OC)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 14154801,
+  "name": "2-fluoro-N-(4-methoxyphenyl)prop-2-enamide",
+  "title": "2-fluoro-N-(4-methoxyphenyl)prop-2-enamide",
+  "iupac_name": "2-fluoro-N-(4-methoxyphenyl)prop-2-enamide"
+ },
+ "NMR-068": {
+  "inchikey": "XZWCGTPENWAWLR-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1cc(C)cc(C)c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 14154813,
+  "name": "N-(3,5-dimethylphenyl)-2-fluoroprop-2-enamide",
+  "title": "N-(3,5-dimethylphenyl)-2-fluoroprop-2-enamide",
+  "iupac_name": "N-(3,5-dimethylphenyl)-2-fluoroprop-2-enamide"
+ },
+ "NMR-069": {
+  "inchikey": "UYYQEEHMBSWTFO-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1ccc(Br)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 603126,
+  "name": "butyl 4-bromobenzoate",
+  "title": "Butyl 4-bromobenzoate",
+  "iupac_name": "butyl 4-bromobenzoate"
+ },
+ "NMR-070": {
+  "inchikey": "IFYLJKYVDVSIGI-UHFFFAOYSA-N",
+  "smiles": "CCCC1=C(C#CCCBr)COC1=O",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-071": {
+  "inchikey": "PBPVJPWUWLGOEC-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1ccc(Cl)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 347849,
+  "name": "butyl 4-chlorobenzoate",
+  "title": "Butyl 4-chlorobenzoate",
+  "iupac_name": "butyl 4-chlorobenzoate"
+ },
+ "NMR-072": {
+  "inchikey": "DGPRWCCKDNAQTR-SECBINFHSA-N",
+  "smiles": "Cc1cc(C)cc(NC(=O)[C@@H](C)F)c1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-073": {
+  "inchikey": "HOOOWOJLHVSQJC-UHFFFAOYSA-N",
+  "smiles": "OC(CF)c1ccc2ccccc2c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 135056824,
+  "name": "2-fluoro-1-naphthalen-2-ylethanol",
+  "title": "2-Fluoro-1-(naphthalen-2-yl)ethan-1-ol",
+  "iupac_name": "2-fluoro-1-naphthalen-2-ylethanol"
+ },
+ "NMR-074": {
+  "inchikey": "VOSCFERCKGVMHN-UHFFFAOYSA-N",
+  "smiles": "c1ccc2c(c1)CNCc1cnnn1-2",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 44825907,
+  "name": "5,6-dihydro-4H-triazolo[1,5-a][1,4]benzodiazepine",
+  "title": "5,6-dihydro-4H-triazolo[1,5-a][1,4]benzodiazepine",
+  "iupac_name": "5,6-dihydro-4H-triazolo[1,5-a][1,4]benzodiazepine"
+ },
+ "NMR-075": {
+  "inchikey": "GLRODPZRZZQUEF-UHFFFAOYSA-N",
+  "smiles": "CCCC1=C(C#CCCO)COC1=O",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-076": {
+  "inchikey": "UYGHRCCJWWYXMY-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1ccc(C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 87994,
+  "name": "butyl 4-methylbenzoate",
+  "title": "4-Methylbenzoic acid butyl ester",
+  "iupac_name": "butyl 4-methylbenzoate"
+ },
+ "NMR-077": {
+  "inchikey": "KECCQYFSODJESB-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1cccc(C)c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 138797,
+  "name": "butyl 3-methylbenzoate",
+  "title": "Butyl 3-methylbenzoate",
+  "iupac_name": "butyl 3-methylbenzoate"
+ },
+ "NMR-078": {
+  "inchikey": "NOFXHGGTQGRTTJ-UHFFFAOYSA-N",
+  "smiles": "CN(C)C(=O)c1ccc(C(F)(F)F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 141240,
+  "name": "N,N-dimethyl-4-(trifluoromethyl)benzamide",
+  "title": "N,N-Dimethyl-p-trifluorobenzamide",
+  "iupac_name": "N,N-dimethyl-4-(trifluoromethyl)benzamide"
+ },
+ "NMR-079": {
+  "inchikey": "AYJRCVBMNRFEEJ-UHFFFAOYSA-N",
+  "smiles": "COc1ccc(NC(=O)C(C)(F)Br)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-080": {
+  "inchikey": "XEOOECJWVCJMBV-UHFFFAOYSA-N",
+  "smiles": "COC(=O)c1ccc(ONC(C)=O)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 169761901,
+  "name": "methyl 4-acetamidooxybenzoate",
+  "title": "Methyl 4-acetamidooxybenzoate",
+  "iupac_name": "methyl 4-acetamidooxybenzoate"
+ },
+ "NMR-081": {
+  "inchikey": "IEJDVXCQEQCUAL-UHFFFAOYSA-N",
+  "smiles": "CC(=O)NOc1ccc(C(C)(C)C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 176143016,
+  "name": "N-(4-tert-butylphenoxy)acetamide",
+  "title": "Schembl31261823",
+  "iupac_name": "N-(4-tert-butylphenoxy)acetamide"
+ },
+ "NMR-082": {
+  "inchikey": "DXKBTRRRWABXMX-UHFFFAOYSA-N",
+  "smiles": "CN(C)C(=O)c1ccc2ccccc2c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 593296,
+  "name": "N,N-dimethylnaphthalene-2-carboxamide",
+  "title": "N,N-dimethylnaphthalene-2-carboxamide",
+  "iupac_name": "N,N-dimethylnaphthalene-2-carboxamide"
+ },
+ "NMR-083": {
+  "inchikey": "AVCRBLADHKZIJP-UHFFFAOYSA-N",
+  "smiles": "CN(C)C(=O)c1cccc(C(F)(F)F)c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 688295,
+  "name": "N,N-dimethyl-3-(trifluoromethyl)benzamide",
+  "title": "N,N-Dimethyl-3-(trifluoromethyl)benzamide",
+  "iupac_name": "N,N-dimethyl-3-(trifluoromethyl)benzamide"
+ },
+ "NMR-084": {
+  "inchikey": "SVVRERBQCYWQPW-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1ccc(N(C)C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-085": {
+  "inchikey": "CQNUQBDWCULVCR-MRVPVSSYSA-N",
+  "smiles": "COc1ccc(N(C)C(=O)[C@@H](C)F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-086": {
+  "inchikey": "PPQLGGVGZAGRRA-QMMMGPOBSA-N",
+  "smiles": "C[C@H](F)C(=O)Nc1ccc(N(C)C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-087": {
+  "inchikey": "FZARFALFNYVKAX-UHFFFAOYSA-N",
+  "smiles": "C=C=C(Cc1cccc(OC)c1)C(=O)O",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-088": {
+  "inchikey": "SRGVIBGHRBGAAS-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1ccc(C#N)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 531614,
+  "name": "butyl 4-cyanobenzoate",
+  "title": "4-Cyanobenzoic acid, butyl ester",
+  "iupac_name": "butyl 4-cyanobenzoate"
+ },
+ "NMR-089": {
+  "inchikey": "ZENOVMIFOBGUQL-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1cc(C)c(C)c(C)c1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-090": {
+  "inchikey": "ZPNQFPWDRJEGTD-SNVBAGLBSA-N",
+  "smiles": "Cc1cc(NC(=O)[C@@H](C)F)cc(C)c1C",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-091": {
+  "inchikey": "FCJSHPDYVMKCHI-UHFFFAOYSA-N",
+  "smiles": "O=C(Oc1ccccc1)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 7169,
+  "name": "phenyl benzoate",
+  "title": "Phenyl benzoate",
+  "iupac_name": "phenyl benzoate"
+ },
+ "NMR-092": {
+  "inchikey": "ZVSKZLHKADLHSD-UHFFFAOYSA-N",
+  "smiles": "O=C(Nc1ccccc1)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 7168,
+  "name": "N-phenylbenzamide",
+  "title": "Benzanilide",
+  "iupac_name": "N-phenylbenzamide"
+ },
+ "NMR-093": {
+  "inchikey": "FERCUSANMZGJGR-UHFFFAOYSA-N",
+  "smiles": "Cc1cc(C2(C)CCCCC2)cc(C)n1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 176435312,
+  "name": "2,6-dimethyl-4-(1-methylcyclohexyl)pyridine",
+  "title": "2,6-Dimethyl-4-(1-methylcyclohexyl)pyridine",
+  "iupac_name": "2,6-dimethyl-4-(1-methylcyclohexyl)pyridine"
+ },
+ "NMR-094": {
+  "inchikey": "RPOFDROWTWHXLY-LURJTMIESA-N",
+  "smiles": "C[C@H](F)C(=O)Nc1ccc2c(c1)OCO2",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-095": {
+  "inchikey": "IVGMTMJLFMRUIB-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1ccc2c(c1)OCO2",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-096": {
+  "inchikey": "SQKGJADQLNEUJH-UHFFFAOYSA-N",
+  "smiles": "Brc1ccc2c(c1)CNCc1cnnn1-2",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 56588969,
+  "name": "8-bromo-5,6-dihydro-4H-triazolo[1,5-a][1,4]benzodiazepine",
+  "title": "8-bromo-5,6-dihydro-4H-benzo[f][1,2,3]triazolo[1,5-a][1,4]diazepine",
+  "iupac_name": "8-bromo-5,6-dihydro-4H-triazolo[1,5-a][1,4]benzodiazepine"
+ },
+ "NMR-097": {
+  "inchikey": "VYMJUZXFYAREJY-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)Cc1nc2ccccc2s1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 359796,
+  "name": "ethyl 2-(1,3-benzothiazol-2-yl)acetate",
+  "title": "Benzothiazol-2-YL-acetic acid ethyl ester",
+  "iupac_name": "ethyl 2-(1,3-benzothiazol-2-yl)acetate"
+ },
+ "NMR-098": {
+  "inchikey": "IFSSDSYEJFDATG-LLVKDONJSA-N",
+  "smiles": "C#C[C@@]1(O)c2ccccc2CCC1(F)F",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-099": {
+  "inchikey": "PRGMPDAEQAZTCI-YCRREMRBSA-N",
+  "smiles": "C/C=C(/C(=O)OCC)c1ccccc1O",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-100": {
+  "inchikey": "SDDRILQJGUURQH-UHFFFAOYSA-N",
+  "smiles": "CCCC1=C(C#CCCCCl)COC1=O",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-101": {
+  "inchikey": "DXKMHDQQRQRYCI-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1ccc(OC)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 96168,
+  "name": "butyl 4-methoxybenzoate",
+  "title": "p-Methoxybenzoic acid butylester",
+  "iupac_name": "butyl 4-methoxybenzoate"
+ },
+ "NMR-102": {
+  "inchikey": "KQJYDHWNYPRIRY-UHFFFAOYSA-N",
+  "smiles": "O=C(NC1CCCCC1)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 15657,
+  "name": "N-cyclohexylbenzamide",
+  "title": "N-Cyclohexylbenzamide",
+  "iupac_name": "N-cyclohexylbenzamide"
+ },
+ "NMR-103": {
+  "inchikey": "SOWFKJSZTCXMDT-UHFFFAOYSA-N",
+  "smiles": "CCC(C)(CC)NC(=O)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 103661591,
+  "name": "N-(3-methylpentan-3-yl)benzamide",
+  "title": "N-(3-methylpentan-3-yl)benzamide",
+  "iupac_name": "N-(3-methylpentan-3-yl)benzamide"
+ },
+ "NMR-104": {
+  "inchikey": "KSUBFCRWLKYCFN-UHFFFAOYSA-N",
+  "smiles": "CCCCC(CC)CC(=O)c1cccs1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 61672639,
+  "name": "3-ethyl-1-thiophen-2-ylheptan-1-one",
+  "title": "Schembl28213972",
+  "iupac_name": "3-ethyl-1-thiophen-2-ylheptan-1-one"
+ },
+ "NMR-105": {
+  "inchikey": "QYPBOXRMLFPDEQ-UHFFFAOYSA-N",
+  "smiles": "C=C(c1ccccc1)c1ccccc1O",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 12336287,
+  "name": "2-(1-phenylethenyl)phenol",
+  "title": "2-(1-Phenylethenyl)phenol",
+  "iupac_name": "2-(1-phenylethenyl)phenol"
+ },
+ "NMR-106": {
+  "inchikey": "ONSQZHIZZQDDPU-UHFFFAOYSA-N",
+  "smiles": "Cc1cc(C(C)(C)C)nc2ccccc12",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 13524419,
+  "name": "2-tert-butyl-4-methylquinoline",
+  "title": "2-Tert-butyl-4-methylquinoline",
+  "iupac_name": "2-tert-butyl-4-methylquinoline"
+ },
+ "NMR-107": {
+  "inchikey": "YFDOMHRDNWBTMU-UHFFFAOYSA-N",
+  "smiles": "CON(C)C(=O)c1ccc(C(F)(F)F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 14069348,
+  "name": "N-methoxy-N-methyl-4-(trifluoromethyl)benzamide",
+  "title": "N-Methoxy-N-methyl-4-(trifluoromethyl)benzamide",
+  "iupac_name": "N-methoxy-N-methyl-4-(trifluoromethyl)benzamide"
+ },
+ "NMR-108": {
+  "inchikey": "INLCXAVLGPDVAD-UHFFFAOYSA-N",
+  "smiles": "Brc1cc(Br)cc(C#Cc2ccncc2)c1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-109": {
+  "inchikey": "SESFRYSPDFLNCH-UHFFFAOYSA-N",
+  "smiles": "O=C(OCc1ccccc1)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 2345,
+  "name": "benzyl benzoate",
+  "title": "Benzyl Benzoate",
+  "iupac_name": "benzyl benzoate"
+ },
+ "NMR-110": {
+  "inchikey": "LKQUCICFTHBFAL-UHFFFAOYSA-N",
+  "smiles": "O=C(NCc1ccccc1)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 73878,
+  "name": "N-benzylbenzamide",
+  "title": "N-Benzoylbenzylamine",
+  "iupac_name": "N-benzylbenzamide"
+ },
+ "NMR-111": {
+  "inchikey": "QUSBQPPHLKGWKO-UHFFFAOYSA-N",
+  "smiles": "CCCCC(CC)CC(=O)C1CCCCC1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 54248048,
+  "name": "1-cyclohexyl-3-ethylheptan-1-one",
+  "title": "1-Cyclohexyl-3-ethylheptan-1-one",
+  "iupac_name": "1-cyclohexyl-3-ethylheptan-1-one"
+ },
+ "NMR-112": {
+  "inchikey": "HPKQKJLZJDPZNY-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1ccc(C(F)(F)F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-113": {
+  "inchikey": "MWIKNMBUKZRINB-UHFFFAOYSA-N",
+  "smiles": "COc1ccc(NC(=O)C(C)=C(F)F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-114": {
+  "inchikey": "LCOPCEDFGGUYRD-UHFFFAOYSA-N",
+  "smiles": "CN(C(=O)c1ccccc1)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 74736,
+  "name": "N-methyl-N-phenylbenzamide",
+  "title": "N-Methylbenzanilide",
+  "iupac_name": "N-methyl-N-phenylbenzamide"
+ },
+ "NMR-115": {
+  "inchikey": "YUIHXKGKVSVIEL-UHFFFAOYSA-N",
+  "smiles": "Cc1ccc(NC(=O)c2ccccc2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 68497,
+  "name": "N-(4-methylphenyl)benzamide",
+  "title": "4'-Methylbenzanilide",
+  "iupac_name": "N-(4-methylphenyl)benzamide"
+ },
+ "NMR-116": {
+  "inchikey": "VNIBUMSDDCXJGZ-XNJYKOPJSA-N",
+  "smiles": "C/C=C(\\c1ccccc1)c1ccccc1O",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 12371961,
+  "name": "2-[(E)-1-phenylprop-1-enyl]phenol",
+  "title": "2-[(E)-1-phenylprop-1-enyl]phenol",
+  "iupac_name": "2-[(E)-1-phenylprop-1-enyl]phenol"
+ },
+ "NMR-117": {
+  "inchikey": "GGZCPHCAGLMYAN-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)Cc1nc2cccc(Br)c2o1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 137368455,
+  "name": "ethyl 2-(7-bromo-1,3-benzoxazol-2-yl)acetate",
+  "title": "Ethyl 2-(7-bromobenzo[d]oxazol-2-yl)acetate",
+  "iupac_name": "ethyl 2-(7-bromo-1,3-benzoxazol-2-yl)acetate"
+ },
+ "NMR-118": {
+  "inchikey": "FRWUZVAIIUQGEI-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)Cc1nc2ccc(Cl)cc2o1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 72210877,
+  "name": "ethyl 2-(6-chloro-1,3-benzoxazol-2-yl)acetate",
+  "title": "Ethyl 2-(6-chlorobenzo[D]oxazol-2-YL)acetate",
+  "iupac_name": "ethyl 2-(6-chloro-1,3-benzoxazol-2-yl)acetate"
+ },
+ "NMR-119": {
+  "inchikey": "GJMVEQXLARSGAF-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)Cc1nc2ccc(F)cc2o1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 72210879,
+  "name": "ethyl 2-(6-fluoro-1,3-benzoxazol-2-yl)acetate",
+  "title": "Ethyl 2-(6-fluorobenzo[D]oxazol-2-YL)acetate",
+  "iupac_name": "ethyl 2-(6-fluoro-1,3-benzoxazol-2-yl)acetate"
+ },
+ "NMR-120": {
+  "inchikey": "PZYMVKGMUCLIPV-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1cc(OC)cc(OC)c1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-121": {
+  "inchikey": "HOPOCLLEKIFCQB-ZETCQYMHSA-N",
+  "smiles": "COc1cc(NC(=O)[C@H](C)F)cc(OC)c1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-122": {
+  "inchikey": "LJVIVPWSPWGWLY-NSHDSACASA-N",
+  "smiles": "O[C@@]1(C#CBr)c2ccccc2CCC1(F)F",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-123": {
+  "inchikey": "XIDBCICMVKOYHL-UHFFFAOYSA-N",
+  "smiles": "CCC1(CC=O)C(=O)c2ccccc2C1=O",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-124": {
+  "inchikey": "XNMYUGIOJDQNQT-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1ccc(C(C)(C)C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-125": {
+  "inchikey": "JSCXXEHUJFGTEA-SECBINFHSA-N",
+  "smiles": "C[C@@H](F)C(=O)Nc1ccc(C(C)(C)C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-126": {
+  "inchikey": "MDGTYBVVVAGMAP-UHFFFAOYSA-N",
+  "smiles": "C=C(c1ccc(Cl)cc1)c1ccccc1O",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 85533561,
+  "name": "2-[1-(4-chlorophenyl)ethenyl]phenol",
+  "title": null,
+  "iupac_name": "2-[1-(4-chlorophenyl)ethenyl]phenol"
+ },
+ "NMR-127": {
+  "inchikey": "LURKNOIMZZRYMO-UHFFFAOYSA-N",
+  "smiles": "C=C(c1ccccc1)c1cc(F)ccc1O",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 101800338,
+  "name": "4-fluoro-2-(1-phenylethenyl)phenol",
+  "title": "4-Fluoro-2-(1-phenylethenyl)phenol",
+  "iupac_name": "4-fluoro-2-(1-phenylethenyl)phenol"
+ },
+ "NMR-128": {
+  "inchikey": "CQLXSFDDEBUZQZ-UHFFFAOYSA-N",
+  "smiles": "CC(C(=O)c1ccccc1)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 238518,
+  "name": "1,2-diphenylpropan-1-one",
+  "title": "1,2-Diphenylpropan-1-one",
+  "iupac_name": "1,2-diphenylpropan-1-one"
+ },
+ "NMR-129": {
+  "inchikey": "HKCBWDOMSBEVHK-UHFFFAOYSA-N",
+  "smiles": "CCCCC(CC)CC(=O)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 53748008,
+  "name": "3-ethyl-1-phenylheptan-1-one",
+  "title": "Schembl4578777",
+  "iupac_name": "3-ethyl-1-phenylheptan-1-one"
+ },
+ "NMR-130": {
+  "inchikey": "VIZSJYGPAFYOOR-UHFFFAOYSA-N",
+  "smiles": "O=C(O)NC1Cc2cc(F)ccc2C(=O)N1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-131": {
+  "inchikey": "MNERLJMZUSDOIY-UHFFFAOYSA-N",
+  "smiles": "CCC=C(C(=O)OC)c1cc(F)ccc1O",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-132": {
+  "inchikey": "LOBUVBCRKYEMNG-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)Cc1nc2ccc(C)cc2o1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 20731811,
+  "name": "ethyl 2-(6-methyl-1,3-benzoxazol-2-yl)acetate",
+  "title": "Ethyl 2-(6-methyl-1,3-benzoxazol-2-yl)acetate",
+  "iupac_name": "ethyl 2-(6-methyl-1,3-benzoxazol-2-yl)acetate"
+ },
+ "NMR-133": {
+  "inchikey": "YQGKHJHZQUWVPC-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)Cc1nc2cccc(C)c2o1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-134": {
+  "inchikey": "WSSBRAGHVLGGIX-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)Cc1nc2c(C)cccc2o1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-135": {
+  "inchikey": "YGYVIQHHRGXJSV-LLVKDONJSA-N",
+  "smiles": "C#C[C@@]1(O)c2cc(Br)ccc2CCC1(F)F",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-136": {
+  "inchikey": "QSQSSTJOYSLPGF-VIFPVBQESA-N",
+  "smiles": "C[C@H](F)C(=O)Nc1cccc2ccccc12",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-137": {
+  "inchikey": "STPFPZKUYANAOR-UHFFFAOYSA-N",
+  "smiles": "O=C(NC1CCCCC1)c1ccc(F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 2305489,
+  "name": "N-cyclohexyl-4-fluorobenzamide",
+  "title": "N-cyclohexyl-4-fluorobenzamide",
+  "iupac_name": "N-cyclohexyl-4-fluorobenzamide"
+ },
+ "NMR-138": {
+  "inchikey": "RHQYDGYPELOVLB-IZZDOVSWSA-N",
+  "smiles": "CC/C=C(/C(=O)OC)c1cccc(C)c1O",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-139": {
+  "inchikey": "SIKYDONAVMRWSK-UHFFFAOYSA-N",
+  "smiles": "C=C(c1ccccc1)c1ccc(Br)cc1O",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 156332899,
+  "name": "5-bromo-2-(1-phenylethenyl)phenol",
+  "title": "Schembl30943246",
+  "iupac_name": "5-bromo-2-(1-phenylethenyl)phenol"
+ },
+ "NMR-140": {
+  "inchikey": "RTBCWROAXSRNRE-UHFFFAOYSA-N",
+  "smiles": "C=C(c1ccccc1)c1c(O)cccc1Br",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-141": {
+  "inchikey": "GGBLSQMJOIZQDJ-UHFFFAOYSA-N",
+  "smiles": "C=C(c1cccc(C)c1)c1ccccc1O",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 17872289,
+  "name": "2-[1-(3-methylphenyl)ethenyl]phenol",
+  "title": null,
+  "iupac_name": "2-[1-(3-methylphenyl)ethenyl]phenol"
+ },
+ "NMR-142": {
+  "inchikey": "KZJWOWYGBDJDCB-UHFFFAOYSA-N",
+  "smiles": "C=C(c1ccc(C)cc1)c1ccccc1O",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 17872288,
+  "name": "2-[1-(4-methylphenyl)ethenyl]phenol",
+  "title": "2-[1-(4-Methylphenyl)ethenyl]phenol",
+  "iupac_name": "2-[1-(4-methylphenyl)ethenyl]phenol"
+ },
+ "NMR-143": {
+  "inchikey": "PGOQWAHRTCUJAL-UHFFFAOYSA-N",
+  "smiles": "C=C(c1ccccc1)c1ccc(C)cc1O",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 122231746,
+  "name": "5-methyl-2-(1-phenylethenyl)phenol",
+  "title": "5-Methyl-2-(1-phenylethenyl)phenol",
+  "iupac_name": "5-methyl-2-(1-phenylethenyl)phenol"
+ },
+ "NMR-144": {
+  "inchikey": "VGTKEWFFBUIGOW-UHFFFAOYSA-N",
+  "smiles": "COC(=O)C(=O)OC12CC3CC(CC(C3)C1)C2",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-145": {
+  "inchikey": "PKGRIJNNSHOQIQ-UHFFFAOYSA-N",
+  "smiles": "C=C=C(Cc1ccc(C(F)(F)F)cc1)C(=O)O",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-146": {
+  "inchikey": "XCRBOSJQBAFSMZ-UHFFFAOYSA-N",
+  "smiles": "O=C(NCc1ccccc1)c1ccc(F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 826977,
+  "name": "N-benzyl-4-fluorobenzamide",
+  "title": "N-benzyl-4-fluorobenzamide",
+  "iupac_name": "N-benzyl-4-fluorobenzamide"
+ },
+ "NMR-147": {
+  "inchikey": "PAKRXFXJKMFKPU-UHFFFAOYSA-N",
+  "smiles": "NC(=O)c1ccc(OCc2ccccc2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 2726431,
+  "name": "4-phenylmethoxybenzamide",
+  "title": "4-Benzyloxybenzamide",
+  "iupac_name": "4-phenylmethoxybenzamide"
+ },
+ "NMR-148": {
+  "inchikey": "CCNUYJYIRZZKAG-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1ccc(C(F)(F)F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 544988,
+  "name": "butyl 4-(trifluoromethyl)benzoate",
+  "title": "4-(Trifluoromethyl)benzoic acid butyl ester",
+  "iupac_name": "butyl 4-(trifluoromethyl)benzoate"
+ },
+ "NMR-149": {
+  "inchikey": "AXYWUKJXLSNZOU-UHFFFAOYSA-N",
+  "smiles": "CC(=O)NOc1ccc(-c2ccccc2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 101885968,
+  "name": "N-(4-phenylphenoxy)acetamide",
+  "title": "N-(4-phenylphenoxy)acetamide",
+  "iupac_name": "N-(4-phenylphenoxy)acetamide"
+ },
+ "NMR-150": {
+  "inchikey": "PVTYITKMIHHRJH-UHFFFAOYSA-N",
+  "smiles": "CCc1ccc(NC(=O)c2ccccc2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 774063,
+  "name": "N-(4-ethylphenyl)benzamide",
+  "title": "N-(4-ethylphenyl)benzamide",
+  "iupac_name": "N-(4-ethylphenyl)benzamide"
+ },
+ "NMR-151": {
+  "inchikey": "HYIWQFDJPMWDJA-RIYZIHGNSA-N",
+  "smiles": "CC/C=C(\\c1ccccc1)c1ccccc1O",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 44191284,
+  "name": "2-[(E)-1-phenylbut-1-enyl]phenol",
+  "title": "2-[(E)-1-phenylbut-1-enyl]phenol",
+  "iupac_name": "2-[(E)-1-phenylbut-1-enyl]phenol"
+ },
+ "NMR-152": {
+  "inchikey": "JRAOMZJQZRLHMV-XBXARRHUSA-N",
+  "smiles": "CC/C=C(/C(=O)OC)c1c(O)cc(Cl)cc1Cl",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-153": {
+  "inchikey": "KYXKVGPAZSUVDP-UHFFFAOYSA-N",
+  "smiles": "O=C(OCc1cccnc1)c1ccc(F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 12713103,
+  "name": "pyridin-3-ylmethyl 4-fluorobenzoate",
+  "title": "3-[(4-Fluorobenzoyl)-oxymethyl]-pyridine",
+  "iupac_name": "pyridin-3-ylmethyl 4-fluorobenzoate"
+ },
+ "NMR-154": {
+  "inchikey": "IJQPLKJNRBCKHJ-UHFFFAOYSA-N",
+  "smiles": "C#CCOC(=O)c1cccc(C(=O)OCC)c1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-155": {
+  "inchikey": "JPKXSSPPGAZIHC-NSHDSACASA-N",
+  "smiles": "CC(C)(C)C[C@H](F)C(=O)Nc1ccc(Cl)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-156": {
+  "inchikey": "BWMCTYDHHGCZCW-NSHDSACASA-N",
+  "smiles": "CC(C)(C)C[C@H](F)C(=O)Nc1ccc(F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-157": {
+  "inchikey": "LTMFEUGQSRNXRQ-UHFFFAOYSA-N",
+  "smiles": "CCC1(CCC=O)C(=O)c2ccccc2C1=O",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-158": {
+  "inchikey": "LAPCDLBKLRTHDD-UHFFFAOYSA-N",
+  "smiles": "CC1(c2cnc3ccccc3n2)CCCCC1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-159": {
+  "inchikey": "QJEAXODQIYJQFV-UHFFFAOYSA-N",
+  "smiles": "CCc1ccc(CC(=O)c2ccccc2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 21713152,
+  "name": "2-(4-ethylphenyl)-1-phenylethanone",
+  "title": "2-(4-Ethylphenyl)-1-phenylethanone",
+  "iupac_name": "2-(4-ethylphenyl)-1-phenylethanone"
+ },
+ "NMR-160": {
+  "inchikey": "AESJREWHURNXKU-UHFFFAOYSA-N",
+  "smiles": "C=C(c1cc(C)cc(C)c1)c1ccccc1O",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 122231747,
+  "name": "2-[1-(3,5-dimethylphenyl)ethenyl]phenol",
+  "title": "2-[1-(3,5-Dimethylphenyl)ethenyl]phenol",
+  "iupac_name": "2-[1-(3,5-dimethylphenyl)ethenyl]phenol"
+ },
+ "NMR-161": {
+  "inchikey": "KOOVNIFNONQXJM-UHFFFAOYSA-N",
+  "smiles": "CCCCC(CC)CC(=O)c1ccc(C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 63411666,
+  "name": "3-ethyl-1-(4-methylphenyl)heptan-1-one",
+  "title": "3-Ethyl-1-(4-methylphenyl)heptan-1-one",
+  "iupac_name": "3-ethyl-1-(4-methylphenyl)heptan-1-one"
+ },
+ "NMR-162": {
+  "inchikey": "ZLSNZOPVYRFOKL-UHFFFAOYSA-N",
+  "smiles": "CCc1ccc(C(=O)Oc2ccc(F)cc2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 13650928,
+  "name": "(4-fluorophenyl) 4-ethylbenzoate",
+  "title": "Benzoic acid, 4-ethyl-, 4-fluorophenyl ester",
+  "iupac_name": "(4-fluorophenyl) 4-ethylbenzoate"
+ },
+ "NMR-163": {
+  "inchikey": "GBMHQPSSHFORKG-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)Cc1nc2cc([N+](=O)[O-])ccc2o1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 24974615,
+  "name": "ethyl 2-(5-nitro-1,3-benzoxazol-2-yl)acetate",
+  "title": "Ethyl (5-nitro-1,3-benzoxazol-2-yl)acetate",
+  "iupac_name": "ethyl 2-(5-nitro-1,3-benzoxazol-2-yl)acetate"
+ },
+ "NMR-164": {
+  "inchikey": "JHSUODTXBJJUGP-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)Cc1nc2ccc([N+](=O)[O-])cc2o1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 690392,
+  "name": "ethyl 2-(6-nitro-1,3-benzoxazol-2-yl)acetate",
+  "title": "Ethyl 2-(6-nitro-1,3-benzoxazol-2-yl)acetate",
+  "iupac_name": "ethyl 2-(6-nitro-1,3-benzoxazol-2-yl)acetate"
+ },
+ "NMR-165": {
+  "inchikey": "UFHPZNASHFSTLL-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1cc(OC)c(OC)c(OC)c1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-166": {
+  "inchikey": "HVOUYUZIXUHAKY-ZETCQYMHSA-N",
+  "smiles": "COc1cc(NC(=O)[C@H](C)F)cc(OC)c1OC",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-167": {
+  "inchikey": "RHMHGPJHVSVXSM-LLVKDONJSA-N",
+  "smiles": "C#C[C@@]1(O)c2ccccc2C(OC)(OC)C1(F)F",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-168": {
+  "inchikey": "YAGIFUBQNKIQLW-LBPRGKRZSA-N",
+  "smiles": "COc1ccc(OC(=O)[C@@H](F)CC(C)(C)C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-169": {
+  "inchikey": "ANJQZRKVOPFKMM-UHFFFAOYSA-N",
+  "smiles": "CCCCC(CC)CC(=O)c1ccc(C#N)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-170": {
+  "inchikey": "PKEAHRFPMAHKBR-UHFFFAOYSA-N",
+  "smiles": "COc1ccc(OC)c(C(=O)c2ccccc2)c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 257906,
+  "name": "(2,5-dimethoxyphenyl)-phenylmethanone",
+  "title": "(2,5-Dimethoxy-phenyl)-phenyl-methanone",
+  "iupac_name": "(2,5-dimethoxyphenyl)-phenylmethanone"
+ },
+ "NMR-171": {
+  "inchikey": "STZBUFPXXMFSOD-UHFFFAOYSA-N",
+  "smiles": "O=C(OCCC1CCCCC1)c1ccc(F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-172": {
+  "inchikey": "QOCMLKLIUXFAHG-UHFFFAOYSA-N",
+  "smiles": "COC(=O)C#CCCc1ccc2ccccc2c1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-173": {
+  "inchikey": "BTDCHMWBDGIYDH-UHFFFAOYSA-N",
+  "smiles": "CCc1ccc(C(=O)Oc2ccccc2C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 583648,
+  "name": "(2-methylphenyl) 4-ethylbenzoate",
+  "title": "4-Ethylbenzoic acid, 2-methylphenyl ester",
+  "iupac_name": "(2-methylphenyl) 4-ethylbenzoate"
+ },
+ "NMR-174": {
+  "inchikey": "MAZZBVWLOONVSQ-UHFFFAOYSA-N",
+  "smiles": "CCc1ccc(N(C)C(=O)c2ccccc2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 64591873,
+  "name": "N-(4-ethylphenyl)-N-methylbenzamide",
+  "title": "N-(4-ethylphenyl)-N-methylbenzamide",
+  "iupac_name": "N-(4-ethylphenyl)-N-methylbenzamide"
+ },
+ "NMR-175": {
+  "inchikey": "VTAXGGINXFUGDN-UHFFFAOYSA-N",
+  "smiles": "CCc1ccc(C(=O)NCc2ccccc2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 2095112,
+  "name": "N-benzyl-4-ethylbenzamide",
+  "title": "N-benzyl-4-ethylbenzamide",
+  "iupac_name": "N-benzyl-4-ethylbenzamide"
+ },
+ "NMR-176": {
+  "inchikey": "WQJDOTOVVFFPHT-UHFFFAOYSA-N",
+  "smiles": "CC(C)(C)COC(=O)c1ccc2ccccc2c1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 15582041,
+  "name": "2,2-dimethylpropyl naphthalene-2-carboxylate",
+  "title": null,
+  "iupac_name": "2,2-dimethylpropyl naphthalene-2-carboxylate"
+ },
+ "NMR-177": {
+  "inchikey": "KMJGSUZJTXVTIG-UHFFFAOYSA-N",
+  "smiles": "CCCCC(CC)CC(=O)c1ccc(OC)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 63411657,
+  "name": "3-ethyl-1-(4-methoxyphenyl)heptan-1-one",
+  "title": "3-Ethyl-1-(4-methoxyphenyl)heptan-1-one",
+  "iupac_name": "3-ethyl-1-(4-methoxyphenyl)heptan-1-one"
+ },
+ "NMR-178": {
+  "inchikey": "HDYZSSSUJVIAIU-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)Cc1nc2cc(Cl)cc([N+](=O)[O-])c2o1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-179": {
+  "inchikey": "SVFAEMXSECSIBN-UHFFFAOYSA-N",
+  "smiles": "O=C1CCC2(C1)c1occc1CCC21SCCCS1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-180": {
+  "inchikey": "NJCQEYMHUHMJDJ-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)Cc1nc2cc3ccccc3cc2o1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-181": {
+  "inchikey": "RVXZTUAOPJDZBN-UHFFFAOYSA-N",
+  "smiles": "Cc1cc(=O)oc2cc(OCCC(C)(C)Br)ccc12",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-182": {
+  "inchikey": "YGICLPNGPGZANM-UHFFFAOYSA-N",
+  "smiles": "O=C(Nc1cccc2cccnc12)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 836104,
+  "name": "N-quinolin-8-ylbenzamide",
+  "title": "N-(quinolin-8-yl)benzamide",
+  "iupac_name": "N-quinolin-8-ylbenzamide"
+ },
+ "NMR-183": {
+  "inchikey": "HPHAMUSIFZFZAN-UHFFFAOYSA-N",
+  "smiles": "CCCC1=C(C#Cc2ccc(OC)cc2)COC1=O",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-184": {
+  "inchikey": "KMVJYVZZNFNCPO-UHFFFAOYSA-N",
+  "smiles": "Cc1cc(OCCCCCC(C)(C)Br)cc(C)c1Cl",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-185": {
+  "inchikey": "YOJFROSQHTWAMC-UHFFFAOYSA-N",
+  "smiles": "COc1c(C(=O)c2ccccc2)cccc1C(C)C",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 15691531,
+  "name": "(2-methoxy-3-propan-2-ylphenyl)-phenylmethanone",
+  "title": "(3-Isopropyl-2-methoxyphenyl)(phenyl)methanone",
+  "iupac_name": "(2-methoxy-3-propan-2-ylphenyl)-phenylmethanone"
+ },
+ "NMR-186": {
+  "inchikey": "STXWGVPTCGQNPD-UHFFFAOYSA-N",
+  "smiles": "CC(C)(Br)CCOc1ccc(-c2ccccc2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 177252909,
+  "name": "1-(3-bromo-3-methylbutoxy)-4-phenylbenzene",
+  "title": "1-(3-Bromo-3-methylbutoxy)-4-phenylbenzene",
+  "iupac_name": "1-(3-bromo-3-methylbutoxy)-4-phenylbenzene"
+ },
+ "NMR-187": {
+  "inchikey": "JDUQFBFLVHWWJF-UHFFFAOYSA-N",
+  "smiles": "CCCCCCC(C)OC(=O)c1ccc(CC)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-188": {
+  "inchikey": "XKFNIAXSYPNDFL-UHFFFAOYSA-N",
+  "smiles": "CCCCC(CC)CC(=O)c1ccc(C(C)C)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 55185827,
+  "name": "3-ethyl-1-(4-propan-2-ylphenyl)heptan-1-one",
+  "title": "3-Ethyl-1-(4-propan-2-ylphenyl)heptan-1-one",
+  "iupac_name": "3-ethyl-1-(4-propan-2-ylphenyl)heptan-1-one"
+ },
+ "NMR-189": {
+  "inchikey": "BURKJLASJKPLAN-UHFFFAOYSA-N",
+  "smiles": "Cn1nc(-c2ccc(Cl)cc2)c(Br)c1-c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 135065624,
+  "name": "4-bromo-3-(4-chlorophenyl)-1-methyl-5-phenylpyrazole",
+  "title": "4-Bromo-3-(4-chlorophenyl)-1-methyl-5-phenylpyrazole",
+  "iupac_name": "4-bromo-3-(4-chlorophenyl)-1-methyl-5-phenylpyrazole"
+ },
+ "NMR-190": {
+  "inchikey": "JVXQVTJHEDCGRT-PTNGSMBKSA-N",
+  "smiles": "COc1ccc(NC(=O)/C(F)=C/c2ccccc2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-191": {
+  "inchikey": "CPQOLPCJJCFBSZ-UHFFFAOYSA-N",
+  "smiles": "O=C(OCc1ccc2c(c1)OCO2)c1ccc(F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 756580,
+  "name": "1,3-benzodioxol-5-ylmethyl 4-fluorobenzoate",
+  "title": "1,3-Benzodioxol-5-ylmethyl 4-fluorobenzoate",
+  "iupac_name": "1,3-benzodioxol-5-ylmethyl 4-fluorobenzoate"
+ },
+ "NMR-192": {
+  "inchikey": "TZHMXRGRSPBBOU-UHFFFAOYSA-N",
+  "smiles": "COc1ccc(NC(=O)C(CC(C)(C)C)=C(F)F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-193": {
+  "inchikey": "AVJKMKQGJWFBLN-UHFFFAOYSA-N",
+  "smiles": "CCCCC(CC)CC(=O)c1ccc(C(F)(F)F)cc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 114963710,
+  "name": "3-ethyl-1-[4-(trifluoromethyl)phenyl]heptan-1-one",
+  "title": "3-Ethyl-1-[4-(trifluoromethyl)phenyl]heptan-1-one",
+  "iupac_name": "3-ethyl-1-[4-(trifluoromethyl)phenyl]heptan-1-one"
+ },
+ "NMR-194": {
+  "inchikey": "KADVADZLASEWTE-UHFFFAOYSA-N",
+  "smiles": "O=C(N=Nc1ccc2ccccc2c1)c1ccccc1",
+  "retrieved": "2026-12-17",
+  "status": "ok",
+  "cid": 129627610,
+  "name": "N-naphthalen-2-yliminobenzamide",
+  "title": "(E)-(naphthalen-2-yldiazenyl)(phenyl)methanone",
+  "iupac_name": "N-naphthalen-2-yliminobenzamide"
+ },
+ "NMR-195": {
+  "inchikey": "IJOTXGCSNKYGCF-UHFFFAOYSA-N",
+  "smiles": "C=C(F)C(=O)Nc1cc(C(C)(C)C)cc(C(C)(C)C)c1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-196": {
+  "inchikey": "JQEZTSOYRKIMQZ-LLVKDONJSA-N",
+  "smiles": "C[C@@H](F)C(=O)Nc1cc(C(C)(C)C)cc(C(C)(C)C)c1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-197": {
+  "inchikey": "HJTPFNGFCBMFNX-UHFFFAOYSA-N",
+  "smiles": "Cc1ccc(S(=O)(=O)OCCCCCC(C)(C)Br)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-198": {
+  "inchikey": "FUYBEFQPOWPIQS-HNNXBMFYSA-N",
+  "smiles": "COc1ccc(NC(=O)[C@@H](F)Cc2ccccc2)cc1",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-199": {
+  "inchikey": "HWPRANMGPNWLJD-UHFFFAOYSA-N",
+  "smiles": "CC#Cc1cc(Cl)ccc1-c1ccccc1C=C(C)C",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ },
+ "NMR-200": {
+  "inchikey": "SGWCLTWQOOHLPU-UHFFFAOYSA-N",
+  "smiles": "C#Cc1ccccc1-c1ccc(OC)cc1C=C(C)C",
+  "retrieved": "2026-12-17",
+  "status": "not_in_pubchem"
+ }
+}
