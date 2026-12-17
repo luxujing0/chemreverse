@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   BookOpen,
   Bot,
   Compass,
   FlaskConical,
+  HelpCircle,
   LayoutDashboard,
   Moon,
   Sun,
@@ -16,6 +17,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { api } from './api/client';
+import { GuidedTour, type TourStep } from './components/GuidedTour';
 import { NmrCheatSheetModal } from './components/NmrCheatSheetModal';
 import { CaseSolverPage } from './pages/CaseSolverPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -47,6 +49,7 @@ export function App() {
   const [newMajor, setNewMajor] = useState('化学专业 / 有机波谱解析');
   const [creatingProfile, setCreatingProfile] = useState(false);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       return localStorage.getItem('chemreverse_theme') === 'light' ? 'light' : 'dark';
@@ -80,6 +83,93 @@ export function App() {
       // ignore storage errors
     }
   }, [studentId]);
+
+  // First visit in this browser: offer the walkthrough once (the ? button replays it).
+  useEffect(() => {
+    let seen = true;
+    try {
+      seen = localStorage.getItem('chemreverse_tour_done') === '1';
+    } catch {
+      // storage blocked: do not nag on every load
+    }
+    if (seen) return;
+    const t = setTimeout(() => setTourOpen(true), 900);
+    return () => clearTimeout(t);
+  }, []);
+
+  const closeTour = () => {
+    setTourOpen(false);
+    try {
+      localStorage.setItem('chemreverse_tour_done', '1');
+      // The tour already covers the case page's one-line tip bar.
+      localStorage.setItem('chemreverse_onboard_dismissed', '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const tourSteps = useMemo<TourStep[]>(
+    () => [
+      {
+        title: '欢迎来到氢语者 ChemReverse 👋',
+        body: (
+          <>
+            在这里，你将像侦探一样从 <strong>¹H NMR 谱图</strong>反推分子结构。题库包含可溯源的真实实验谱与标注清楚的教学模拟谱，答案由 RDKit 确定性判定。花 1 分钟认识一下主要功能？
+          </>
+        ),
+        before: () => setActiveTab('dashboard'),
+      },
+      {
+        title: '七个功能区',
+        body: '学习主页看进度与推荐；知识体系按考点刷题；CASE 解谱是主战场；闪电战、量子模拟用来热身和直观理解；AI 导师随时答疑；知识画像记录你的成长。',
+        targets: ['nav'],
+        before: () => setActiveTab('dashboard'),
+      },
+      {
+        title: '新同学先做 6 题诊断',
+        body: '大约 3 分钟。系统据此定位薄弱知识点，之后的推荐题会围绕它们安排。',
+        targets: ['diagnostic'],
+        optional: true,
+        before: () => setActiveTab('dashboard'),
+      },
+      {
+        title: '每日挑战',
+        body: '每天一道全站相同的题。首次解出额外加经验，连续打卡还能点亮连续天数和成就徽章。',
+        targets: ['daily'],
+        optional: true,
+        before: () => setActiveTab('dashboard'),
+      },
+      {
+        title: '谱图是你的线索',
+        body: '点击峰即可选中信号；滚轮或双指缩放，横向拖动框选放大，双击复位。「D₂O 振摇」能让活泼氢（OH、NH、COOH）的峰消失。',
+        targets: ['spectrum'],
+        before: () => setActiveTab('case'),
+      },
+      {
+        title: '三步解题',
+        body: '① 逐峰判断位移环境、积分、裂分和偶合对象 → ② 勾选结构片段，自动扣减原子数和不饱和度 → ③ 选出或手绘分子结构提交，由 RDKit 判定对错。',
+        targets: ['workflow', 'workflow-mobile'],
+        before: () => setActiveTab('case'),
+      },
+      {
+        title: '卡住了？问 AI 导师',
+        body: '提示分 4 级逐步加深，前 3 级不会说出答案。不看提示独立解出，还能拿到额外经验。',
+        targets: ['tutor', 'tutor-mobile'],
+        before: () => setActiveTab('case'),
+      },
+      {
+        title: '闪电战热身',
+        body: '60 秒快问快答：化学位移区间、n+1 裂分、D₂O 交换。连击越多分越高，刷新个人最佳吧！',
+        targets: ['tab-blitz'],
+      },
+      {
+        title: '准备好了！',
+        body: '建议从学习主页的推荐题或每日挑战开始。右上角的「?」按钮可以随时重看这段引导。',
+        before: () => setActiveTab('dashboard'),
+      },
+    ],
+    []
+  );
 
   useEffect(() => {
     api
@@ -195,6 +285,16 @@ export function App() {
 
             <button
               type="button"
+              onClick={() => setTourOpen(true)}
+              className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-slate-200 hover:border-cyan-500/50 transition"
+              title="重看新手引导"
+              aria-label="新手引导"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-cyan-400" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-slate-200 hover:border-cyan-500/50 transition"
               title={theme === 'dark' ? '切换至教材亮色白底谱图模式' : '切换至深色实验室模式'}
@@ -222,6 +322,7 @@ export function App() {
             controls, and a clipped first/last tab is easy to miss. Scrolls on phones. */}
         <nav
           aria-label="主导航"
+          data-tour="nav"
           className="max-w-7xl mx-auto px-2 sm:px-6 flex items-end gap-0.5 sm:gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {navItems.map((item) => {
@@ -230,6 +331,7 @@ export function App() {
               <button
                 key={item.key}
                 type="button"
+                data-tour={`tab-${item.key}`}
                 onClick={() => setActiveTab(item.key)}
                 aria-current={active ? 'page' : undefined}
                 ref={active ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
@@ -287,6 +389,7 @@ export function App() {
         )}
       </main>
 
+      <GuidedTour steps={tourSteps} open={tourOpen} onClose={closeTour} />
       <NmrCheatSheetModal open={cheatSheetOpen} onClose={() => setCheatSheetOpen(false)} />
 
       {/* Create Independent Student Profile Modal */}

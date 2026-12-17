@@ -59,7 +59,7 @@ export const DashboardPage: React.FC<Props> = ({
     <div className="space-y-6">
       {/* Initial Diagnostic Banner */}
       {!student.diagnostic_completed && (
-        <div className="cr-hero rounded-2xl border border-cyan-500/40 bg-gradient-to-r from-cyan-950/70 via-slate-900 to-indigo-950/60 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div data-tour="diagnostic" className="cr-hero rounded-2xl border border-cyan-500/40 bg-gradient-to-r from-cyan-950/70 via-slate-900 to-indigo-950/60 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
               <Sparkles className="w-4 h-4" />
@@ -119,7 +119,11 @@ export const DashboardPage: React.FC<Props> = ({
         )}
       </div>
 
-      {data.game?.daily_challenge && <DailyChallengeCard daily={data.game.daily_challenge} onOpen={onOpenCase} />}
+      {data.game?.daily_challenge && (
+        <div data-tour="daily">
+          <DailyChallengeCard daily={data.game.daily_challenge} onOpen={onOpenCase} />
+        </div>
+      )}
 
       {/* Main Two-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

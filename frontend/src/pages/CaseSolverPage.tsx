@@ -3,7 +3,9 @@ import {
   AlertCircle,
   ArrowRight,
   Award,
+  Bot,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   EyeOff,
   FlaskConical,
@@ -120,7 +122,31 @@ export const CaseSolverPage: React.FC<Props> = ({
     }
   });
   const [loading, setLoading] = useState(true);
+  // Below xl the tutor lives in a bottom sheet instead of the right-hand column.
+  const [tutorOpen, setTutorOpen] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  // A fresh verdict appears below the step card; bring it into view (on phones it is
+  // otherwise a long scroll away from the submit button).
+  useEffect(() => {
+    if (result) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [result?.attempt_id]);
+
+  useEffect(() => {
+    if (!tutorOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTutorOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [tutorOpen]);
 
   useEffect(() => {
     api.listCases(studentId).then((r) => {
@@ -156,6 +182,7 @@ export const CaseSolverPage: React.FC<Props> = ({
     setHintsUsed(0);
     setMaxHintLevel(0);
     setEvents([]);
+    setTutorOpen(false);
     startTimeRef.current = Date.now();
 
     api
@@ -224,6 +251,14 @@ export const CaseSolverPage: React.FC<Props> = ({
     );
   };
 
+  // Used by the phone/tablet bottom bar: switch step and bring the step card into view.
+  const goStep = (next: WorkflowStep) => {
+    setStep(next);
+    requestAnimationFrame(() =>
+      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    );
+  };
+
   const handleSubmit = async () => {
     if (!detail) return;
     if (!selectedOptionId && !customSmiles.trim()) return;
@@ -270,11 +305,19 @@ export const CaseSolverPage: React.FC<Props> = ({
   }
 
   const activeDraft = selectedSignal ? drafts[selectedSignal.label] : null;
+  const signals = detail.spectrum.signals;
+  const signalIndex = selectedSignal ? signals.findIndex((s) => s.label === selectedSignal.label) : -1;
+  const selectSignalAt = (i: number) => {
+    const sig = signals[i];
+    if (!sig) return;
+    setSelectedSignal(sig);
+    logEvent('select_signal', { label: sig.label, via: 'peak_navigator' });
+  };
   const zeroHintSuccess = Boolean(result?.is_correct && (result.hints_used ?? hintsUsed) === 0);
   const blindSolved = Boolean(result?.is_correct && submitMode === 'sketcher' && !selectedOptionId);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-20 xl:pb-0">
       {/* Dismissible First-Time Onboarding Tip Bar */}
       {showOnboarding && (
         <div className="rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-200">
@@ -282,7 +325,7 @@ export const CaseSolverPage: React.FC<Props> = ({
             <span className="font-semibold text-cyan-300">🧪 实验室操作指南：</span>
             <span>① 谱图支持<strong>滚轮缩放 / 框选放大 / 双击复位</strong>（触屏：横向拖动框选、双指缩放）</span>
             <span>② 点 <strong>D₂O 振摇</strong>按钮（键盘 <strong>D</strong>）检测活泼氢</span>
-            <span>③ <span className="hidden lg:inline">右侧</span><span className="lg:hidden">页面下方</span>的 <strong>AI 导师</strong> 提供 4 级渐进提示，绝不直接剧透</span>
+            <span>③ <span className="hidden xl:inline">右侧的</span><span className="xl:hidden">底部栏的</span> <strong>AI 导师</strong> 提供 4 级渐进提示，绝不直接剧透</span>
           </div>
           <button
             type="button"
@@ -355,6 +398,7 @@ export const CaseSolverPage: React.FC<Props> = ({
       </div>
 
       {/* Star Visual Centerpiece: Interactive SVG ¹H NMR Spectrum */}
+      <div data-tour="spectrum">
       <NmrSpectrumViewer
         spectrum={detail.spectrum}
         selectedSignalLabel={selectedSignal?.label || null}
@@ -366,12 +410,13 @@ export const CaseSolverPage: React.FC<Props> = ({
         }}
         onLogEvent={logEvent}
       />
+      </div>
 
       {/* Two-Column Workspace: Left = 3-Step Tabbed Reasoning, Right = AI Tutor */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <div className="xl:col-span-7 space-y-4">
-          {/* 3-Step Guided Workflow Tab Bar */}
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1.5">
+        <div ref={workspaceRef} className="xl:col-span-7 space-y-4 scroll-mt-28">
+          {/* 3-Step Guided Workflow Tab Bar (below xl the fixed bottom bar takes over) */}
+          <div data-tour="workflow" className="hidden xl:grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1.5">
             <button
               type="button"
               onClick={() => setStep(1)}
@@ -432,6 +477,34 @@ export const CaseSolverPage: React.FC<Props> = ({
                   δ {selectedSignal.ppm.toFixed(2)} ppm
                 </span>
               </div>
+
+              {/* Peak chips: below xl the spectrum's own peak list has usually scrolled away. */}
+              {signals.length > 1 && (
+                <div className="xl:hidden -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {signals.map((s, i) => {
+                    const active = i === signalIndex;
+                    const done = analyzedLabels.includes(s.label);
+                    return (
+                      <button
+                        key={s.label}
+                        type="button"
+                        onClick={() => selectSignalAt(i)}
+                        aria-pressed={active}
+                        className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-mono transition ${
+                          active
+                            ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                            : done
+                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                            : 'border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-500'
+                        }`}
+                      >
+                        {done && !active ? '✓ ' : ''}
+                        {s.label} · {s.ppm.toFixed(2)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -528,7 +601,31 @@ export const CaseSolverPage: React.FC<Props> = ({
 
               <SplittingTreeVisualizer signal={selectedSignal} />
 
-              <div className="flex justify-end pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-1.5">
+                  {signals.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => selectSignalAt(signalIndex - 1)}
+                        disabled={signalIndex <= 0}
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-35"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                        上一峰
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => selectSignalAt(signalIndex + 1)}
+                        disabled={signalIndex >= signals.length - 1}
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-35"
+                      >
+                        下一峰
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => setStep(2)}
@@ -782,7 +879,8 @@ export const CaseSolverPage: React.FC<Props> = ({
           {result && (
             <div
               key={result.attempt_id}
-              className={`rounded-2xl border p-5 space-y-4 ${
+              ref={resultRef}
+              className={`scroll-mt-28 rounded-2xl border p-5 space-y-4 ${
                 result.is_correct
                   ? 'border-emerald-500/40 bg-emerald-500/10'
                   : 'cr-shake border-amber-500/40 bg-amber-500/10'
@@ -940,9 +1038,27 @@ export const CaseSolverPage: React.FC<Props> = ({
           )}
         </div>
 
-        {/* Right Column: AI Personal Tutor & 4-Tier Hint Ladder */}
-        <div className="xl:col-span-5 xl:sticky xl:top-20">
+        {/* Right Column: AI Personal Tutor & 4-Tier Hint Ladder. Below xl the same panel
+            (kept mounted, so its chat survives) becomes a bottom sheet. */}
+        {tutorOpen && (
+          <div
+            className="xl:hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm"
+            onClick={() => setTutorOpen(false)}
+            aria-hidden
+          />
+        )}
+        <div
+          data-tour="tutor"
+          role={tutorOpen ? 'dialog' : undefined}
+          aria-label={tutorOpen ? 'AI 导师' : undefined}
+          className={`xl:col-span-5 xl:sticky xl:top-28 xl:block ${
+            tutorOpen
+              ? 'cr-sheet bg-slate-900 fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto rounded-t-2xl shadow-2xl xl:static xl:max-h-none xl:overflow-visible xl:rounded-none xl:shadow-none xl:z-auto'
+              : 'hidden'
+          }`}
+        >
           <TutorPanel
+            onClose={tutorOpen ? () => setTutorOpen(false) : undefined}
             studentId={studentId}
             caseId={detail.id}
             currentAnalysis={drafts}
@@ -955,6 +1071,54 @@ export const CaseSolverPage: React.FC<Props> = ({
           />
         </div>
       </div>
+
+      {/* Phone/tablet bottom bar: the three steps and the tutor stay one tap away
+          wherever the page is scrolled. */}
+      <nav
+        aria-label="解谱步骤"
+        data-tour="workflow-mobile"
+        className="xl:hidden fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/90 backdrop-blur px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+      >
+        <div className="max-w-3xl mx-auto grid grid-cols-4 gap-1">
+          {([
+            { n: 1 as WorkflowStep, label: '逐峰分析', icon: ListChecks, badge: `${analyzedLabels.length}/${signals.length}` },
+            { n: 2 as WorkflowStep, label: '片段拼图', icon: Puzzle, badge: selectedFragments.length ? String(selectedFragments.length) : '' },
+            { n: 3 as WorkflowStep, label: '提交结构', icon: Send, badge: result ? (result.is_correct ? '✓' : '!') : '' },
+          ]).map(({ n, label, icon: Icon, badge }) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => goStep(n)}
+              aria-current={step === n ? 'step' : undefined}
+              className={`relative flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
+                step === n ? 'bg-cyan-500/15 text-cyan-200' : 'text-slate-400'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{label}</span>
+              {badge && (
+                <span className="absolute top-0.5 right-1 rounded-full bg-slate-800 px-1 text-[9px] font-mono text-slate-300">
+                  {badge}
+                </span>
+              )}
+            </button>
+          ))}
+          <button
+            type="button"
+            data-tour="tutor-mobile"
+            onClick={() => setTutorOpen(true)}
+            className="relative flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium text-amber-200 bg-amber-500/10"
+          >
+            <Bot className="w-4 h-4" />
+            <span>AI 导师</span>
+            {hintsUsed > 0 && (
+              <span className="absolute top-0.5 right-1 rounded-full bg-amber-500/25 px-1 text-[9px] font-mono">
+                {hintsUsed}
+              </span>
+            )}
+          </button>
+        </div>
+      </nav>
 
       <MicroQuizModal kpCode={microQuizKp} onClose={() => setMicroQuizKp(null)} />
       <CaseExplorerModal

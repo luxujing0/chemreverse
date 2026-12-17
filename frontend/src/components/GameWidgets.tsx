@@ -134,7 +134,10 @@ export const RewardBurst: React.FC<{ reward: AttemptReward; celebrate: boolean }
     () =>
       Array.from({ length: 26 }, (_, i) => {
         const angle = (i / 26) * Math.PI * 2 + Math.random() * 0.3;
-        const dist = 90 + Math.random() * 140;
+        // Shrink the spread on narrow screens so no particle passes the viewport edge
+        // (that briefly gave phones a horizontal scrollbar).
+        const reach = Math.min(1, (window.innerWidth / 2 - 24) / 230);
+        const dist = (90 + Math.random() * 140) * reach;
         return {
           id: i,
           text: PARTICLES[i % PARTICLES.length],

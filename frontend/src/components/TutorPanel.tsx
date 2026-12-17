@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bot, Lightbulb, Send, Sparkles, User } from 'lucide-react';
+import { Bot, Lightbulb, Send, Sparkles, User, X } from 'lucide-react';
 import { api } from '../api/client';
 import { RichText } from '../utils/richText';
 import type { TutorMessage } from '../types/nmr';
@@ -10,6 +10,8 @@ interface Props {
   currentAnalysis: Record<string, unknown>;
   reasoningText: string;
   onHintUsed: (level: number) => void;
+  /** Given when the panel is shown as a bottom sheet: renders a close button. */
+  onClose?: () => void;
 }
 
 const HINT_STEPS = [
@@ -25,6 +27,7 @@ export const TutorPanel: React.FC<Props> = ({
   currentAnalysis,
   reasoningText,
   onHintUsed,
+  onClose,
 }) => {
   const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [input, setInput] = useState('');
@@ -85,7 +88,7 @@ export const TutorPanel: React.FC<Props> = ({
   };
 
   return (
-    <div className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 h-full min-h-[520px]">
+    <div className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 h-full min-h-[520px] max-xl:min-h-0">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
         <div className="flex items-center gap-2">
@@ -97,10 +100,20 @@ export const TutorPanel: React.FC<Props> = ({
             <p className="text-[11px] text-slate-400">循序渐进引导 · 拒绝直接剧透</p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
+        <span className="ml-auto inline-flex items-center gap-1 rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
           <Sparkles className="w-3 h-3 text-cyan-400" />
           4 级提示阶梯
         </span>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="ml-2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-800"
+            aria-label="关闭 AI 导师"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* 4-Level Progressive Hint Bar */}
