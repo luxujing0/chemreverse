@@ -40,6 +40,16 @@ RETIRED_CASES: dict[str, str] = {
         "Same integration fault as NMR-129: the C(=O)CH2 doublet (2H) is recorded as 1H and the "
         "branch CH (1H) as 2H; totals still match the formula."
     ),
+    # 2026-12-17 source verification (REVIEW_2026-12-14.md section 18): provenance, not chemistry.
+    "NMR-074": (
+        "Cited DOI 10.1021/acs.orglett.1028404 does not resolve at doi.org (handle API code 100) "
+        "and no other record of this peak list was found, so the experimental spectrum cannot be "
+        "traced to a publication. Re-enable once the original source is identified."
+    ),
+    "NMR-096": (
+        "Same untraceable source as NMR-074 (DOI 10.1021/acs.orglett.1028404 does not resolve). "
+        "The data look chemically consistent; withdrawn only because the source cannot be verified."
+    ),
 }
 
 RETIRED_CODES = frozenset(RETIRED_CASES)

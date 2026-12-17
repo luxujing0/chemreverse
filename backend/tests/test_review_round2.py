@@ -392,7 +392,9 @@ def test_all_active_experimental_cases_are_curated():
     curation = json.loads((SNAPSHOT.parent / "nmrexp_curation_2026-12-14.json").read_text(encoding="utf-8"))["cases"]
     active = {c["code"] for c in EXPERIMENTAL} - RETIRED_CODES
     assert active <= set(curation), sorted(active - set(curation))
-    assert not set(curation) & RETIRED_CODES
+    # Cases withdrawn for a structure/spectrum mismatch were never curated; NMR-074/096 were
+    # withdrawn later for an untraceable source and keep their curation for re-enabling.
+    assert not set(curation) & (RETIRED_CODES - {"NMR-074", "NMR-096"})
     assert {"NMR-029", "NMR-129", "NMR-130", "NMR-193"} <= RETIRED_CODES
     for c in EXPERIMENTAL:
         if c["code"] in active:

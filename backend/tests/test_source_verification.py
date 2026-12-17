@@ -98,6 +98,13 @@ def test_unreported_frequency_and_solvent_are_not_filled_in():
         assert "无法在 doi.org 解析" in CASES[code]["spectrum"]["data_source_note"], code
 
 
+def test_untraceable_cases_are_withdrawn():
+    from app.retired_cases import RETIRED_CODES
+
+    assert set(PROV["doi_unresolved"]) == {"NMR-074", "NMR-096"}
+    assert set(PROV["doi_unresolved"]) <= RETIRED_CODES
+
+
 def test_replaced_peak_lists_match_their_new_record():
     for code, swap in PROV["record_swap"].items():
         case = CASES[code]
