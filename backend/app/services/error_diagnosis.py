@@ -259,11 +259,11 @@ def diagnose_attempt(
                 )
                 kp_outcomes["multiplicity"] = False
 
-        # Coupling partner check. Experimental partners were inferred automatically from
-        # equal J values (not curated), so they are never graded as right/wrong.
+        # Coupling partner check. Experimental partners are structure-based AI curation
+        # still awaiting human review, so they are recorded but not graded as right/wrong.
         if item.coupled_to_guess and experimental:
             correct_judgments.append(
-                f"信号 {sig.label} 的偶合配对已记录（实验题偶合对象未经人工归属，不计分；请用相等 J 值与相邻关系自行核对）。"
+                f"信号 {sig.label} 的偶合配对已记录（实验题的偶合对象由 AI 依据结构核对、尚待人工复核，暂不计分；请用相等 J 值与相邻关系自行核对）。"
             )
         elif item.coupled_to_guess:
             total_checks += 1

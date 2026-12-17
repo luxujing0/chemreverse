@@ -11,6 +11,10 @@ What it changes (deterministic, idempotent):
    automatically (|ΔJ| <= 0.3 Hz) and are not curated assignments.
 
 3. multiplicity_zh: fixes two mistranslated derived labels (br, p).
+4. coupled_to: replaces the J-value-matched partners with the structure-based pairs from the
+   curation file ("coupling"), when the case has them.  Every pair must name two existing
+   signals and at least one of them must report a J value (the pair explains a reported
+   splitting); otherwise the run aborts.
 
 What it never changes: experimental signal data (ppm, integration, multiplicity, J), the
 target structure, provenance fields (subtitle, data_source_note, DOI / FairNMR ids,
@@ -89,7 +93,7 @@ def _build_steps(case: dict, curated: bool = False) -> list[str]:
         lines = [f"{_fmt_signal_long(s).rstrip('。')} → {s['chemical_environment']}。" for s in sigs]
         note = (
             "注：逐峰归属由 AI 化学审查依据目标结构给出，实验数值未改动，待课程老师复核；"
-            "偶合对象仍为按 J 值自动推断。"
+            "偶合对象同样依据结构核对，只列出能解释已报告 J 裂分的偶合。"
         )
     else:
         lines = [_fmt_signal_long(s) for s in sigs]
@@ -139,9 +143,26 @@ def _apply_curation(case: dict, curated: dict) -> None:
         s["explanation"] = f"{base}{CURATION_TAG}。"
 
 
+def _apply_coupling(case: dict, pairs: list[str]) -> None:
+    sig = {s["label"]: s for s in case["spectrum"]["signals"]}
+    partners: dict[str, set[str]] = {lbl: set() for lbl in sig}
+    for pair in pairs:
+        x, y = pair.split("|")
+        assert x in sig and y in sig, f"{case['code']}: unknown label in {pair}"
+        assert sig[x]["j_values_hz"] or sig[y]["j_values_hz"], (
+            f"{case['code']}: {pair} explains no reported splitting (neither signal has J)"
+        )
+        partners[x].add(y)
+        partners[y].add(x)
+    for lbl, s in sig.items():
+        s["coupled_to"] = sorted(partners[lbl])
+
+
 def refine(cases: list[dict]) -> list[dict]:
     bank = [c["target_smiles"] for c in cases]
-    curation = json.loads(CURATION.read_text(encoding="utf-8"))["cases"] if CURATION.exists() else {}
+    cur_doc = json.loads(CURATION.read_text(encoding="utf-8")) if CURATION.exists() else {}
+    curation = cur_doc.get("cases", {})
+    coupling = cur_doc.get("coupling", {})
     for case in cases:
         if case["spectrum"].get("data_source_type") != "experimental_nmrexp":
             continue
@@ -156,6 +177,8 @@ def refine(cases: list[dict]) -> list[dict]:
         curated = curation.get(case["code"])
         if curated:
             _apply_curation(case, curated)
+        if case["code"] in coupling:
+            _apply_coupling(case, coupling[case["code"]])
         case["candidate_options"] = _build_options(case, bank)
         case["hints"] = _build_hints(case)
         case["step_by_step_solution"] = _build_steps(case, curated=bool(curated))

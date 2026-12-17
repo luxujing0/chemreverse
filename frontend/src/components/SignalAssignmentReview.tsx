@@ -101,7 +101,7 @@ export const SignalAssignmentReview: React.FC<Props> = ({
                   <div className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-sky-300">
                     <Link2 className="w-3 h-3" />
                     偶合伙伴：{sig.coupled_to.join(', ')}
-                    {experimental && <span className="text-slate-400">（按相等 J 值自动推断，仅供参考）</span>}
+                    {experimental && <span className="text-slate-400">（依据结构与已报告的 J 核对，AI 审查待人工复核）</span>}
                   </div>
                 )}
               </button>

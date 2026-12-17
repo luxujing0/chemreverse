@@ -397,3 +397,46 @@ def test_all_active_experimental_cases_are_curated():
     for c in EXPERIMENTAL:
         if c["code"] in active:
             assert all("｜归属（AI 化学审查" in s["explanation"] for s in c["spectrum"]["signals"]), c["code"]
+
+
+def test_experimental_coupling_partners_are_curated():
+    """Every active experimental case that reports a J value has structure-based coupling
+    pairs; partners are mutual and each pair explains a reported splitting."""
+    from app.retired_cases import RETIRED_CODES
+
+    coupling = json.loads((SNAPSHOT.parent / "nmrexp_curation_2026-12-14.json").read_text(encoding="utf-8"))["coupling"]
+    for c in EXPERIMENTAL:
+        if c["code"] in RETIRED_CODES:
+            continue
+        sig = {s["label"]: s for s in c["spectrum"]["signals"]}
+        if any(s["j_values_hz"] for s in sig.values()):
+            assert c["code"] in coupling, c["code"]
+        for lbl, s in sig.items():
+            for p in s["coupled_to"]:
+                assert lbl in sig[p]["coupled_to"], (c["code"], lbl, p)
+                assert s["j_values_hz"] or sig[p]["j_values_hz"], (c["code"], lbl, p)
+    nmr131 = {s["label"]: s for s in next(c for c in EXPERIMENTAL if c["code"] == "NMR-131")["spectrum"]["signals"]}
+    # The vinyl H (t, 7.6 Hz) couples the allylic CH2 only, not the terminal CH3.
+    assert nmr131["H-a"]["coupled_to"] == ["H-f"]
+    assert nmr131["H-f"]["coupled_to"] == ["H-a", "H-g"]
+
+
+def test_reseed_updates_coupling_partners_on_existing_database():
+    """A database seeded before the coupling curation gets the curated partners at startup."""
+    from app.database import SessionLocal
+    from app.models import Case
+    from app.seed_data import seed_database
+
+    with TestClient(app):
+        pass  # make sure the schema and seed data exist
+    db = SessionLocal()
+    try:
+        case = db.query(Case).filter(Case.code == "NMR-131").one()
+        sig = next(s for s in case.spectrum.signals if s.label == "H-a")
+        sig.coupled_to = ["H-f", "H-g"]  # the old J-matched (wrong) partners
+        db.commit()
+        seed_database(db)
+        db.refresh(sig)
+        assert sig.coupled_to == ["H-f"]
+    finally:
+        db.close()

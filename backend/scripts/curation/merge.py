@@ -26,8 +26,22 @@ def main() -> None:
                 lbl: {"shift_category": v[0], "chemical_environment": v[1], "assignment_fragment": v[2]}
                 for lbl, v in sigs.items()
             }
+    # Coupling partners (couplingN.py): code -> sorted ["H-a|H-c", ...] pairs.
+    cbatches = data["_meta"].setdefault("coupling_batches", {})
+    coupling = data.setdefault("coupling", {})
+    for path in sorted(HERE.glob("coupling*.py")):
+        mod = importlib.import_module(path.stem)
+        cbatches[mod.BATCH] = sorted(mod.P)
+        for code, spec in mod.P.items():
+            pairs = set()
+            for tok in spec.split():
+                x, y = sorted(tok.split("-"))
+                assert x != y, f"{code}: self pair {tok}"
+                pairs.add(f"H-{x}|H-{y}")
+            coupling[code] = sorted(pairs)
+    data["coupling"] = dict(sorted(coupling.items()))
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"{len(data['cases'])} curated cases")
+    print(f"{len(data['cases'])} curated cases; coupling partners for {len(data['coupling'])} cases")
 
 
 if __name__ == "__main__":

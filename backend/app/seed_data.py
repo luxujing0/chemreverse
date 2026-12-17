@@ -3480,7 +3480,7 @@ def seed_database(db: Session) -> None:
             for field in ("title", "subtitle", "candidate_options", "hints", "step_by_step_solution", "known_clues"):
                 if getattr(existing, field) != cdata[field]:
                     setattr(existing, field, cdata[field])
-            # Curated per-signal annotations (category / assignment) follow the source too;
+            # Curated per-signal annotations (category / assignment / coupling partners) follow the source too;
             # measured values (ppm, integration, multiplicity, J) are never touched here.
             if existing.spectrum is not None:
                 by_label = {s["label"]: s for s in cdata["spectrum"]["signals"]}
@@ -3488,7 +3488,9 @@ def seed_database(db: Session) -> None:
                     src = by_label.get(sig.label)
                     if src is None:
                         continue
-                    for field in ("shift_category", "chemical_environment", "assignment_fragment", "explanation"):
+                    for field in (
+                        "shift_category", "chemical_environment", "assignment_fragment", "explanation", "coupled_to",
+                    ):
                         if getattr(sig, field) != src[field]:
                             setattr(sig, field, src[field])
             continue

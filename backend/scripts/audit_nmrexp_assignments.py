@@ -7,7 +7,8 @@ chemist can curate them.  Checks:
 
   J    multiplicity vs. number of listed J values (s/br: 0, d/t/q/quint/sext/sept: 1,
        dd/dt/td: 2, ddd: 3, m: any)
-  CPL  coupled_to partners are mutual and share a J value (±0.6 Hz)
+  CPL  coupled_to partners are mutual, at least one of the two reports a J value, and when
+       both report J values they share one (±1.0 Hz; each pair reported once)
   INT  the integrations can be obtained by grouping the molecule's H atoms per carbon /
        heteroatom (a CH3 stays 3H; CH2 / NH2 may split into 1H + 1H), i.e. no signal
        needs a fraction of a methyl group and the structure can explain every signal
@@ -153,7 +154,9 @@ def audit_case(case: dict) -> list[str]:
             if s["label"] not in (other.get("coupled_to") or []):
                 flags.append(f"CPL {s['label']}→{p} not mutual")
             js, jo = s.get("j_values_hz") or [], other.get("j_values_hz") or []
-            if js and jo and not any(abs(a - b) <= 0.6 for a in js for b in jo):
+            if not js and not jo:
+                flags.append(f"CPL {s['label']}↔{p} neither signal reports a J value")
+            elif s["label"] < p and js and jo and not any(abs(a - b) <= 1.0 for a in js for b in jo):
                 flags.append(f"CPL {s['label']}↔{p} share no J value ({js} vs {jo})")
 
     mol = Chem.MolFromSmiles(case["target_smiles"])
@@ -198,7 +201,7 @@ def main() -> None:
         "检查项说明：",
         "",
         "- **J**：裂分类型与列出的 J 值个数不符（如 `dd` 只有 1 个 J）。",
-        "- **CPL**：偶合对象不互相对应，或两者没有相同的 J 值。注意：偶合对象原本就是按 J 值自动推断的，学生作答时不计分。",
+        "- **CPL**：偶合对象不互相对应、两个信号都没有报告 J，或两者都报告了 J 却没有相同的值（±1.0 Hz）。2026-12-16 起偶合对象已依据结构核对（`coupling` 字段），剩下的提示是来源数据 J 值本身不一致或只在一侧报告，逐条说明见 REVIEW 第十六节；学生作答时不计分。",
         "- **INT**：积分无法由分子中各原子上的氢组合得到（CH3 必须整组 3H；CH2、NH2 允许拆成 1H + 1H；旋转受阻与非对映异位已考虑）。出现这条通常说明目标结构与谱图不符，是最需要优先核对的一类。",
         "- 2026-12-14 化学审查已对原先 CAT 提示的 35 道题逐峰归属（`app/data/nmrexp_curation_2026-12-14.json`），并下架 EXP-15、NMR-017。",
         "- **J** 项为原始数据只列出部分 J 值（如 dd 只给 1 个），属于来源数据的不完整，审查未改动实验数值。",
