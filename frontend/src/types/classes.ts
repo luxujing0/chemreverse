@@ -3,6 +3,7 @@ export interface ClassroomInfo {
   name: string;
   join_code: string;
   created_at: string;
+  joining_open: boolean;
   member_count: number;
 }
 
@@ -11,6 +12,7 @@ export interface ClassStudentRow {
   display_name: string;
   joined_at: string;
   diagnostic_completed: boolean;
+  protected: boolean;
   xp: number;
   rank_title: string;
   streak_days: number;

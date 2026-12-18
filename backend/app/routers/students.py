@@ -1,7 +1,7 @@
 from collections import Counter
 from typing import Optional
 import uuid
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -23,7 +23,7 @@ from ..services.adaptive_engine import (
     get_mastery_map,
     recommend_next_case,
 )
-from ..services import gamification
+from ..services import gamification, ratelimit
 from ..services.micro_lessons import get_micro_lesson
 from ..retired_cases import RETIRED_CODES
 from ..services.provenance import redact_source_ids
@@ -66,10 +66,14 @@ def _student_brief(s: Student) -> dict:
     }
 
 
-def _classroom_by_join_code(db: Session, code: str) -> Classroom:
+def _classroom_by_join_code(db: Session, code: str, request: Request) -> Classroom:
+    ratelimit.check(request, "join_code")
     room = db.query(Classroom).filter(Classroom.join_code == normalize_join_code(code)).first()
     if not room:
+        ratelimit.record_failure(request, "join_code")
         raise HTTPException(status_code=404, detail="班级码不存在，请向老师核对")
+    if not room.joining_open:
+        raise HTTPException(status_code=403, detail="该班级已停止加入新成员，请联系老师")
     return room
 
 
@@ -84,12 +88,12 @@ def _join(db: Session, room: Classroom, student_id: int) -> None:
 
 
 @router.post("")
-def create_student(req: StudentCreateRequest, db: Session = Depends(get_db)):
+def create_student(req: StudentCreateRequest, request: Request, db: Session = Depends(get_db)):
     name = req.display_name.strip()
     if not name:
         raise HTTPException(status_code=400, detail="请输入有效的昵称")
     # Check the class code before creating anything, so a typo does not leave an orphan profile.
-    room = _classroom_by_join_code(db, req.join_code) if (req.join_code or "").strip() else None
+    room = _classroom_by_join_code(db, req.join_code, request) if (req.join_code or "").strip() else None
     username = f"stu_{uuid.uuid4().hex[:8]}"
     student = Student(
         username=username,
@@ -147,9 +151,11 @@ def list_students(db: Session = Depends(get_db)):
 
 
 @router.post("/login")
-def login_with_recovery_code(req: StudentLoginRequest, db: Session = Depends(get_db)):
+def login_with_recovery_code(req: StudentLoginRequest, request: Request, db: Session = Depends(get_db)):
+    ratelimit.check(request, "recovery_code")
     student = student_for_token(db, req.access_token)
     if student is None:
+        ratelimit.record_failure(request, "recovery_code")
         raise HTTPException(status_code=404, detail="恢复码无效，请检查是否输入完整")
     return _student_brief(student)
 
@@ -194,6 +200,7 @@ def list_my_classes(
 def join_class(
     student_id: int,
     req: JoinClassRequest,
+    request: Request,
     db: Session = Depends(get_db),
     token: Optional[str] = Depends(student_token_header),
 ):
@@ -201,7 +208,7 @@ def join_class(
     student = _get_student_or_404(db, student_id)
     if student.username in DEMO_USERNAMES:
         raise HTTPException(status_code=400, detail="演示档案不能加入班级；请新建你自己的档案")
-    room = _classroom_by_join_code(db, req.join_code)
+    room = _classroom_by_join_code(db, req.join_code, request)
     _join(db, room, student_id)
     db.commit()
     return {"id": room.id, "name": room.name}

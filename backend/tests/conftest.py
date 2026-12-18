@@ -50,3 +50,16 @@ def _request(self, method, url, *args, **kwargs):
 
 
 TestClient.request = _request
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    """Each test starts with no failed attempts on record (app.services.ratelimit)."""
+    from app.services import ratelimit
+
+    ratelimit.reset()
+    yield
+    ratelimit.reset()

@@ -132,6 +132,7 @@ export const ProfilePage: React.FC<Props> = ({
 
       <AccountCard
         studentId={studentId}
+        displayName={data.student.display_name}
         isDemo={isDemo}
         localToken={localToken}
         onProtected={(t) => onProtected?.(t)}

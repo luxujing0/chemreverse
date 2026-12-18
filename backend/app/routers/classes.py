@@ -4,6 +4,12 @@ A teacher creates a class and receives two codes: the join code (give it to stud
 and the teacher key (keep it; it opens this overview).  The overview only covers
 students who joined with the code, and only aggregates: no free-text reasoning and no
 tutor conversations are shown.
+
+With the teacher key the teacher can also (2026-12-18): stop or reopen joining, replace
+the teacher key, and issue a new recovery code to a member whose profile is protected
+(the student lost theirs).  The last one hands the profile to whoever holds the teacher
+key, which is the trust a student gives by joining the class; removed members are out
+of reach.
 """
 from __future__ import annotations
 
@@ -11,7 +17,7 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -25,12 +31,14 @@ from ..models import (
     KnowledgePoint,
     MasteryRecord,
     Student,
+    StudentCredential,
 )
-from ..services import gamification
+from ..services import gamification, ratelimit
 from ..services.access import (
     classroom_for_key,
     hash_secret,
     new_join_code,
+    new_student_token,
     new_teacher_key,
     teacher_key_header,
 )
@@ -49,6 +57,10 @@ class TeacherLoginRequest(BaseModel):
     teacher_key: str = Field(..., min_length=8, max_length=64)
 
 
+class ClassUpdateRequest(BaseModel):
+    joining_open: bool
+
+
 def _room_out(room: Classroom, db: Session) -> dict:
     members = db.query(ClassroomMember).filter(ClassroomMember.classroom_id == room.id).count()
     return {
@@ -56,6 +68,7 @@ def _room_out(room: Classroom, db: Session) -> dict:
         "name": room.name,
         "join_code": room.join_code,
         "created_at": room.created_at,
+        "joining_open": bool(room.joining_open),
         "member_count": members,
     }
 
@@ -83,11 +96,68 @@ def create_class(req: ClassCreateRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/teacher-login")
-def teacher_login(req: TeacherLoginRequest, db: Session = Depends(get_db)):
+def teacher_login(req: TeacherLoginRequest, request: Request, db: Session = Depends(get_db)):
+    ratelimit.check(request, "teacher_key")
     room = classroom_for_key(db, req.teacher_key)
     if room is None:
+        ratelimit.record_failure(request, "teacher_key")
         raise HTTPException(status_code=404, detail="教师密钥无效")
     return _room_out(room, db)
+
+
+@router.patch("/{classroom_id}")
+def update_class(
+    classroom_id: int,
+    req: ClassUpdateRequest,
+    db: Session = Depends(get_db),
+    teacher_key: Optional[str] = Depends(teacher_key_header),
+):
+    room = _room_for_teacher(db, classroom_id, teacher_key)
+    room.joining_open = req.joining_open
+    db.commit()
+    db.refresh(room)
+    return _room_out(room, db)
+
+
+@router.post("/{classroom_id}/rotate-key")
+def rotate_teacher_key(
+    classroom_id: int,
+    db: Session = Depends(get_db),
+    teacher_key: Optional[str] = Depends(teacher_key_header),
+):
+    """Replace the teacher key; the old one stops working at once."""
+    room = _room_for_teacher(db, classroom_id, teacher_key)
+    key = new_teacher_key()
+    room.teacher_key_hash = hash_secret(key)
+    db.commit()
+    out = _room_out(room, db)
+    out["teacher_key"] = key
+    return out
+
+
+@router.post("/{classroom_id}/members/{student_id}/reset-code")
+def reset_member_code(
+    classroom_id: int,
+    student_id: int,
+    db: Session = Depends(get_db),
+    teacher_key: Optional[str] = Depends(teacher_key_header),
+):
+    """Issue a new recovery code to a member who lost theirs; the old code stops working."""
+    _room_for_teacher(db, classroom_id, teacher_key)
+    member = (
+        db.query(ClassroomMember)
+        .filter(ClassroomMember.classroom_id == classroom_id, ClassroomMember.student_id == student_id)
+        .first()
+    )
+    if member is None:
+        raise HTTPException(status_code=404, detail="该学生不在这个班级")
+    cred = db.query(StudentCredential).filter(StudentCredential.student_id == student_id).first()
+    if cred is None:
+        raise HTTPException(status_code=400, detail="该学生的档案没有加密，不需要恢复码")
+    token = new_student_token()
+    cred.token_hash = hash_secret(token)
+    db.commit()
+    return {"student_id": student_id, "access_token": token}
 
 
 @router.delete("/{classroom_id}/members/{student_id}")
@@ -126,6 +196,10 @@ def class_overview(
     attempts = db.query(Attempt).filter(Attempt.student_id.in_(ids)).all() if ids else []
     mastery = db.query(MasteryRecord).filter(MasteryRecord.student_id.in_(ids)).all() if ids else []
     errors = db.query(ErrorRecord).filter(ErrorRecord.student_id.in_(ids)).all() if ids else []
+    protected_ids = (
+        {sid for (sid,) in db.query(StudentCredential.student_id).filter(StudentCredential.student_id.in_(ids))}
+        if ids else set()
+    )
 
     by_student: dict[int, list[Attempt]] = defaultdict(list)
     for a in attempts:
@@ -150,6 +224,7 @@ def class_overview(
                 "display_name": s.display_name,
                 "joined_at": member.joined_at,
                 "diagnostic_completed": s.diagnostic_completed,
+                "protected": s.id in protected_ids,
                 "xp": s.xp,
                 "rank_title": gamification.rank_info(s.xp)["title"],
                 "streak_days": gamification.current_streak(days, today),

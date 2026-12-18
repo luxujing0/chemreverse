@@ -73,6 +73,8 @@ describe('App accounts', () => {
     await screen.findByText('dashboard 77');
     expect(setStudentToken).toHaveBeenLastCalledWith('CR-WXYZ-WXYZ-WXYZ-WXYZ');
     await waitFor(() => expect(screen.queryByPlaceholderText('CR-XXXX-XXXX-XXXX-XXXX')).toBeNull());
+    // A returning student: the walkthrough is not offered again on the new device.
+    expect(JSON.parse(localStorage.getItem('chemreverse_tour_seen')!)).toContain('id:77');
   });
 
   it('falls back to an open profile when this browser lost the key of the saved one', async () => {

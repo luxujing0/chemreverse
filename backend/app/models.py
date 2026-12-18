@@ -246,6 +246,8 @@ class Classroom(Base):
     name = Column(String(80), nullable=False)
     join_code = Column(String(16), unique=True, nullable=False, index=True)
     teacher_key_hash = Column(String(64), unique=True, nullable=False, index=True)
+    # The teacher can stop new students joining once the class is complete.
+    joining_open = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=utcnow, nullable=False)
 
     members = relationship("ClassroomMember", back_populates="classroom", cascade="all, delete-orphan")

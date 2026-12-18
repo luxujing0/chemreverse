@@ -135,6 +135,25 @@ export const api = {
       headers: { 'X-Teacher-Key': teacherKey },
     }),
 
+  setClassJoining: (classroomId: number, joiningOpen: boolean, teacherKey: string) =>
+    request<ClassroomInfo>(`/classes/${classroomId}`, {
+      method: 'PATCH',
+      headers: { 'X-Teacher-Key': teacherKey },
+      body: JSON.stringify({ joining_open: joiningOpen }),
+    }),
+
+  rotateTeacherKey: (classroomId: number, teacherKey: string) =>
+    request<ClassroomInfo & { teacher_key: string }>(`/classes/${classroomId}/rotate-key`, {
+      method: 'POST',
+      headers: { 'X-Teacher-Key': teacherKey },
+    }),
+
+  resetMemberCode: (classroomId: number, studentId: number, teacherKey: string) =>
+    request<{ student_id: number; access_token: string }>(
+      `/classes/${classroomId}/members/${studentId}/reset-code`,
+      { method: 'POST', headers: { 'X-Teacher-Key': teacherKey } }
+    ),
+
   resetStudent: (studentId: number) =>
     request<{ status: string; student_id: number }>(`/students/${studentId}/reset`, {
       method: 'POST',

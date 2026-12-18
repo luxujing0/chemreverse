@@ -4,8 +4,13 @@ import {
   ArrowDownUp,
   Check,
   Copy,
+  Download,
+  Eye,
+  EyeOff,
   GraduationCap,
   KeyRound,
+  Lock,
+  LockOpen,
   Plus,
   RefreshCw,
   School,
@@ -16,6 +21,7 @@ import { api } from '../api/client';
 import { PageLoader } from '../components/PageLoader';
 import type { ClassOverview, ClassStudentRow } from '../types/classes';
 import { classStore, type StoredClass } from '../utils/profileStore';
+import { downloadText, recoveryCodeText, teacherKeyText } from '../utils/download';
 
 interface Props {
   onOpenCase: (caseId: number) => void;
@@ -54,6 +60,8 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
   const [overview, setOverview] = useState<ClassOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [showKey, setShowKey] = useState(false);
+  const [issued, setIssued] = useState<{ name: string; code: string } | null>(null);
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'solved_cases', desc: true });
 
   const active = classes.find((c) => c.id === activeId) ?? null;
@@ -78,6 +86,11 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    setShowKey(false);
+    setIssued(null);
+  }, [activeId]);
 
   const remember = (c: StoredClass) => {
     classStore.save(c);
@@ -135,6 +148,46 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
       load();
     } catch (err) {
       setError(err instanceof Error ? err.message : '移除失败');
+    }
+  };
+
+  const toggleJoining = async () => {
+    if (!active || !overview) return;
+    const next = !overview.classroom.joining_open;
+    if (!next && !window.confirm('停止加入后，班级码将不能再加入新学生（已加入的不受影响），之后可随时重新开放。')) return;
+    try {
+      const room = await api.setClassJoining(active.id, next, active.teacher_key);
+      setOverview((o) => (o ? { ...o, classroom: room } : o));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '操作失败');
+    }
+  };
+
+  const rotateKey = async () => {
+    if (!active) return;
+    if (!window.confirm('换一个新的教师密钥？旧密钥立即失效：其他设备上已打开的这个班级需要用新密钥重新打开。')) return;
+    try {
+      const r = await api.rotateTeacherKey(active.id, active.teacher_key);
+      remember({ ...active, teacher_key: r.teacher_key });
+      setShowKey(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '更换失败');
+    }
+  };
+
+  const issueCode = async (s: ClassStudentRow) => {
+    if (!active) return;
+    if (
+      !window.confirm(
+        `为「${s.display_name}」生成新的恢复码？旧恢复码立即失效。请确认是学生本人丢失了恢复码，并当面或私下把新码交给他。`
+      )
+    )
+      return;
+    try {
+      const r = await api.resetMemberCode(active.id, s.id, active.teacher_key);
+      setIssued({ name: s.display_name, code: r.access_token });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '生成失败');
     }
   };
 
@@ -219,7 +272,7 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
         <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-2 text-xs text-slate-200">
           <div className="font-semibold text-emerald-300">班级「{justCreated.name}」已创建</div>
           <p>
-            把<strong>班级码</strong>发给学生；<strong>教师密钥</strong>请自己保存好（本浏览器已记住），换设备时用它打开班级，丢失后无法找回，也不要发给学生。
+            把<strong>班级码</strong>发给学生；<strong>教师密钥</strong>请自己保存好（本浏览器已记住，之后也可在班级页查看），换设备时用它打开班级；不要发给学生。
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => copy('join', justCreated.join_code)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono">
@@ -231,9 +284,24 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
               {copied === 'key' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </div>
-          <button type="button" onClick={() => setJustCreated(null)} className="text-emerald-300 hover:underline">
-            我已保存
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                downloadText(
+                  `ChemReverse-教师密钥-${justCreated.name}.txt`,
+                  teacherKeyText(justCreated.name, justCreated.join_code, justCreated.teacher_key)
+                )
+              }
+              className="inline-flex items-center gap-1 text-emerald-300 hover:underline"
+            >
+              <Download className="w-3.5 h-3.5" />
+              下载为文本文件
+            </button>
+            <button type="button" onClick={() => setJustCreated(null)} className="text-emerald-300 hover:underline">
+              我已保存
+            </button>
+          </div>
         </div>
       )}
 
@@ -296,11 +364,35 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
       {active && overview && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/80 px-4 py-3">
-            <div className="text-sm font-semibold text-white">{overview.classroom.name}</div>
+            <div className="text-sm font-semibold text-white">
+              {overview.classroom.name}
+              {!overview.classroom.joining_open && (
+                <span className="ml-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-normal text-amber-300">
+                  已停止加入
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <button type="button" onClick={() => copy('join2', overview.classroom.join_code)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-cyan-200">
+              <button type="button" onClick={() => copy('join2', overview.classroom.join_code)} className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono ${overview.classroom.joining_open ? 'text-cyan-200' : 'text-slate-500 line-through'}`}>
                 班级码 {overview.classroom.join_code}
                 {copied === 'join2' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={toggleJoining}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-slate-300 hover:bg-slate-800"
+              >
+                {overview.classroom.joining_open ? <Lock className="w-3.5 h-3.5" /> : <LockOpen className="w-3.5 h-3.5" />}
+                {overview.classroom.joining_open ? '停止加入' : '重新开放加入'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowKey((v) => !v)}
+                aria-expanded={showKey}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-slate-300 hover:bg-slate-800"
+              >
+                {showKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                教师密钥
               </button>
               <button type="button" onClick={() => forget(active)} className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-slate-400 hover:bg-slate-800">
                 <Trash2 className="w-3.5 h-3.5" />
@@ -308,6 +400,60 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
               </button>
             </div>
           </div>
+
+          {showKey && (
+            <div className="rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 space-y-2 text-xs text-slate-300">
+              <p>教师密钥只保存在本浏览器里，服务器上只有它的指纹，丢了找不回。请另外保存一份，不要发给学生。</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => copy('key2', active.teacher_key)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono break-all text-left text-slate-100">
+                  {active.teacher_key}
+                  {copied === 'key2' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadText(
+                      `ChemReverse-教师密钥-${overview.classroom.name}.txt`,
+                      teacherKeyText(overview.classroom.name, overview.classroom.join_code, active.teacher_key)
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 hover:bg-slate-800"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  下载
+                </button>
+                <button type="button" onClick={rotateKey} className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 hover:bg-slate-800">
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  更换密钥
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-500">怀疑密钥泄露时点「更换密钥」：旧密钥立即失效。</p>
+            </div>
+          )}
+
+          {issued && (
+            <div role="status" className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-2 text-xs text-slate-200">
+              <div className="font-semibold text-emerald-300">已为「{issued.name}」生成新的恢复码</div>
+              <p>请当面或私下交给学生本人：在顶栏钥匙图标处输入即可找回档案。旧恢复码已失效。这个码只显示这一次。</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => copy('issued', issued.code)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-sm tracking-wider text-white">
+                  {issued.code}
+                  {copied === 'issued' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => downloadText(`ChemReverse-恢复码-${issued.name}.txt`, recoveryCodeText(issued.name, issued.code))}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 hover:bg-slate-800"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  下载
+                </button>
+                <button type="button" onClick={() => setIssued(null)} className="text-emerald-300 hover:underline">
+                  已交给学生
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
@@ -440,7 +586,18 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
                             {s.weakest.length ? s.weakest.map((w) => w.name_zh).join('、') : <span className="text-slate-500">—</span>}
                           </td>
                           <td className="px-2 py-2 text-slate-400">{relativeDay(s.last_attempt_at)}</td>
-                          <td className="px-2 py-2 text-right">
+                          <td className="px-2 py-2 text-right whitespace-nowrap">
+                            {s.protected && (
+                              <button
+                                type="button"
+                                onClick={() => issueCode(s)}
+                                className="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-amber-300"
+                                aria-label={`为 ${s.display_name} 重新生成恢复码`}
+                                title="学生丢了恢复码：重新生成"
+                              >
+                                <KeyRound className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => removeStudent(s)}

@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Copy, Eye, EyeOff, Lock, LockOpen, School, X } from 'lucide-react';
+import { Check, Copy, Download, Eye, EyeOff, Lock, LockOpen, School, X } from 'lucide-react';
 import { api } from '../api/client';
+import { downloadText, recoveryCodeText } from '../utils/download';
 
 interface Props {
   studentId: number;
+  /** Shown in the downloaded recovery-code file. */
+  displayName?: string;
   isDemo: boolean;
   /** This browser's access token for the profile, if it holds one. */
   localToken: string | null;
@@ -11,7 +14,7 @@ interface Props {
 }
 
 /** Profile page card: protection status, recovery code, and class membership. */
-export const AccountCard: React.FC<Props> = ({ studentId, isDemo, localToken, onProtected }) => {
+export const AccountCard: React.FC<Props> = ({ studentId, displayName, isDemo, localToken, onProtected }) => {
   const [classes, setClasses] = useState<Array<{ id: number; name: string }>>([]);
   const [isProtected, setIsProtected] = useState<boolean>(Boolean(localToken));
   const [showCode, setShowCode] = useState(false);
@@ -100,7 +103,7 @@ export const AccountCard: React.FC<Props> = ({ studentId, isDemo, localToken, on
           localToken ? (
             <>
               <p className="text-xs text-slate-400 leading-relaxed">
-                已加密：只有持有恢复码的浏览器能打开这个档案。换设备时点顶栏钥匙图标输入恢复码。
+                已加密：只有持有恢复码的浏览器能打开这个档案。换设备时点顶栏钥匙图标输入恢复码。丢了恢复码，若已加入班级可请老师重新生成。
               </p>
               <div className="flex items-center gap-2">
                 <code className="flex-1 min-w-0 truncate rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-mono tracking-wider text-emerald-200">
@@ -121,6 +124,20 @@ export const AccountCard: React.FC<Props> = ({ studentId, isDemo, localToken, on
                   aria-label="复制恢复码"
                 >
                   {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadText(
+                      `ChemReverse-恢复码-${displayName ?? studentId}.txt`,
+                      recoveryCodeText(displayName ?? `档案 #${studentId}`, localToken)
+                    )
+                  }
+                  className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:bg-slate-800"
+                  aria-label="下载恢复码"
+                  title="下载为文本文件"
+                >
+                  <Download className="w-3.5 h-3.5" />
                 </button>
               </div>
             </>

@@ -6,6 +6,7 @@ import {
   Compass,
   Check,
   Copy,
+  Download,
   FlaskConical,
   GraduationCap,
   HelpCircle,
@@ -34,6 +35,8 @@ import { ProfilePage } from './pages/ProfilePage';
 import { ShiftBlitzPage } from './pages/ShiftBlitzPage';
 import { SpinLabPage } from './pages/SpinLabPage';
 import { TutorPage } from './pages/TutorPage';
+import { DEMO_USERNAMES, markTourSeen, tourSeen } from './utils/tourStore';
+import { downloadText, recoveryCodeText } from './utils/download';
 
 type TabKey = 'dashboard' | 'path' | 'case' | 'blitz' | 'spinlab' | 'tutor' | 'profile' | 'diagnostic' | 'teacher';
 
@@ -106,23 +109,24 @@ export function App() {
     }
   }, [studentId]);
 
-  // First visit in this browser: offer the walkthrough once (the ? button replays it).
+  // First use of each profile in this browser: offer the walkthrough once (the ? button
+  // replays it).  The three shared demo personas count as one profile, so a visitor
+  // trying them out is not walked through three times.  Wait while the recovery-code
+  // dialog of a newly created profile is open.
+  const currentUsername = students.find((s) => s.id === studentId)?.username;
+  const profileKnown = currentUsername !== undefined || myProfiles.some((p) => p.id === studentId);
+  const tourKey = currentUsername && DEMO_USERNAMES.includes(currentUsername) ? 'demo' : `id:${studentId}`;
   useEffect(() => {
-    let seen = true;
-    try {
-      seen = localStorage.getItem('chemreverse_tour_done') === '1';
-    } catch {
-      // storage blocked: do not nag on every load
-    }
-    if (seen) return;
+    if (!profileKnown || newRecovery) return;
+    if (tourSeen(tourKey)) return;
     const t = setTimeout(() => setTourOpen(true), 900);
     return () => clearTimeout(t);
-  }, []);
+  }, [tourKey, profileKnown, newRecovery]);
 
   const closeTour = () => {
     setTourOpen(false);
+    markTourSeen(tourKey);
     try {
-      localStorage.setItem('chemreverse_tour_done', '1');
       // The tour already covers the case page's one-line tip bar.
       localStorage.setItem('chemreverse_onboard_dismissed', '1');
     } catch {
@@ -250,6 +254,8 @@ export function App() {
     try {
       const s = await api.loginWithRecoveryCode(loginCode);
       profileStore.save({ id: s.id, display_name: s.display_name, token: loginCode.trim() });
+      // A returning student on a new device: they have used the site before, skip the tour.
+      markTourSeen(`id:${s.id}`);
       refreshMyProfiles();
       setStudentId(s.id);
       setActiveCaseId(null);
@@ -468,9 +474,7 @@ export function App() {
         {activeTab === 'profile' && (
           <ProfilePage
             studentId={studentId}
-            isDemo={['demo_student', 'student_a', 'student_b'].includes(
-              students.find((s) => s.id === studentId)?.username ?? ''
-            )}
+            isDemo={DEMO_USERNAMES.includes(currentUsername ?? '')}
             localToken={myProfiles.find((p) => p.id === studentId)?.token ?? null}
             onProtected={(token) => {
               const name =
@@ -501,7 +505,7 @@ export function App() {
               <p className="text-xs text-emerald-300">已加入班级：{newRecovery.classroom}</p>
             )}
             <p className="text-xs text-slate-300 leading-relaxed">
-              这是你的<strong>恢复码</strong>。本浏览器已经记住它；换手机/电脑或清除浏览器数据后，点顶栏的钥匙图标输入它即可找回档案。请截图或抄下来，<strong>丢失后无法找回</strong>，也不要发给别人。
+              这是你的<strong>恢复码</strong>。本浏览器已经记住它；换手机/电脑或清除浏览器数据后，点顶栏的钥匙图标输入它即可找回档案。请截图、下载或抄下来，也不要发给别人。<strong>丢失后自己无法找回</strong>；加入了班级的同学可以请老师重新生成。
             </p>
             <div className="flex items-center gap-2">
               <code className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-mono tracking-wider text-emerald-200 select-all">
@@ -516,6 +520,16 @@ export function App() {
                 {copied ? '已复制' : '复制'}
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() =>
+                downloadText(`ChemReverse-恢复码-${newRecovery.name}.txt`, recoveryCodeText(newRecovery.name, newRecovery.token))
+              }
+              className="inline-flex items-center gap-1 text-xs text-emerald-300 hover:underline"
+            >
+              <Download className="w-3.5 h-3.5" />
+              下载为文本文件（存到手机或电脑上）
+            </button>
             <div className="flex justify-end">
               <button
                 type="button"
