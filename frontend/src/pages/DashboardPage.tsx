@@ -10,8 +10,10 @@ import {
   Target,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { PageLoader } from '../components/PageLoader';
 import { MasteryBadge, MasteryBar } from '../components/MasteryBadge';
 import { MasteryRadar } from '../components/MasteryRadar';
+import { AchievementGrid, DailyChallengeCard, RankCard } from '../components/GameWidgets';
 import type { DashboardData } from '../types/nmr';
 
 interface Props {
@@ -41,7 +43,7 @@ export const DashboardPage: React.FC<Props> = ({
   }, [studentId]);
 
   if (loading) {
-    return <div className="py-20 text-center text-sm text-slate-400">正在加载你的 ¹H NMR 学习画像...</div>;
+    return <PageLoader label="正在加载你的 ¹H NMR 学习画像" />;
   }
   if (error || !data) {
     return (
@@ -57,7 +59,7 @@ export const DashboardPage: React.FC<Props> = ({
     <div className="space-y-6">
       {/* Initial Diagnostic Banner */}
       {!student.diagnostic_completed && (
-        <div className="rounded-2xl border border-cyan-500/40 bg-gradient-to-r from-cyan-950/70 via-slate-900 to-indigo-950/60 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div data-tour="diagnostic" className="cr-hero rounded-2xl border border-cyan-500/40 bg-gradient-to-r from-cyan-950/70 via-slate-900 to-indigo-950/60 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
               <Sparkles className="w-4 h-4" />
@@ -80,38 +82,48 @@ export const DashboardPage: React.FC<Props> = ({
       )}
 
       {/* Top Metrics */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="text-xs text-slate-400">综合掌握度</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-cyan-300">
+      <div className="grid grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 sm:p-4">
+          <div className="text-[11px] sm:text-xs text-slate-400">综合掌握度</div>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xl sm:text-2xl font-bold text-cyan-300">
               {Math.round(stats.avg_mastery * 100)}%
             </span>
             <span className="text-xs text-slate-400">Level {student.current_level}</span>
           </div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="text-xs text-slate-400">已破解氢谱案件</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-emerald-300">{stats.solved_cases}</span>
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 sm:p-4">
+          <div className="text-[11px] sm:text-xs text-slate-400">已破解氢谱案件</div>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xl sm:text-2xl font-bold text-emerald-300">{stats.solved_cases}</span>
             <span className="text-xs text-slate-400">/ {stats.total_cases} CASE</span>
           </div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="text-xs text-slate-400">核心知识点达标</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-indigo-300">{stats.mastered_kps}</span>
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 sm:p-4">
+          <div className="text-[11px] sm:text-xs text-slate-400">核心知识点达标</div>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xl sm:text-2xl font-bold text-indigo-300">{stats.mastered_kps}</span>
             <span className="text-xs text-slate-400">/ {stats.total_kps} 项</span>
           </div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="text-xs text-slate-400">学习经验值</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-amber-300">{student.xp} XP</span>
-            <span className="text-xs text-slate-400">累计 {stats.total_attempts} 次提交</span>
+        {data.game ? (
+          <RankCard rank={data.game.rank} streakDays={data.game.streak_days} totalAttempts={stats.total_attempts} />
+        ) : (
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+            <div className="text-xs text-slate-400">学习经验值</div>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="text-2xl font-bold text-amber-300">{student.xp} XP</span>
+              <span className="text-xs text-slate-400">累计 {stats.total_attempts} 次提交</span>
+            </div>
           </div>
-        </div>
+        )}
       </div>
+
+      {data.game?.daily_challenge && (
+        <div data-tour="daily">
+          <DailyChallengeCard daily={data.game.daily_challenge} onOpen={onOpenCase} />
+        </div>
+      )}
 
       {/* Main Two-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -205,6 +217,12 @@ export const DashboardPage: React.FC<Props> = ({
 
         {/* Right Sidebar: Mastery Radar, Weak Spots & Recent Attempts */}
         <div className="space-y-6">
+          {data.game && (
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+              <AchievementGrid achievements={data.game.achievements} compact />
+            </div>
+          )}
+
           <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
             <h3 className="text-sm font-semibold text-white mb-2">12 维能力雷达图</h3>
             <MasteryRadar mastery={mastery} />

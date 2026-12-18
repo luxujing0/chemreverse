@@ -149,7 +149,7 @@ def update_mastery_from_attempt(
         else 0.35
     )
     student.current_level = max(1, min(5, int(avg_mastery * 5) + 1))
-    student.xp += 45 if is_correct else 15
+    # XP for case attempts is awarded in services/gamification.submission_xp.
     student.last_active_at = now
 
     return updated_summary

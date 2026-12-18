@@ -160,8 +160,13 @@ def stream_nmrexp_records(target_count: int, max_heavy_atoms: int, max_pages: in
 
                 freq_raw = str(row.get("NMR_frequency") or "400")
                 freq_digits = "".join(ch for ch in freq_raw if ch.isdigit())
+                # Records without a frequency are drawn at 400 MHz but labelled "频率未注明";
+                # records without a solvent are labelled "未注明" (never silently CDCl3 / 400 MHz).
                 freq_mhz = int(freq_digits) if freq_digits else 400
-                solvent = str(row.get("NMR_solvent") or "CDCl3").strip() or "CDCl3"
+                freq_short = f"{freq_mhz} MHz" if freq_digits else "频率未注明"
+                solvent = str(row.get("NMR_solvent") or "").strip()
+                if solvent.lower() in ("", "not_known", "unknown"):
+                    solvent = "未注明"
                 doi = _format_doi(str(row.get("Filename") or ""))
 
                 # Prepend header so parse_hnmr_string captures MHz and solvent cleanly
@@ -184,6 +189,9 @@ def stream_nmrexp_records(target_count: int, max_heavy_atoms: int, max_pages: in
                 seen_canon.add(canon)
                 val["heavy_atoms"] = heavy
                 val["doi"] = doi
+                val["solvent"] = solvent
+                val["freq_short"] = freq_short
+                val["freq_note"] = freq_short if freq_digits else "频率未注明（谱图按 400 MHz 绘制）"
                 collected.append(val)
                 if len(collected) >= target_count:
                     break
@@ -289,7 +297,7 @@ def import_into_db(records: list[dict]) -> int:
             case = Case(
                 code=code,
                 title=f"【真实实验谱】{rec['formula']} ({rec['heavy_atoms']}重原子 · {len(signals)}组峰)",
-                subtitle=f"NMRexp 文献实测 · DOI: {doi} · {rec['frequency_mhz']} MHz · {rec['solvent']}",
+                subtitle=f"NMRexp 文献实测 · DOI: {doi} · {rec['freq_short']} · {rec['solvent'] if rec['solvent'] != '未注明' else '溶剂未注明'}",
                 difficulty=difficulty,
                 is_diagnostic=False,
                 formula=rec["formula"],
@@ -299,7 +307,7 @@ def import_into_db(records: list[dict]) -> int:
                 known_clues=[
                     f"真实文献实验谱图 · 来源：NMRexp (DOI: {doi})",
                     f"分子式 {rec['formula']}，重原子数 {rec['heavy_atoms']}，不饱和度 IHD = {rec['degree_of_unsaturation']}。",
-                    f"溶剂 {rec['solvent']} ({rec['frequency_mhz']} MHz)，共 {len(signals)} 组信号，积分和 {rec['parsed_h']}H 严格守恒。",
+                    f"溶剂 {rec['solvent']}（{rec['freq_short']}），共 {len(signals)} 组信号，积分和 {rec['parsed_h']}H 严格守恒。",
                 ],
                 knowledge_point_codes=kps,
                 target_name_zh=f"实验分子 {rec['formula']} (DOI: {doi})",
@@ -325,7 +333,7 @@ def import_into_db(records: list[dict]) -> int:
                 ppm_min=0.0,
                 ppm_max=ppm_max,
                 data_source_type="experimental_nmrexp",
-                data_source_note=f"真实实验谱图 · 来源：NMRexp (DOI: {doi}, {rec['frequency_mhz']} MHz, {rec['solvent']})",
+                data_source_note=f"真实实验谱图 · 来源：NMRexp (DOI: {doi}, {rec['freq_note']}, {rec['solvent']})",
             )
             db.add(spectrum)
             db.flush()

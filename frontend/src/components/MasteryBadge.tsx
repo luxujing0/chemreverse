@@ -31,7 +31,7 @@ const STATUS_STYLES: Record<string, { label: string; cls: string; bar: string }>
 export const MasteryBadge: React.FC<{ status: string }> = ({ status }) => {
   const cfg = STATUS_STYLES[status] || STATUS_STYLES.unassessed;
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${cfg.cls}`}>
+    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium ${cfg.cls}`}>
       {cfg.label}
     </span>
   );

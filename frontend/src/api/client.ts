@@ -4,19 +4,38 @@ import type {
   CaseSummary,
   DashboardData,
   DiagnosticQuestion,
+  GameSummary,
   MasteryItem,
   ProfileAnalytics,
   RecommendedCase,
   TutorMessage,
 } from '../types/nmr';
+import type { ClassOverview, ClassroomInfo } from '../types/classes';
 
 const API_BASE = '/api';
 
+// Access token of the profile in use (null for open/demo profiles). App sets it whenever
+// the active student changes; it is sent with every request and the server checks it
+// only on that student's data.
+let studentToken: string | null = null;
+
+export function setStudentToken(token: string | null): void {
+  studentToken = token;
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(options?.headers || {}) },
-    ...options,
-  });
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (studentToken) headers['X-Student-Token'] = studentToken;
+  Object.assign(headers, (options?.headers as Record<string, string> | undefined) || {});
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (!res.ok) {
     let msg = `请求失败 (${res.status})`;
     try {
@@ -25,7 +44,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     } catch {
       // ignore json parse errors
     }
-    throw new Error(msg);
+    throw new ApiError(msg, res.status);
   }
   return res.json() as Promise<T>;
 }
@@ -52,7 +71,7 @@ export const api = {
       }>;
     }>('/students'),
 
-  createStudent: (displayName: string, major = '化学专业 / 有机波谱解析') =>
+  createStudent: (displayName: string, major = '化学专业 / 有机波谱解析', joinCode?: string) =>
     request<{
       id: number;
       username: string;
@@ -61,10 +80,79 @@ export const api = {
       diagnostic_completed: boolean;
       current_level: number;
       xp: number;
+      access_token: string;
+      classroom: { id: number; name: string } | null;
     }>('/students', {
       method: 'POST',
-      body: JSON.stringify({ display_name: displayName, major }),
+      body: JSON.stringify({ display_name: displayName, major, join_code: joinCode || undefined }),
     }),
+
+  loginWithRecoveryCode: (accessToken: string) =>
+    request<{ id: number; username: string; display_name: string }>('/students/login', {
+      method: 'POST',
+      body: JSON.stringify({ access_token: accessToken.trim() }),
+    }),
+
+  protectStudent: (studentId: number) =>
+    request<{ student_id: number; access_token: string }>(`/students/${studentId}/protect`, {
+      method: 'POST',
+    }),
+
+  getMyClasses: (studentId: number) =>
+    request<{ protected: boolean; classes: Array<{ id: number; name: string; joined_at: string }> }>(
+      `/students/${studentId}/classes`
+    ),
+
+  joinClass: (studentId: number, joinCode: string) =>
+    request<{ id: number; name: string }>(`/students/${studentId}/classes`, {
+      method: 'POST',
+      body: JSON.stringify({ join_code: joinCode }),
+    }),
+
+  leaveClass: (studentId: number, classroomId: number) =>
+    request<{ status: string }>(`/students/${studentId}/classes/${classroomId}`, { method: 'DELETE' }),
+
+  createClass: (name: string) =>
+    request<ClassroomInfo & { teacher_key: string }>('/classes', {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    }),
+
+  teacherLogin: (teacherKey: string) =>
+    request<ClassroomInfo>('/classes/teacher-login', {
+      method: 'POST',
+      body: JSON.stringify({ teacher_key: teacherKey.trim() }),
+    }),
+
+  getClassOverview: (classroomId: number, teacherKey: string) =>
+    request<ClassOverview>(`/classes/${classroomId}/overview`, {
+      headers: { 'X-Teacher-Key': teacherKey },
+    }),
+
+  removeClassMember: (classroomId: number, studentId: number, teacherKey: string) =>
+    request<{ status: string }>(`/classes/${classroomId}/members/${studentId}`, {
+      method: 'DELETE',
+      headers: { 'X-Teacher-Key': teacherKey },
+    }),
+
+  setClassJoining: (classroomId: number, joiningOpen: boolean, teacherKey: string) =>
+    request<ClassroomInfo>(`/classes/${classroomId}`, {
+      method: 'PATCH',
+      headers: { 'X-Teacher-Key': teacherKey },
+      body: JSON.stringify({ joining_open: joiningOpen }),
+    }),
+
+  rotateTeacherKey: (classroomId: number, teacherKey: string) =>
+    request<ClassroomInfo & { teacher_key: string }>(`/classes/${classroomId}/rotate-key`, {
+      method: 'POST',
+      headers: { 'X-Teacher-Key': teacherKey },
+    }),
+
+  resetMemberCode: (classroomId: number, studentId: number, teacherKey: string) =>
+    request<{ student_id: number; access_token: string }>(
+      `/classes/${classroomId}/members/${studentId}/reset-code`,
+      { method: 'POST', headers: { 'X-Teacher-Key': teacherKey } }
+    ),
 
   resetStudent: (studentId: number) =>
     request<{ status: string; student_id: number }>(`/students/${studentId}/reset`, {
@@ -87,6 +175,8 @@ export const api = {
 
   getDashboard: (studentId = 1) =>
     request<DashboardData>(`/students/${studentId}/dashboard`),
+
+  getGame: (studentId = 1) => request<GameSummary>(`/students/${studentId}/game`),
 
   getLearningPath: (studentId = 1) =>
     request<{ items: MasteryItem[] }>(`/students/${studentId}/learning-path`),

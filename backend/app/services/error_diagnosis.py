@@ -10,23 +10,84 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from ..chemistry.validator import StructureVerificationResult
-from ..models import Case, ErrorRecord, Signal
+from ..models import Attempt, Case, ErrorRecord, Signal
 from ..schemas import SignalAnalysisInput
 
 
 SHIFT_CATEGORY_LABELS = {
-    "aliphatic": "饱和烷烃区 (0.8–1.8 ppm)",
-    "alpha_carbonyl": "羰基 α-位 (2.0–3.1 ppm)",
-    "benzylic": "苄位 (2.3–2.9 ppm)",
+    "aliphatic": "饱和 C-H 区 (0.8–1.8 ppm；烯丙位/炔丙位或邻近吸电子基的 β-H 约 1.6–2.5，多重去屏蔽时更高)",
+    "alpha_carbonyl": "羰基 α-位 (1.9–3.1 ppm)",
+    "benzylic": "苄位 Ar-CH₂-/Ar-CH₃ (2.2–2.9 ppm；兼为烯丙位时可达 ~3.4)",
     "alkyne": "末端炔烃屏蔽区 -C≡C-H (1.8–3.2 ppm)",
     "alpha_halogen": "连卤素 α-位 (3.0–4.5 ppm)",
-    "alpha_oxygen": "连氧 α-位 (3.2–4.5 ppm)",
+    "alpha_oxygen": "连氧 α-位 -OCH₃/-OCH₂- (3.2–4.5 ppm；环氧环 2.5–3.2，酯 O-CH、苄氧位可达 ~5.3，O-CH₂-O 约 5.9)",
+    "alpha_nitrogen": "连氮 α-位 N-CH₃ / N-CH₂- (2.2–4.4 ppm)",
+    "alpha_sulfur": "连硫 α-位 S-CH₃/S-CH₂- (2.0–3.5 ppm；二硫缩醛 S-CH-S 约 4.5–6)",
     "exchangeable_amine": "活泼胺基/醇羟基区 (1.0–5.0 ppm, D₂O 交换)",
     "alkene": "烯烃区 C=C-H (4.8–7.6 ppm)",
-    "aromatic": "芳香/杂芳区 (6.5–8.8 ppm)",
-    "formate_aldehyde": "醛基/甲酸酯/螯合酚羟基区 (8.0–11.5 ppm)",
+    "aromatic": "芳香/杂芳区 Ar-H (6.5–8.8 ppm；呋喃、吡咯 β-H 可低至 ~5.7，含氮杂环 N 邻位可达 ~9.3)",
+    "formate_aldehyde": "醛基 / 甲酸酯 / 螯合酚羟基 (8.0–11.5 ppm；与羰基螯合的酚羟基可达 ~13)",
     "exchangeable_acid": "羧酸超低场活泼氢 -COOH (10.5–13.0 ppm, D₂O 交换)",
+    "exchangeable_amide": "低场活泼 N-H / O-H：酰胺、内酰胺、脒、吡咯、酚 (4.5–12.5 ppm, D₂O 交换)",
 }
+
+
+# Generous ppm windows behind each category label (used for experimental cases, whose
+# stored category was assigned by a ppm threshold, not by a curated assignment).
+SHIFT_CATEGORY_PPM = {
+    "aliphatic": (0.0, 2.0),
+    "alpha_carbonyl": (1.9, 3.2),
+    "benzylic": (2.1, 3.0),
+    "alkyne": (1.7, 3.3),
+    "alpha_halogen": (2.9, 4.6),
+    "alpha_oxygen": (3.0, 4.7),
+    "alpha_nitrogen": (2.1, 4.7),
+    "alpha_sulfur": (1.9, 3.6),
+    "exchangeable_amine": (0.5, 5.5),
+    "alkene": (4.5, 7.7),
+    "aromatic": (6.2, 9.3),
+    "formate_aldehyde": (7.9, 11.6),
+    "exchangeable_acid": (9.5, 14.5),
+    "exchangeable_amide": (4.5, 13.0),
+}
+
+_MULT_ALIASES = {
+    "p": "quint",
+    "pent": "quint",
+    "quintet": "quint",
+    "sextet": "sext",
+    "septet": "sept",
+    "hept": "sept",
+    "brs": "br",
+    "br s": "br",
+    "bs": "br",
+}
+
+
+def normalize_multiplicity(code: str) -> str:
+    c = (code or "").strip().lower()
+    return _MULT_ALIASES.get(c, c)
+
+
+def multiplicity_matches(guess: str, sig) -> bool:
+    g = normalize_multiplicity(guess)
+    expected = normalize_multiplicity(sig.multiplicity)
+    if g == expected:
+        return True
+    # A broad singlet is recorded as "s" with a 宽单峰 label: accept "br" as well
+    is_broad = "宽" in (sig.multiplicity_zh or "") or expected == "br"
+    if is_broad and g in ("br", "s"):
+        return True
+    return False
+
+
+def shift_category_acceptable(given: str, sig, experimental: bool) -> bool:
+    if given == sig.shift_category:
+        return True
+    if not experimental:
+        return False
+    lo, hi = SHIFT_CATEGORY_PPM.get(given, (None, None))
+    return lo is not None and lo <= sig.ppm <= hi
 
 
 @dataclass
@@ -45,18 +106,51 @@ class DiagnosisResult:
     kp_outcomes: dict[str, bool]  # kp_code -> passed in this attempt
 
 
+# Only errors from the student's most recent attempts count towards a
+# "recurring gap"; an old mistake that has since been practised away must not
+# label the student as persistently weak forever.
+RECURRING_WINDOW = 5
+
+
 def _classify_severity(db: Session, student_id: int, kp_code: str, error_type: str) -> str:
-    """Distinguish a one-off slip from a recurring knowledge gap."""
-    prior_count = (
-        db.query(ErrorRecord)
+    """Distinguish a one-off slip from a recurring knowledge gap.
+
+    Recurring = the same (knowledge point, error type) was already made within
+    the last RECURRING_WINDOW attempts, and the student has not since completed
+    an attempt that exercised this knowledge point without repeating the error.
+    """
+    recent = (
+        db.query(Attempt)
+        .filter(Attempt.student_id == student_id)
+        .order_by(Attempt.created_at.desc(), Attempt.id.desc())
+        .limit(RECURRING_WINDOW)
+        .all()
+    )
+    if not recent:
+        return "slip"
+    recent_ids = [a.id for a in recent]
+    errored_ids = {
+        row[0]
+        for row in db.query(ErrorRecord.attempt_id)
         .filter(
             ErrorRecord.student_id == student_id,
             ErrorRecord.knowledge_point_code == kp_code,
             ErrorRecord.error_type == error_type,
+            ErrorRecord.attempt_id.in_(recent_ids),
         )
-        .count()
-    )
-    return "recurring_gap" if prior_count >= 1 else "slip"
+        .all()
+    }
+    if not errored_ids:
+        return "slip"
+    # recent is newest-first: attempts before the latest matching error are
+    # the ones that came *after* it in time.
+    for att in recent:
+        if att.id in errored_ids:
+            break
+        case_kps = (att.case.knowledge_point_codes or []) if att.case else []
+        if kp_code in case_kps:
+            return "slip"  # practised this KP cleanly since the last such error
+    return "recurring_gap"
 
 
 def diagnose_attempt(
@@ -72,8 +166,13 @@ def diagnose_attempt(
     correct_judgments: list[str] = []
     errors: list[DiagnosedError] = []
     kp_outcomes: dict[str, bool] = {kp: True for kp in case.knowledge_point_codes}
+    # KPs for which this attempt produced direct, graded sub-skill evidence
+    evidenced_kps: set[str] = set()
 
     signal_map = {s.label: s for s in signals}
+    experimental = bool(
+        case.spectrum is not None and case.spectrum.data_source_type == "experimental_nmrexp"
+    )
     total_checks = 0
     passed_checks = 0
 
@@ -86,15 +185,20 @@ def diagnose_attempt(
         # Chemical shift category
         if item.shift_category:
             total_checks += 1
-            if item.shift_category == sig.shift_category:
+            evidenced_kps.add("chemical_shift")
+            if shift_category_acceptable(item.shift_category, sig, experimental):
                 passed_checks += 1
+                shown = item.shift_category if experimental else sig.shift_category
+                note = "（实验题按位移区间兼容性判定）" if experimental else ""
                 correct_judgments.append(
-                    f"信号 {sig.label} (δ {sig.ppm:.2f} ppm) 的化学位移环境判断准确（{SHIFT_CATEGORY_LABELS.get(sig.shift_category, sig.shift_category)}）。"
+                    f"信号 {sig.label} (δ {sig.ppm:.2f} ppm) 的化学位移环境判断合理（{SHIFT_CATEGORY_LABELS.get(shown, shown)}）{note}。"
                 )
             else:
                 sev = _classify_severity(db, student_id, "chemical_shift", "shift_error")
                 expected_label = SHIFT_CATEGORY_LABELS.get(sig.shift_category, sig.shift_category)
                 given_label = SHIFT_CATEGORY_LABELS.get(item.shift_category, item.shift_category)
+                if experimental:
+                    expected_label = f"与 δ {sig.ppm:.2f} ppm 相容的区间（如 {expected_label}）"
                 errors.append(
                     DiagnosedError(
                         knowledge_point_code="chemical_shift",
@@ -108,6 +212,7 @@ def diagnose_attempt(
         # Integration check
         if item.integration_guess is not None:
             total_checks += 1
+            evidenced_kps.add("integration")
             if item.integration_guess == sig.integration:
                 passed_checks += 1
                 correct_judgments.append(f"信号 {sig.label} 的氢原子积分判断正确（{sig.integration}H）。")
@@ -126,7 +231,8 @@ def diagnose_attempt(
         # Multiplicity check
         if item.multiplicity_guess:
             total_checks += 1
-            if item.multiplicity_guess.lower() == sig.multiplicity.lower():
+            evidenced_kps.add("multiplicity")
+            if multiplicity_matches(item.multiplicity_guess, sig):
                 passed_checks += 1
                 correct_judgments.append(f"信号 {sig.label} 的多重性识别正确（{sig.multiplicity_zh}）。")
             else:
@@ -153,9 +259,15 @@ def diagnose_attempt(
                 )
                 kp_outcomes["multiplicity"] = False
 
-        # Coupling partner check
-        if item.coupled_to_guess:
+        # Coupling partner check. Experimental partners are structure-based AI curation
+        # still awaiting human review, so they are recorded but not graded as right/wrong.
+        if item.coupled_to_guess and experimental:
+            correct_judgments.append(
+                f"信号 {sig.label} 的偶合配对已记录（实验题的偶合对象由 AI 依据结构核对、尚待人工复核，暂不计分；请用相等 J 值与相邻关系自行核对）。"
+            )
+        elif item.coupled_to_guess:
             total_checks += 1
+            evidenced_kps.update({"spin_coupling", "coupling_constant"})
             expected_set = set(sig.coupled_to)
             given_set = set(item.coupled_to_guess)
             if given_set == expected_set:
@@ -177,13 +289,19 @@ def diagnose_attempt(
                     kp_outcomes["coupling_constant"] = False
 
     # 2. Fragment recognition checks
-    if selected_fragments:
+    if selected_fragments and not case.expected_fragments:
+        # No curated fragment key (e.g. experimental NMRexp cases): never grade against nothing
+        correct_judgments.append(
+            f"已记录你选择的结构片段：{', '.join(selected_fragments)}（本题无人工片段标准答案，不计分）。"
+        )
+    elif selected_fragments:
         expected_frags = set(case.expected_fragments)
         given_frags = set(selected_fragments)
         matched = expected_frags & given_frags
         missing = expected_frags - given_frags
         extra = given_frags - expected_frags
         total_checks += 1
+        evidenced_kps.add("fragment_recognition")
         if matched == expected_frags and not extra:
             passed_checks += 1
             correct_judgments.append(f"核心结构片段识别完全准确：{', '.join(sorted(matched))}。")
@@ -227,7 +345,12 @@ def diagnose_attempt(
         passed_checks += 2
         correct_judgments.append(f"最终分子结构验证通过：{verification.message}")
     else:
-        primary_kp = case.knowledge_point_codes[0] if case.knowledge_point_codes else "full_structure_elucidation"
+        # Attribute the structure failure to a KP the student has NOT already demonstrated
+        # through graded sub-skill checks in this attempt.
+        primary_kp = next(
+            (kp for kp in case.knowledge_point_codes if kp not in evidenced_kps),
+            case.knowledge_point_codes[0] if case.knowledge_point_codes else "full_structure_elucidation",
+        )
         err_type = "structure_error"
         if not verification.formula_match and verification.valid_smiles:
             detail = f"{verification.message} 请先确认所有信号积分之和与分子式 {case.formula} 一致。"
@@ -250,8 +373,12 @@ def diagnose_attempt(
                 detail=detail,
             )
         )
+        # Only knowledge points without independent sub-skill evidence fail with the final
+        # structure. Sub-skills the student demonstrably got right (e.g. every multiplicity
+        # correct) keep their own outcome instead of being penalised for the final answer.
         for kp in case.knowledge_point_codes:
-            kp_outcomes[kp] = False
+            if kp not in evidenced_kps or kp == primary_kp:
+                kp_outcomes[kp] = False
 
     process_score = round((passed_checks / max(total_checks, 1)) * 100.0, 1)
     return DiagnosisResult(

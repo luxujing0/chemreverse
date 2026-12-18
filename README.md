@@ -49,3 +49,25 @@ npm run dev
 cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 ```
+
+### 5. 运行前端自动化测试
+```powershell
+cd frontend
+npm test
+```
+Vitest + Testing Library（jsdom）：API 客户端的令牌发送、本地档案存储、富文本渲染、闪电战题库、新手引导，以及解谱页、教师端、建档/恢复码登录三条关键流程。
+
+### 账号、班级与教师端（2026-12-17）
+- 新建的学生档案自动加密：服务器只保存令牌的哈希，浏览器记住令牌；换设备时在顶栏钥匙图标输入**恢复码**（`CR-XXXX-XXXX-XXXX-XXXX`）。早期创建的档案仍然开放，可在「知识画像」页一键加密；三个演示档案始终开放。
+- 老师在「教师端」创建班级，得到**班级码**（发给学生）和**教师密钥**（自己保存，用来打开班级学情）。教师端只显示做题统计、知识点掌握与易错题，不显示学生的推理文字和 AI 导师对话。
+- 恢复码可以复制或下载成文本文件。学生丢了恢复码，若已加入班级，老师可在教师端为他重新生成（旧码立即失效）。
+- 教师端还可以：停止/重新开放加入（学生到齐后关闭班级码）、随时查看/下载教师密钥、更换教师密钥（旧密钥立即失效）。
+- 班级码、恢复码、教师密钥输错过多会被暂时拒绝：同一 IP 每种码 10 分钟内失败 20 次后返回 429（只计失败，整班在同一出口 IP 下一起加入不受影响）。可用环境变量 `CODE_FAILURE_LIMIT`、`CODE_FAILURE_WINDOW_SECONDS`、`TRUSTED_PROXY_HOPS` 调整，见 `DEPLOY.md`。
+- 新手引导按档案记录：每个档案在一个浏览器里第一次使用时出现一次（三个演示档案算一个；用恢复码登录的老用户不再弹出）。
+- 全部是新增数据表（`student_credentials`、`classrooms`、`classroom_members`），启动时 `create_all` 自动建表，现有数据库不需要迁移。
+
+### 自动检查（GitHub Actions）
+`.github/workflows/ci.yml`：每次推送和 PR 自动在 **PostgreSQL 16** 上跑后端 `pytest -v` 与实验快照校验，并跑前端 `npm ci`、`npm run build`、`npm test`。不需要任何密钥。
+
+### 实验题化合物名称
+`backend/scripts/fetch_pubchem_names.py` 用 RDKit 计算 InChIKey，到 PubChem 按完整 InChIKey 精确匹配，取 PubChem 的 IUPAC 名称和 CID，结果存在 `backend/app/data/compound_names_pubchem.json`，建库时叠加到实验题上（只在解出后显示）。PubChem 未收录的分子保留原占位名。
