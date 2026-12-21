@@ -9,6 +9,7 @@ from sqlalchemy import (
     JSON,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
 
@@ -216,3 +217,49 @@ class TutorConversation(Base):
     created_at = Column(DateTime, default=utcnow, nullable=False)
 
     student = relationship("Student", back_populates="conversations")
+
+
+# --- Accounts and classes (2026-12-17) -------------------------------------------------
+# New tables only: Base.metadata.create_all adds them to an existing database without a
+# migration, and no column of an existing table changes.
+
+
+class StudentCredential(Base):
+    """A profile with a credential can only be used with its access token (recovery code).
+
+    Profiles without one (the demo personas and profiles created before this table
+    existed) stay open as before.  Only a SHA-256 hash of the token is stored.
+    """
+
+    __tablename__ = "student_credentials"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    token_hash = Column(String(64), unique=True, nullable=False, index=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class Classroom(Base):
+    __tablename__ = "classrooms"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(80), nullable=False)
+    join_code = Column(String(16), unique=True, nullable=False, index=True)
+    teacher_key_hash = Column(String(64), unique=True, nullable=False, index=True)
+    # The teacher can stop new students joining once the class is complete.
+    joining_open = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+    members = relationship("ClassroomMember", back_populates="classroom", cascade="all, delete-orphan")
+
+
+class ClassroomMember(Base):
+    __tablename__ = "classroom_members"
+    __table_args__ = (UniqueConstraint("classroom_id", "student_id", name="uq_classroom_student"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    classroom_id = Column(Integer, ForeignKey("classrooms.id", ondelete="CASCADE"), nullable=False, index=True)
+    student_id = Column(Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True)
+    joined_at = Column(DateTime, default=utcnow, nullable=False)
+
+    classroom = relationship("Classroom", back_populates="members")

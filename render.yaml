@@ -10,5 +10,9 @@ services:
         sync: false
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
+      # Persistent storage: set DATABASE_URL in the Render dashboard to a PostgreSQL URL
+      # (postgres://... or postgresql://...). It is a secret, so the Blueprint never
+      # overwrites it. Left unset, the Dockerfile default (SQLite in /tmp) is used and all
+      # student records are lost on every deploy / restart. See DEPLOY.md.
       - key: DATABASE_URL
         sync: false

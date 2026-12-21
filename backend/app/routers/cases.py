@@ -1,3 +1,4 @@
+import hashlib
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
@@ -8,8 +9,12 @@ from ..models import Attempt, Case, ErrorRecord, ReasoningEvent, Student
 from ..schemas import AttemptResultOut, AttemptSubmitRequest, ErrorItemOut, SignalOut
 from ..services.adaptive_engine import recommend_next_case
 from ..services.error_diagnosis import diagnose_attempt
+from ..services import gamification
 from ..services.mastery_engine import update_mastery_from_attempt
-from ..services.tutor_service import generate_attempt_feedback
+from ..services.provenance import is_d2o_exchangeable, public_case_texts
+from ..retired_cases import RETIRED_CODES
+from ..services.access import ensure_student_access, student_token_header
+from ..services.tutor_service import case_answer_revealed, generate_attempt_feedback, served_hint_stats
 
 router = APIRouter(prefix="/cases", tags=["cases"])
 
@@ -45,21 +50,31 @@ COMMON_FRAGMENTS_POOL = [
 
 
 @router.get("")
-def list_cases(student_id: int = Query(1), db: Session = Depends(get_db)):
-    cases = db.query(Case).order_by(Case.difficulty.asc(), Case.id.asc()).all()
+def list_cases(
+    student_id: int = Query(1),
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+):
+    ensure_student_access(db, student_id, token)
+    cases = (
+        db.query(Case)
+        .filter(Case.code.notin_(RETIRED_CODES))
+        .order_by(Case.difficulty.asc(), Case.id.asc())
+        .all()
+    )
     attempts = db.query(Attempt).filter(Attempt.student_id == student_id).all()
     solved_ids = {a.case_id for a in attempts if a.is_correct}
     attempt_counts = {}
     for a in attempts:
         attempt_counts[a.case_id] = attempt_counts.get(a.case_id, 0) + 1
 
-    return {
-        "cases": [
-            {
+    def _summary(c: Case) -> dict:
+        texts = public_case_texts(c, revealed=c.id in solved_ids)
+        return {
                 "id": c.id,
                 "code": c.code,
-                "title": c.title,
-                "subtitle": c.subtitle,
+                "title": texts["title"],
+                "subtitle": texts["subtitle"],
                 "difficulty": c.difficulty,
                 "is_diagnostic": c.is_diagnostic,
                 "formula": c.formula,
@@ -70,10 +85,9 @@ def list_cases(student_id: int = Query(1), db: Session = Depends(get_db)):
                 "data_source_type": c.spectrum.data_source_type if c.spectrum else "simulated_pedagogical",
                 "solved": c.id in solved_ids,
                 "attempts_count": attempt_counts.get(c.id, 0),
-            }
-            for c in cases
-        ]
-    }
+        }
+
+    return {"cases": [_summary(c) for c in cases]}
 
 
 @router.get("/recommend")
@@ -82,7 +96,9 @@ def get_recommended_case(
     exclude_case_id: Optional[int] = Query(None),
     focus_kp: Optional[str] = Query(None),
     db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
 ):
+    ensure_student_access(db, student_id, token)
     rec = recommend_next_case(
         db, student_id=student_id, exclude_case_id=exclude_case_id, focus_kp_code=focus_kp
     )
@@ -96,9 +112,11 @@ def get_case_detail(
     case_id: int,
     student_id: int = Query(1),
     db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
 ):
+    ensure_student_access(db, student_id, token)
     case = db.query(Case).filter(Case.id == case_id).first()
-    if not case or not case.spectrum:
+    if not case or not case.spectrum or case.code in RETIRED_CODES:
         raise HTTPException(status_code=404, detail="未找到该氢谱案件")
 
     solved = (
@@ -111,6 +129,9 @@ def get_case_detail(
         .first()
         is not None
     )
+    # Assignment details and sources open up once the student has solved the case or
+    # has been served the Level-4 walkthrough (which already contains the full answer).
+    revealed = solved or case_answer_revealed(db, student_id, case_id)
 
     signals_out = []
     for s in case.spectrum.signals:
@@ -123,32 +144,46 @@ def get_case_detail(
                 "multiplicity": s.multiplicity,
                 "multiplicity_zh": s.multiplicity_zh,
                 "j_values_hz": s.j_values_hz or [],
-                "coupled_to": s.coupled_to or [],
-                "shift_category": s.shift_category,
+                # Coupling partners and shift category are exactly what the solver form asks
+                # for and grades, so they are withheld until the case is solved.
+                "coupled_to": (s.coupled_to or []) if revealed else [],
+                "shift_category": s.shift_category if revealed else None,
+                "d2o_exchangeable": is_d2o_exchangeable(s),
                 # Only reveal full assignment details if student already solved this case
-                "chemical_environment": s.chemical_environment if solved else None,
-                "assignment_fragment": s.assignment_fragment if solved else None,
-                "explanation": s.explanation if solved else None,
+                "chemical_environment": s.chemical_environment if revealed else None,
+                "assignment_fragment": s.assignment_fragment if revealed else None,
+                "explanation": s.explanation if revealed else None,
             }
         )
 
     # Build fragment choices including expected fragments + realistic distractors
-    frag_choices = list(dict.fromkeys((case.expected_fragments or []) + COMMON_FRAGMENTS_POOL))[:10]
+    # Expected fragments must not always sit at the top of the list (that would give the
+    # answer away), so the merged list is put in a stable, case-specific pseudo-random order.
+    merged = list(dict.fromkeys((case.expected_fragments or []) + COMMON_FRAGMENTS_POOL))[:10]
+    frag_choices = sorted(
+        merged, key=lambda f: hashlib.sha256(f"{case.code}|{f}".encode("utf-8")).hexdigest()
+    )
+    texts = public_case_texts(case, revealed=revealed)
 
     return {
         "id": case.id,
         "code": case.code,
-        "title": case.title,
-        "subtitle": case.subtitle,
+        "title": texts["title"],
+        "subtitle": texts["subtitle"],
         "difficulty": case.difficulty,
         "is_diagnostic": case.is_diagnostic,
         "formula": case.formula,
         "degree_of_unsaturation": case.degree_of_unsaturation,
         "solvent": case.solvent,
         "frequency_mhz": case.frequency_mhz,
-        "known_clues": case.known_clues or [],
+        "known_clues": texts["known_clues"],
+        "source_revealed": texts["source_revealed"],
         "knowledge_point_codes": case.knowledge_point_codes or [],
-        "candidate_options": case.candidate_options or [],
+        # Stable per-case order so the correct option is not always in the same slot.
+        "candidate_options": sorted(
+            case.candidate_options or [],
+            key=lambda o: hashlib.sha256(f"{case.code}|{o.get('id', '')}".encode("utf-8")).hexdigest(),
+        ),
         "available_fragments": frag_choices,
         "solved": solved,
         "spectrum": {
@@ -159,7 +194,7 @@ def get_case_detail(
             "ppm_min": case.spectrum.ppm_min,
             "ppm_max": case.spectrum.ppm_max,
             "data_source_type": case.spectrum.data_source_type,
-            "data_source_note": case.spectrum.data_source_note,
+            "data_source_note": texts["data_source_note"],
             "signals": signals_out,
         },
     }
@@ -170,13 +205,15 @@ def submit_case_attempt(
     case_id: int,
     req: AttemptSubmitRequest,
     db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
 ):
     student = db.query(Student).filter(Student.id == req.student_id).first()
     if not student:
         raise HTTPException(status_code=404, detail="未找到该学生")
+    ensure_student_access(db, student.id, token)
 
     case = db.query(Case).filter(Case.id == case_id).first()
-    if not case or not case.spectrum:
+    if not case or not case.spectrum or case.code in RETIRED_CODES:
         raise HTTPException(status_code=404, detail="未找到该氢谱案件")
 
     # Resolve SMILES from either direct input or selected candidate option
@@ -203,6 +240,8 @@ def submit_case_attempt(
     )
 
     is_correct = verification.is_exact_match
+    # Hint usage comes from the server's own hint log, not from the request body.
+    hints_used, max_hint_level = served_hint_stats(db, student.id, case.id)
 
     # 3. Persist Attempt & ReasoningEvents & ErrorRecords
     attempt = Attempt(
@@ -215,14 +254,16 @@ def submit_case_attempt(
         reasoning_text=req.reasoning_text,
         is_correct=is_correct,
         score=diagnosis.process_score,
-        hints_used=req.hints_used,
-        max_hint_level=req.max_hint_level,
+        hints_used=hints_used,
+        max_hint_level=max_hint_level,
         duration_seconds=req.duration_seconds,
         diagnosis_summary={
             "correct_judgments": diagnosis.correct_judgments,
             "error_count": len(diagnosis.errors),
         },
     )
+    unlocked_before = gamification.unlocked_codes(db, student.id)
+    rank_before = gamification.rank_info(student.xp)["tier"]
     db.add(attempt)
     db.flush()
 
@@ -254,9 +295,31 @@ def submit_case_attempt(
         student=student,
         diagnosis=diagnosis,
         is_correct=is_correct,
-        hints_used=req.hints_used,
-        max_hint_level=req.max_hint_level,
+        hints_used=hints_used,
+        max_hint_level=max_hint_level,
     )
+
+    # 4b. Game layer: XP once per case, streak, new achievements (no effect on correctness).
+    xp = gamification.submission_xp(db, student.id, case, attempt.id, is_correct, hints_used)
+    student.xp += xp["xp"]
+    streak = gamification.current_streak(
+        gamification.activity_days(db, student.id), gamification.local_day(None)
+    )
+    student.streak_days = max(1, streak)
+    rank = gamification.rank_info(student.xp)
+    new_achievements = [
+        a for a in gamification.achievements(db, student.id) if a["unlocked"] and a["code"] not in unlocked_before
+    ]
+    reward = {
+        "xp_gained": xp["xp"],
+        "first_solve": xp["first_solve"],
+        "no_hint_bonus": xp["no_hint_bonus"],
+        "daily_bonus": xp["daily_bonus"],
+        "streak_days": streak,
+        "rank": rank,
+        "rank_up": rank["tier"] > rank_before,
+        "new_achievements": new_achievements,
+    }
 
     # 5. Personalized AI Tutor feedback
     ai_feedback, model_used = generate_attempt_feedback(
@@ -273,8 +336,9 @@ def submit_case_attempt(
     # 6. Recommend next adaptive case
     recommended = recommend_next_case(db, student_id=student.id, exclude_case_id=case.id)
 
-    # Only reveal full solution & target answer if solved (or student reached hint 4)
-    reveal_answer = is_correct or req.max_hint_level >= 4
+    # Only reveal full solution & target answer if solved, or if the server actually served
+    # this student the Level-4 walkthrough. The client-reported max_hint_level is not trusted.
+    reveal_answer = is_correct or case_answer_revealed(db, student.id, case.id)
 
     return AttemptResultOut(
         attempt_id=attempt.id,
@@ -303,6 +367,8 @@ def submit_case_attempt(
         ],
         ai_feedback=ai_feedback,
         model_used=model_used,
+        hints_used=hints_used,
+        max_hint_level=max_hint_level,
         step_by_step_solution=case.step_by_step_solution if reveal_answer else None,
         target_name_zh=case.target_name_zh if reveal_answer else None,
         target_name_en=case.target_name_en if reveal_answer else None,
@@ -312,4 +378,5 @@ def submit_case_attempt(
         else None,
         updated_mastery=updated_mastery,
         recommended_next_case=recommended,
+        reward=reward,
     )

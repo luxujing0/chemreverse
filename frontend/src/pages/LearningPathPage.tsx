@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Lock, Play, Unlock } from 'lucide-react';
 import { api } from '../api/client';
+import { PageLoader } from '../components/PageLoader';
 import { MasteryBadge, MasteryBar } from '../components/MasteryBadge';
 import type { MasteryItem } from '../types/nmr';
 import { ChemText } from '../utils/chemFormat';
@@ -17,6 +18,53 @@ const LEVEL_NAMES: Record<number, string> = {
   3: 'Level 3 · 峰裂分与自旋偶合关系',
   4: 'Level 4 · 局部结构片段与芳香取代',
   5: 'Level 5 · 综合氢谱解析与完整结构推断',
+};
+
+type RelatedCase = NonNullable<MasteryItem['related_cases']>[number];
+
+const PREVIEW = 8;
+
+/** Up to 8 case chips (unsolved first: those are what to practise), the rest behind a toggle. */
+const RelatedCases: React.FC<{ cases: RelatedCase[]; onOpenCase: (id: number) => void }> = ({ cases, onOpenCase }) => {
+  const [open, setOpen] = useState(false);
+  if (cases.length === 0) return null;
+  const solved = cases.filter((c) => c.solved).length;
+  const ordered = [...cases.filter((c) => !c.solved), ...cases.filter((c) => c.solved)];
+  const shown = open ? ordered : ordered.slice(0, PREVIEW);
+  return (
+    <div className="space-y-2">
+      <div className="text-[11px] text-slate-400">
+        相关题目 {cases.length} 道 · 已解出 <span className="text-emerald-300">{solved}</span>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {shown.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => onOpenCase(c.id)}
+            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] transition hover:border-cyan-500/60 ${
+              c.solved ? 'border-emerald-500/30 bg-emerald-500/5 text-slate-300' : 'border-slate-700 bg-slate-950 text-slate-200'
+            }`}
+          >
+            {c.solved && <CheckCircle2 className="w-3 h-3 text-emerald-400" />}
+            <span className="font-mono">{c.code}</span>
+            <span className="text-slate-400">
+              <ChemText text={c.formula} />
+            </span>
+          </button>
+        ))}
+        {cases.length > PREVIEW && (
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            className="rounded-lg px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:bg-cyan-500/10 transition"
+          >
+            {open ? '收起' : `展开其余 ${cases.length - PREVIEW} 道`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
 };
 
 export const LearningPathPage: React.FC<Props> = ({ studentId, onOpenCase }) => {
@@ -37,7 +85,7 @@ export const LearningPathPage: React.FC<Props> = ({ studentId, onOpenCase }) => 
   };
 
   if (loading) {
-    return <div className="py-16 text-center text-sm text-slate-400">正在加载 ¹H NMR 知识体系...</div>;
+    return <PageLoader label="正在加载 ¹H NMR 知识体系" />;
   }
 
   const levels = [1, 2, 3, 4, 5];
@@ -119,24 +167,12 @@ export const LearningPathPage: React.FC<Props> = ({ studentId, onOpenCase }) => 
                       ))}
                     </div>
 
-                    <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        {(item.related_cases || []).map((c) => (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => onOpenCase(c.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-200 hover:border-cyan-500/60 transition"
-                          >
-                            {c.solved && <CheckCircle2 className="w-3 h-3 text-emerald-400" />}
-                            {c.code} (<ChemText text={c.formula} />)
-                          </button>
-                        ))}
-                      </div>
+                    <div className="pt-3 border-t border-slate-800/80 space-y-3">
+                      <RelatedCases cases={item.related_cases || []} onOpenCase={onOpenCase} />
                       <button
                         type="button"
                         onClick={() => handleTargetedPractice(kp.code)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 border border-cyan-500/35 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/25 transition"
+                        className="w-full sm:w-auto justify-center inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 border border-cyan-500/35 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/25 transition"
                       >
                         <Play className="w-3 h-3" />
                         专项训练

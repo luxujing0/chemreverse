@@ -56,7 +56,11 @@ interface Props {
 export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange }) => {
   const rawId = useId();
   const containerId = `jsme_${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
-  const appletRef = useRef<{ smiles: () => string; reset: () => void } | null>(null);
+  const appletRef = useRef<{
+    smiles: () => string;
+    reset: () => void;
+    setSize?: (w: string, h: string) => void;
+  } | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [drawnSmiles, setDrawnSmiles] = useState('');
 
@@ -92,6 +96,26 @@ export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange }) => {
       appletRef.current = null;
     };
   }, [containerId]);
+
+  // JSME lays itself out once at init; re-size it when the container changes
+  // (phone rotation, iPad split view, sidebar collapse) so the canvas never overflows.
+  useEffect(() => {
+    const el = document.getElementById(containerId);
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let last = 0;
+    const ro = new ResizeObserver((entries) => {
+      const w = Math.round(entries[0]?.contentRect.width || 0);
+      if (!w || Math.abs(w - last) < 8 || status !== 'ready') return;
+      last = w;
+      try {
+        appletRef.current?.setSize?.(`${w}px`, '310px');
+      } catch {
+        /* older JSME builds without setSize: keep the initial layout */
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [containerId, status]);
 
   const handleClear = () => {
     appletRef.current?.reset();

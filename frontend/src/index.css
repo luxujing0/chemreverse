@@ -80,6 +80,10 @@ html[data-theme="light"] .text-amber-300 {
   color: #b45309 !important;
 }
 
+html[data-theme="light"] .text-purple-300 {
+  color: #7e22ce !important;
+}
+
 html[data-theme="light"] .text-rose-100,
 html[data-theme="light"] .text-rose-200,
 html[data-theme="light"] .text-rose-300 {
@@ -89,6 +93,56 @@ html[data-theme="light"] .text-rose-300 {
 html[data-theme="light"] .text-indigo-200,
 html[data-theme="light"] .text-indigo-300 {
   color: #4338ca !important;
+}
+
+/* --- Light mode completeness (2026-12 review) --- */
+/* Dark translucent panels / overlays that had no light counterpart */
+html[data-theme="light"] .bg-slate-950\/95,
+html[data-theme="light"] .bg-slate-950\/40 {
+  background-color: #f1f5f9 !important;
+}
+html[data-theme="light"] .bg-slate-700,
+html[data-theme="light"] .hover\:bg-slate-700:hover,
+html[data-theme="light"] .hover\:bg-slate-800:hover,
+html[data-theme="light"] .hover\:bg-slate-900:hover {
+  background-color: #e2e8f0 !important;
+}
+html[data-theme="light"] .border-slate-600 {
+  border-color: #94a3b8 !important;
+}
+html[data-theme="light"] .hover\:text-white:hover,
+html[data-theme="light"] .hover\:text-slate-100:hover {
+  color: #0f172a !important;
+}
+/* slate-500 on #f1f5f9 is ~4.3:1; nudge to AA */
+html[data-theme="light"] .text-slate-500 {
+  color: #475569 !important;
+}
+/* 400-level accents are ~1.7–3:1 on white: use 700-level equivalents */
+html[data-theme="light"] .text-amber-400 { color: #b45309 !important; }
+html[data-theme="light"] .text-emerald-400 { color: #047857 !important; }
+html[data-theme="light"] .text-rose-400 { color: #be123c !important; }
+html[data-theme="light"] .text-indigo-400 { color: #4338ca !important; }
+html[data-theme="light"] .text-sky-300,
+html[data-theme="light"] .text-sky-400 { color: #0369a1 !important; }
+/* Solid saturated buttons keep white text (the global .text-white remap made them navy) */
+html[data-theme="light"] .text-white:is(
+    .bg-cyan-500, .bg-cyan-600, .bg-cyan-700,
+    .bg-rose-500, .bg-rose-600, .bg-rose-600\/80,
+    .bg-emerald-500, .bg-emerald-600,
+    .bg-indigo-500, .bg-indigo-600,
+    .bg-sky-500, .bg-sky-600,
+    [class*="bg-gradient-to-"]
+  ) {
+  color: #ffffff !important;
+}
+/* Molecule thumbnails are rendered light-on-dark by RDKit: keep their dark well */
+html[data-theme="light"] .bg-\[\#0b1220\] {
+  background-color: #0b1220 !important;
+}
+/* Same for the JSME loading overlay text on its (now light) backdrop */
+html[data-theme="light"] .bg-slate-950\/95.text-amber-300 {
+  color: #92400e !important;
 }
 
 /* Custom sleek scrollbars */
@@ -105,4 +159,94 @@ html[data-theme="light"] .text-indigo-300 {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #64748b;
+}
+
+/* --- Game layer (2026-12-17) --- */
+html[data-theme="light"] .text-orange-300,
+html[data-theme="light"] .text-orange-400 { color: #c2410c !important; }
+
+/* Correct-answer burst: "¹H" particles fly out from the centre of the result card. */
+@keyframes cr-burst {
+  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(1); opacity: 0; }
+}
+.cr-particle {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  pointer-events: none;
+  font-weight: 700;
+  animation: cr-burst 1.4s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+@keyframes cr-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.cr-pop { animation: cr-pop 0.45s ease-out both; }
+@keyframes cr-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.cr-shake { animation: cr-shake 0.25s ease-in-out 2; }
+@media (prefers-reduced-motion: reduce) {
+  .cr-particle { display: none; }
+  .cr-pop, .cr-shake { animation: none; }
+}
+
+/* Light-mode gaps found while checking the game layer (pre-existing) */
+html[data-theme="light"] .text-cyan-100 { color: #0c4a6e !important; }
+html[data-theme="light"] .cr-hero {
+  background-image: linear-gradient(to right, #ecfeff, #f8fafc, #eef2ff) !important;
+}
+
+/* --- Loading states (2026-12-17 UI pass) --- */
+@keyframes cr-draw { from { stroke-dashoffset: 200; } to { stroke-dashoffset: 0; } }
+.cr-trace { stroke-dasharray: 200; animation: cr-draw 1.6s ease-in-out infinite alternate; }
+@keyframes cr-shimmer { 0% { background-position: -200px 0; } 100% { background-position: 200px 0; } }
+.cr-skel {
+  background: linear-gradient(90deg, rgba(51, 65, 85, 0.5) 0%, rgba(71, 85, 105, 0.8) 50%, rgba(51, 65, 85, 0.5) 100%);
+  background-size: 400px 100%;
+  animation: cr-shimmer 1.4s linear infinite;
+}
+html[data-theme="light"] .cr-skel {
+  background: linear-gradient(90deg, #e2e8f0 0%, #f1f5f9 50%, #e2e8f0 100%);
+  background-size: 400px 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-trace, .cr-skel { animation: none; }
+  .cr-trace { stroke-dasharray: none; }
+}
+@keyframes cr-bounce { 0%, 80%, 100% { transform: translateY(0); opacity: 0.4; } 40% { transform: translateY(-4px); opacity: 1; } }
+.cr-dot { display: inline-block; width: 6px; height: 6px; border-radius: 9999px; background: #22d3ee; animation: cr-bounce 1s infinite ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .cr-dot { animation: none; } }
+
+/* Keyboard focus is always visible (mouse clicks do not show it) */
+:is(button, a, select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+html[data-theme="light"] :is(button, a, select, input, textarea, [tabindex]):focus-visible {
+  outline-color: #0369a1;
+}
+html[data-theme="light"] .text-amber-100 { color: #92400e !important; }
+html[data-theme="light"] code.text-cyan-200 { background-color: #e0f2fe !important; }
+
+/* --- Case page bottom sheet + guided tour (2026-12-17) --- */
+@keyframes cr-sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@media (max-width: 79.999rem) { .cr-sheet { animation: cr-sheet-up 0.22s ease-out both; } }
+.cr-spot {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.72);
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+  pointer-events: none;
+  transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+html[data-theme="light"] .cr-spot { box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.45); outline-color: #0369a1; }
+@media (prefers-reduced-motion: reduce) {
+  .cr-sheet { animation: none !important; }
+  .cr-spot { transition: none; }
 }

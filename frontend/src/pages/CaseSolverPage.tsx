@@ -3,7 +3,9 @@ import {
   AlertCircle,
   ArrowRight,
   Award,
+  Bot,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   EyeOff,
   FlaskConical,
@@ -17,6 +19,9 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { RichText } from '../utils/richText';
+import { PageLoader } from '../components/PageLoader';
+import { RewardBurst } from '../components/GameWidgets';
 import { CaseExplorerModal } from '../components/CaseExplorerModal';
 import { MicroQuizModal } from '../components/MicroQuizModal';
 import { MolecularBudgetTool } from '../components/MolecularBudgetTool';
@@ -45,18 +50,21 @@ interface Props {
 type WorkflowStep = 1 | 2 | 3;
 
 const SHIFT_CATEGORIES = [
-  { value: '', label: '请选择化学位移环境...' },
-  { value: 'aliphatic', label: '饱和烷烃区 (0.8–1.8 ppm)' },
-  { value: 'alpha_carbonyl', label: '羰基 α-位 (2.0–3.1 ppm)' },
-  { value: 'benzylic', label: '苄位 Ar-CH₂-/Ar-CH₃ (2.3–2.9 ppm)' },
+  { value: '', label: '请选择化学位移环境（区间为典型值，多种去屏蔽因素叠加时会更低场）' },
+  { value: 'aliphatic', label: '饱和 C-H 区 (0.8–1.8 ppm；烯丙位/炔丙位或邻近吸电子基的 β-H 约 1.6–2.5，多重去屏蔽时更高)' },
+  { value: 'alpha_carbonyl', label: '羰基 α-位 (1.9–3.1 ppm)' },
+  { value: 'benzylic', label: '苄位 Ar-CH₂-/Ar-CH₃ (2.2–2.9 ppm；兼为烯丙位时可达 ~3.4)' },
   { value: 'alkyne', label: '末端炔烃磁各向异性屏蔽区 -C≡C-H (1.8–3.2 ppm)' },
   { value: 'alpha_halogen', label: '连卤素 α-位 (3.0–4.5 ppm)' },
-  { value: 'alpha_oxygen', label: '连氧 α-位 -OCH₃/-OCH₂- (3.2–4.5 ppm)' },
+  { value: 'alpha_oxygen', label: '连氧 α-位 -OCH₃/-OCH₂- (3.2–4.5 ppm；环氧环 2.5–3.2，酯 O-CH、苄氧位可达 ~5.3，O-CH₂-O 约 5.9)' },
+  { value: 'alpha_nitrogen', label: '连氮 α-位 N-CH₃/N-CH₂- (2.2–4.4 ppm)' },
+  { value: 'alpha_sulfur', label: '连硫 α-位 S-CH₃/S-CH₂- (2.0–3.5 ppm；二硫缩醛 S-CH-S 约 4.5–6)' },
   { value: 'exchangeable_amine', label: '活泼胺基/醇羟基区 (1.0–5.0 ppm, D₂O 交换)' },
   { value: 'alkene', label: '烯烃区 C=C-H (4.8–7.6 ppm)' },
-  { value: 'aromatic', label: '芳香 / 杂芳区 Ar-H (6.5–8.8 ppm)' },
-  { value: 'formate_aldehyde', label: '醛基 / 甲酸酯 / 螯合酚羟基 (8.0–11.5 ppm)' },
+  { value: 'aromatic', label: '芳香/杂芳区 Ar-H (6.5–8.8 ppm；呋喃、吡咯 β-H 可低至 ~5.7，含氮杂环 N 邻位可达 ~9.3)' },
+  { value: 'formate_aldehyde', label: '醛基 / 甲酸酯 / 螯合酚羟基 (8.0–11.5 ppm；与羰基螯合的酚羟基可达 ~13)' },
   { value: 'exchangeable_acid', label: '羧酸超低场活泼氢 -COOH (10.5–13.0 ppm, D₂O 交换)' },
+  { value: 'exchangeable_amide', label: '低场活泼 N-H / O-H：酰胺、内酰胺、脒、吡咯、酚 (4.5–12.5 ppm, D₂O 交换)' },
 ];
 
 const MULTIPLICITIES = [
@@ -65,11 +73,34 @@ const MULTIPLICITIES = [
   { value: 'd', label: 'd · 二重峰 (doublet)' },
   { value: 't', label: 't · 三重峰 (triplet)' },
   { value: 'q', label: 'q · 四重峰 (quartet)' },
-  { value: 'dd', label: 'dd · 双二重峰 (doublet of doublets)' },
+  { value: 'quint', label: 'quint · 五重峰 (quintet)' },
   { value: 'sext', label: 'sext · 六重峰 (sextet)' },
   { value: 'sept', label: 'sept · 七重峰 (septet)' },
+  { value: 'dd', label: 'dd · 双二重峰 (doublet of doublets)' },
+  { value: 'dt', label: 'dt · 双三重峰 (doublet of triplets)' },
+  { value: 'td', label: 'td · 三二重峰 (triplet of doublets)' },
+  { value: 'ddd', label: 'ddd · 双双二重峰' },
+  { value: 'br', label: 'br · 宽峰 / 宽单峰 (broad)' },
   { value: 'm', label: 'm · 多重峰 (multiplet)' },
 ];
+
+// Experimental targets named from PubChem carry "PubChem CID n" as their English name:
+// link it so the name can be checked at the source.
+const TargetSource: React.FC<{ label?: string | null }> = ({ label }) => {
+  if (!label) return null;
+  const m = /^PubChem CID (\d+)$/.exec(label);
+  if (!m) return <span>({label})</span>;
+  return (
+    <a
+      href={`https://pubchem.ncbi.nlm.nih.gov/compound/${m[1]}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-sm font-normal text-cyan-300 underline decoration-dotted hover:text-cyan-200"
+    >
+      (PubChem CID {m[1]})
+    </a>
+  );
+};
 
 export const CaseSolverPage: React.FC<Props> = ({
   studentId,
@@ -109,7 +140,31 @@ export const CaseSolverPage: React.FC<Props> = ({
     }
   });
   const [loading, setLoading] = useState(true);
+  // Below xl the tutor lives in a bottom sheet instead of the right-hand column.
+  const [tutorOpen, setTutorOpen] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  // A fresh verdict appears below the step card; bring it into view (on phones it is
+  // otherwise a long scroll away from the submit button).
+  useEffect(() => {
+    if (result) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [result?.attempt_id]);
+
+  useEffect(() => {
+    if (!tutorOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTutorOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [tutorOpen]);
 
   useEffect(() => {
     api.listCases(studentId).then((r) => {
@@ -145,6 +200,7 @@ export const CaseSolverPage: React.FC<Props> = ({
     setHintsUsed(0);
     setMaxHintLevel(0);
     setEvents([]);
+    setTutorOpen(false);
     startTimeRef.current = Date.now();
 
     api
@@ -213,6 +269,14 @@ export const CaseSolverPage: React.FC<Props> = ({
     );
   };
 
+  // Used by the phone/tablet bottom bar: switch step and bring the step card into view.
+  const goStep = (next: WorkflowStep) => {
+    setStep(next);
+    requestAnimationFrame(() =>
+      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    );
+  };
+
   const handleSubmit = async () => {
     if (!detail) return;
     if (!selectedOptionId && !customSmiles.trim()) return;
@@ -255,23 +319,31 @@ export const CaseSolverPage: React.FC<Props> = ({
   };
 
   if (loading || !detail) {
-    return <div className="py-20 text-center text-sm text-slate-400">正在加载氢谱案件与谱图数据...</div>;
+    return <PageLoader label="正在加载氢谱案件与谱图数据" />;
   }
 
   const activeDraft = selectedSignal ? drafts[selectedSignal.label] : null;
-  const zeroHintSuccess = Boolean(result?.is_correct && hintsUsed === 0);
+  const signals = detail.spectrum.signals;
+  const signalIndex = selectedSignal ? signals.findIndex((s) => s.label === selectedSignal.label) : -1;
+  const selectSignalAt = (i: number) => {
+    const sig = signals[i];
+    if (!sig) return;
+    setSelectedSignal(sig);
+    logEvent('select_signal', { label: sig.label, via: 'peak_navigator' });
+  };
+  const zeroHintSuccess = Boolean(result?.is_correct && (result.hints_used ?? hintsUsed) === 0);
   const blindSolved = Boolean(result?.is_correct && submitMode === 'sketcher' && !selectedOptionId);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-20 xl:pb-0">
       {/* Dismissible First-Time Onboarding Tip Bar */}
       {showOnboarding && (
         <div className="rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-200">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="font-semibold text-cyan-300">🧪 实验室操作指南：</span>
-            <span>① 谱图支持<strong>滚轮缩放 / 框选放大 / 双击复位</strong></span>
-            <span>② 按 <strong>D</strong> 键模拟 <strong>D₂O 振摇</strong>检测活泼氢</span>
-            <span>③ 右侧 <strong>AI 导师</strong> 提供 4 级渐进提示，绝不直接剧透</span>
+            <span>① 谱图支持<strong>滚轮缩放 / 框选放大 / 双击复位</strong>（触屏：横向拖动框选、双指缩放）</span>
+            <span>② 点 <strong>D₂O 振摇</strong>按钮（键盘 <strong>D</strong>）检测活泼氢</span>
+            <span>③ <span className="hidden xl:inline">右侧的</span><span className="xl:hidden">底部栏的</span> <strong>AI 导师</strong> 提供 4 级渐进提示，绝不直接剧透</span>
           </div>
           <button
             type="button"
@@ -305,7 +377,7 @@ export const CaseSolverPage: React.FC<Props> = ({
           <p className="text-xs text-slate-400">{detail.subtitle}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setExplorerOpen(true)}
@@ -317,7 +389,7 @@ export const CaseSolverPage: React.FC<Props> = ({
           <select
             value={detail.id}
             onChange={(e) => onSelectCase(Number(e.target.value))}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none max-w-[230px]"
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none min-w-0 max-w-full sm:max-w-[230px]"
           >
             {casesList.map((c) => (
               <option key={c.id} value={c.id}>
@@ -344,6 +416,7 @@ export const CaseSolverPage: React.FC<Props> = ({
       </div>
 
       {/* Star Visual Centerpiece: Interactive SVG ¹H NMR Spectrum */}
+      <div data-tour="spectrum">
       <NmrSpectrumViewer
         spectrum={detail.spectrum}
         selectedSignalLabel={selectedSignal?.label || null}
@@ -355,16 +428,17 @@ export const CaseSolverPage: React.FC<Props> = ({
         }}
         onLogEvent={logEvent}
       />
+      </div>
 
       {/* Two-Column Workspace: Left = 3-Step Tabbed Reasoning, Right = AI Tutor */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <div className="xl:col-span-7 space-y-4">
-          {/* 3-Step Guided Workflow Tab Bar */}
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1.5">
+        <div ref={workspaceRef} className="xl:col-span-7 space-y-4 scroll-mt-28">
+          {/* 3-Step Guided Workflow Tab Bar (below xl the fixed bottom bar takes over) */}
+          <div data-tour="workflow" className="hidden xl:grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1.5">
             <button
               type="button"
               onClick={() => setStep(1)}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+              className={`rounded-lg px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center leading-tight min-w-0 ${
                 step === 1
                   ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
                   : 'text-slate-400 hover:text-slate-200'
@@ -379,7 +453,7 @@ export const CaseSolverPage: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setStep(2)}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+              className={`rounded-lg px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center leading-tight min-w-0 ${
                 step === 2
                   ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
                   : 'text-slate-400 hover:text-slate-200'
@@ -396,7 +470,7 @@ export const CaseSolverPage: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setStep(3)}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+              className={`rounded-lg px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center leading-tight min-w-0 ${
                 step === 3
                   ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
                   : 'text-slate-400 hover:text-slate-200'
@@ -422,6 +496,34 @@ export const CaseSolverPage: React.FC<Props> = ({
                 </span>
               </div>
 
+              {/* Peak chips: below xl the spectrum's own peak list has usually scrolled away. */}
+              {signals.length > 1 && (
+                <div className="xl:hidden -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {signals.map((s, i) => {
+                    const active = i === signalIndex;
+                    const done = analyzedLabels.includes(s.label);
+                    return (
+                      <button
+                        key={s.label}
+                        type="button"
+                        onClick={() => selectSignalAt(i)}
+                        aria-pressed={active}
+                        className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-mono transition ${
+                          active
+                            ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                            : done
+                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                            : 'border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-500'
+                        }`}
+                      >
+                        {done && !active ? '✓ ' : ''}
+                        {s.label} · {s.ppm.toFixed(2)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] text-slate-400 mb-1">
@@ -440,6 +542,12 @@ export const CaseSolverPage: React.FC<Props> = ({
                       </option>
                     ))}
                   </select>
+                  {activeDraft.shift_category && (
+                    // Long category labels are cut off inside a closed <select> on phones.
+                    <p className="mt-1 text-[11px] leading-snug text-slate-400">
+                      已选：{SHIFT_CATEGORIES.find((c) => c.value === activeDraft.shift_category)?.label}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -511,7 +619,31 @@ export const CaseSolverPage: React.FC<Props> = ({
 
               <SplittingTreeVisualizer signal={selectedSignal} />
 
-              <div className="flex justify-end pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-1.5">
+                  {signals.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => selectSignalAt(signalIndex - 1)}
+                        disabled={signalIndex <= 0}
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-35"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                        上一峰
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => selectSignalAt(signalIndex + 1)}
+                        disabled={signalIndex >= signals.length - 1}
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-35"
+                      >
+                        下一峰
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => setStep(2)}
@@ -640,7 +772,8 @@ export const CaseSolverPage: React.FC<Props> = ({
                       const isExperimentalAutoName =
                         opt.name_zh.includes('实验分子') ||
                         opt.name_zh.includes('实验候选') ||
-                        opt.name_zh.includes('候选分子');
+                        opt.name_zh.includes('候选分子') ||
+                        opt.name_zh.includes('候选结构');
                       return (
                         <button
                           key={opt.id}
@@ -731,6 +864,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                 </label>
                 <textarea
                   rows={2}
+                  maxLength={4000}
                   value={reasoningText}
                   onChange={(e) => setReasoningText(e.target.value)}
                   placeholder="例如：3.43 ppm 2H 四重峰与 1.66 ppm 3H 三重峰 J 值相同，构成乙基..."
@@ -762,12 +896,15 @@ export const CaseSolverPage: React.FC<Props> = ({
           {/* Post-Submission Diagnostic Result */}
           {result && (
             <div
-              className={`rounded-2xl border p-5 space-y-4 ${
+              key={result.attempt_id}
+              ref={resultRef}
+              className={`scroll-mt-28 rounded-2xl border p-5 space-y-4 ${
                 result.is_correct
                   ? 'border-emerald-500/40 bg-emerald-500/10'
-                  : 'border-amber-500/40 bg-amber-500/10'
+                  : 'cr-shake border-amber-500/40 bg-amber-500/10'
               }`}
             >
+              {result.reward && <RewardBurst reward={result.reward} celebrate={result.is_correct} />}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   {result.is_correct ? (
@@ -776,9 +913,14 @@ export const CaseSolverPage: React.FC<Props> = ({
                     <AlertCircle className="w-5 h-5 text-amber-400" />
                   )}
                   <h3 className="text-base font-bold text-white">
-                    {result.is_correct
-                      ? `解谱成功！目标分子：${result.target_name_zh} (${result.target_name_en})`
-                      : '结构尚未完全匹配 · 请查看 AI 过程诊断'}
+                    {result.is_correct ? (
+                      <>
+                        解谱成功！目标分子：{result.target_name_zh}{' '}
+                        <TargetSource label={result.target_name_en} />
+                      </>
+                    ) : (
+                      '结构尚未完全匹配 · 请查看 AI 过程诊断'
+                    )}
                   </h3>
                   {zeroHintSuccess && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
@@ -803,7 +945,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                   <Sparkles className="w-3.5 h-3.5" />
                   AI 私人导师个性化反馈 ({result.model_used})
                 </div>
-                {result.ai_feedback}
+                <RichText text={result.ai_feedback} />
               </div>
 
               {result.errors.length > 0 && (
@@ -882,6 +1024,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                   signals={result.revealed_signals}
                   selectedSignalLabel={selectedSignal?.label || null}
                   onSelectSignal={setSelectedSignal}
+                  experimental={detail.spectrum.data_source_type === 'experimental_nmrexp'}
                 />
               )}
 
@@ -918,9 +1061,27 @@ export const CaseSolverPage: React.FC<Props> = ({
           )}
         </div>
 
-        {/* Right Column: AI Personal Tutor & 4-Tier Hint Ladder */}
-        <div className="xl:col-span-5 xl:sticky xl:top-20">
+        {/* Right Column: AI Personal Tutor & 4-Tier Hint Ladder. Below xl the same panel
+            (kept mounted, so its chat survives) becomes a bottom sheet. */}
+        {tutorOpen && (
+          <div
+            className="xl:hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm"
+            onClick={() => setTutorOpen(false)}
+            aria-hidden
+          />
+        )}
+        <div
+          data-tour="tutor"
+          role={tutorOpen ? 'dialog' : undefined}
+          aria-label={tutorOpen ? 'AI 导师' : undefined}
+          className={`xl:col-span-5 xl:sticky xl:top-28 xl:block ${
+            tutorOpen
+              ? 'cr-sheet bg-slate-900 fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto rounded-t-2xl shadow-2xl xl:static xl:max-h-none xl:overflow-visible xl:rounded-none xl:shadow-none xl:z-auto'
+              : 'hidden'
+          }`}
+        >
           <TutorPanel
+            onClose={tutorOpen ? () => setTutorOpen(false) : undefined}
             studentId={studentId}
             caseId={detail.id}
             currentAnalysis={drafts}
@@ -933,6 +1094,54 @@ export const CaseSolverPage: React.FC<Props> = ({
           />
         </div>
       </div>
+
+      {/* Phone/tablet bottom bar: the three steps and the tutor stay one tap away
+          wherever the page is scrolled. */}
+      <nav
+        aria-label="解谱步骤"
+        data-tour="workflow-mobile"
+        className="xl:hidden fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/90 backdrop-blur px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+      >
+        <div className="max-w-3xl mx-auto grid grid-cols-4 gap-1">
+          {([
+            { n: 1 as WorkflowStep, label: '逐峰分析', icon: ListChecks, badge: `${analyzedLabels.length}/${signals.length}` },
+            { n: 2 as WorkflowStep, label: '片段拼图', icon: Puzzle, badge: selectedFragments.length ? String(selectedFragments.length) : '' },
+            { n: 3 as WorkflowStep, label: '提交结构', icon: Send, badge: result ? (result.is_correct ? '✓' : '!') : '' },
+          ]).map(({ n, label, icon: Icon, badge }) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => goStep(n)}
+              aria-current={step === n ? 'step' : undefined}
+              className={`relative flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
+                step === n ? 'bg-cyan-500/15 text-cyan-200' : 'text-slate-400'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{label}</span>
+              {badge && (
+                <span className="absolute top-0.5 right-1 rounded-full bg-slate-800 px-1 text-[9px] font-mono text-slate-300">
+                  {badge}
+                </span>
+              )}
+            </button>
+          ))}
+          <button
+            type="button"
+            data-tour="tutor-mobile"
+            onClick={() => setTutorOpen(true)}
+            className="relative flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium text-amber-200 bg-amber-500/10"
+          >
+            <Bot className="w-4 h-4" />
+            <span>AI 导师</span>
+            {hintsUsed > 0 && (
+              <span className="absolute top-0.5 right-1 rounded-full bg-amber-500/25 px-1 text-[9px] font-mono">
+                {hintsUsed}
+              </span>
+            )}
+          </button>
+        </div>
+      </nav>
 
       <MicroQuizModal kpCode={microQuizKp} onClose={() => setMicroQuizKp(null)} />
       <CaseExplorerModal

@@ -8,6 +8,8 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from .models import Case, KnowledgePoint, MasteryRecord, Signal, Spectrum, Student
+from .retired_cases import RETIRED_CODES
+from .seed_foundation_cases import FOUNDATION_CASES
 
 KNOWLEDGE_POINTS_SEED = [
     {
@@ -312,7 +314,7 @@ CASES_SEED = [
         "hints": {
             "1": "对比两个峰的位置与积分：一个在 8.08 ppm (1H)，另一个在 3.77 ppm (3H)。乙酸的甲基会在 3.77 ppm 吗？",
             "2": "复习【化学位移】：连在氧上的甲基 (-OCH3) 通常在 3.3–4.0 ppm；而甲酸酯的 H-C(=O)O- 出现在 8.0 ppm 附近。",
-            "3": "3.77 ppm (3H, s) 明确指向 -OCH3，剩余原子正好是 H-C(=O)-，拼合即得甲酸甲酯。",
+            "3": "3.77 ppm (3H, s) 明确指向 -OCH3，剩余原子正好是 H-C(=O)-，请把这两部分连接起来。",
             "4": "完整解析：δ 3.77 (3H, s) 归属 -OCH3，δ 8.08 (1H, s) 归属甲酸酯质子 H-C(=O)O-，目标分子为甲酸甲酯 (COC=O)。",
         },
         "spectrum": {
@@ -457,7 +459,7 @@ CASES_SEED = [
         "hints": {
             "1": "两峰均为 3H 单峰，说明分子里没有 -CH2-，也没有相邻碳氢偶合。先排除含有乙基的选项！",
             "2": "复习【化学位移】：酯中 -OCH3 在 3.6–3.8 ppm，而 CH3-C(=O)- 在 2.0–2.2 ppm。",
-            "3": "把 -OCH3 (3.67 ppm) 与 CH3-C(=O)- (2.05 ppm) 连接，恰好组成乙酸甲酯。",
+            "3": "把 -OCH3 (3.67 ppm) 与 CH3-C(=O)- (2.05 ppm) 连接，两者通过哪种官能团相连才能用完分子式中的两个氧？",
             "4": "完整解析：两组 3H 单峰分别归属 -OCH3 (3.67 ppm) 与 CH3C(=O)- (2.05 ppm)，目标分子为乙酸甲酯 (CC(=O)OC)。",
         },
         "spectrum": {
@@ -529,7 +531,7 @@ CASES_SEED = [
         "hints": {
             "1": "请放大查看 3.43 ppm 和 1.66 ppm 两组峰：分别裂分成几条谱线？它们的 J 值是否完全相等？",
             "2": "复习【峰裂分 n+1 规则】：裂分峰数 = 相邻碳上等价氢数 + 1。2H 裂成四重峰说明邻居有 3 个氢；3H 裂成三重峰说明邻居有 2 个氢。",
-            "3": "2H(q) + 3H(t) 且 J = 7.3 Hz 是最经典的乙基 (-CH2-CH3) 特征，连上溴原子即得溴乙烷。",
+            "3": "2H(q) + 3H(t) 且 J = 7.3 Hz 是最经典的乙基 (-CH2-CH3) 特征，乙基的另一端还剩哪个原子可以连接？",
             "4": "完整解析：δ 3.43 (2H, q, J=7.3 Hz) 为 -CH2Br，δ 1.66 (3H, t, J=7.3 Hz) 为 -CH3，二者互偶合，确证为溴乙烷 (CCBr)。",
         },
         "spectrum": {
@@ -859,7 +861,7 @@ CASES_SEED = [
         "hints": {
             "1": "先算芳香区积分总和：2H + 1H + 2H = 5H，这说明苯环有几个取代基？脂肪区 3.00 (2H, q) 与 1.22 (3H, t) 构成什么片段？",
             "2": "复习【综合氢谱解析】：羰基直接连在苯环上时，苯环邻位 2H 会明显去屏蔽到 ~7.9–8.0 ppm；若连的是 -CH2-（如苯基丙酮），则不会出现乙基裂分。",
-            "3": "单取代苯环 (5H) + 羰基 (C=O) + 乙基 (q+t) 唯一合法的连接方式就是苯丙酮 Ph-C(=O)-CH2CH3。",
+            "3": "单取代苯环 (5H) + 羰基 (C=O) + 乙基 (q+t)：请思考三者唯一合理的连接顺序（哪一段必须夹在中间？）。",
             "4": "完整解析：芳香 5H (含 7.96 ppm 邻位去屏蔽 2H) 对应 Ph-C(=O)-，脂肪区 3.00 (2H, q) 与 1.22 (3H, t) 对应 -CH2CH3，目标分子为苯丙酮 (CCC(=O)c1ccccc1)。",
         },
         "spectrum": {
@@ -1081,7 +1083,7 @@ CASES_SEED = [
         "hints": {
             "1": "先数信号组数：C2H6O 若是二甲醚会有几组峰？重水 (D2O) 振摇消失的宽峰代表哪类氢？",
             "2": "复习【活泼氢特征】：醇羟基 -OH 质子由于氢键与快速质子交换，常呈宽单峰 (br s) 且遇 D2O 消失。",
-            "3": "3.72 ppm (2H, q) 连在羟基氧上，与 1.25 ppm (3H, t) 互偶合，拼合得乙醇。",
+            "3": "3.72 ppm (2H, q) 连在羟基氧上，与 1.25 ppm (3H, t) 互偶合；剩余的活泼氢应归属于哪个基团？",
             "4": "完整解析：δ 3.72 (2H, q) 为 -CH2O-，δ 2.61 (1H, br s) 为 -OH，δ 1.25 (3H, t) 为 -CH3，目标分子为乙醇 (CCO)。",
         },
         "spectrum": {
@@ -1113,7 +1115,7 @@ CASES_SEED = [
                     "coupled_to": [],
                     "chemical_environment": "醇羟基活泼氢 -OH（遇 D2O 消失）",
                     "assignment_fragment": "-OH",
-                    "shift_category": "alpha_carbonyl",
+                    "shift_category": "exchangeable_amine",
                     "explanation": "快速质子交换使 -OH 呈宽单峰且不与相邻亚甲基明显裂分。",
                 },
                 {
@@ -1135,7 +1137,7 @@ CASES_SEED = [
     {
         "code": "CASE-12",
         "title": "不对称脂肪酮的裂分特征",
-        "subtitle": "Level 3 · 对比丁酮与乙酸乙酯的位移差异",
+        "subtitle": "Level 3 · 对比酮与酯的 α-位位移差异",
         "difficulty": 3,
         "is_diagnostic": False,
         "formula": "C4H8O",
@@ -1166,7 +1168,7 @@ CASES_SEED = [
         "hints": {
             "1": "观察最高位移的峰仅在 2.45 ppm，为什么这里没有 9.8 ppm（醛）也没有 3.7 ppm（醚）？",
             "2": "复习【羰基 α-位位移】：酮类 α-CH2 与 α-CH3 都在 2.1–2.5 ppm；再检查 2.45 (2H, q) 和 1.06 (3H, t) 的 J 值。",
-            "3": "羰基一侧连乙基 (-CH2CH3)，另一侧连孤立甲基 (-CH3)，即为丁酮。",
+            "3": "羰基一侧连乙基 (-CH2CH3)，另一侧连孤立甲基 (-CH3)，请据此写出完整结构。",
             "4": "完整解析：δ 2.45 (2H, q) + δ 1.06 (3H, t) 为 -COCH2CH3，δ 2.14 (3H, s) 为 CH3CO-，目标分子为丁酮 (CCC(=O)C)。",
         },
         "spectrum": {
@@ -1251,7 +1253,7 @@ CASES_SEED = [
         "hints": {
             "1": "先看芳香区积分：5H 说明苯环上有几个取代基？再看脂肪区 1H 七重峰与 6H 二重峰。",
             "2": "复习【常见片段】：1H sept + 6H d 是异丙基 -CH(CH3)2 的专属指纹；单取代苯环连烷基时 5H 信号常重叠为 7.2–7.3 ppm 多重峰。",
-            "3": "C6H5- 直接连上 -CH(CH3)2，苄位次甲基氢在 2.91 ppm，即为异丙基苯。",
+            "3": "C6H5- 直接连上 -CH(CH3)2，苄位次甲基氢在 2.91 ppm，请据此写出完整结构。",
             "4": "完整解析：7.25 (5H, m) 为单取代苯环，2.91 (1H, sept) + 1.25 (6H, d) 为异丙基，目标分子为异丙基苯 (CC(C)c1ccccc1)。",
         },
         "spectrum": {
@@ -1336,7 +1338,7 @@ CASES_SEED = [
         "hints": {
             "1": "对比对/邻/间三种硝基甲苯：哪一种分子具有对称面，能让 4 个芳香氢只分成两组 2H 二重峰？",
             "2": "复习【芳香取代电子效应】：硝基 -NO2 是极强吸电子基，会将其邻位芳香氢推至 8.0–8.3 ppm；苄位甲基 Ar-CH3 在 2.3–2.5 ppm。",
-            "3": "芳香区对称 AA'BB' 双重峰对 + 2.46 ppm 苄位甲基，锁定对硝基甲苯。",
+            "3": "芳香区对称 AA'BB' 双重峰对 + 2.46 ppm 苄位甲基，再结合分子式中的 N、O 原子确定另一个取代基。",
             "4": "完整解析：8.12 (2H, d) 与 7.31 (2H, d) 为对位双取代苯环，2.46 (3H, s) 为 Ar-CH3，目标分子为对硝基甲苯。",
         },
         "spectrum": {
@@ -1502,7 +1504,7 @@ CASES_SEED = [
     {
         "code": "CASE-16",
         "title": "对位卤代芳酮的结构确证",
-        "subtitle": "Level 5 · 区分 4-氯苯乙酮与氯代苯甲酸酯",
+        "subtitle": "Level 5 · 氯代芳香羰基化合物的综合鉴别",
         "difficulty": 5,
         "is_diagnostic": False,
         "formula": "C8H7ClO",
@@ -1533,7 +1535,7 @@ CASES_SEED = [
         "hints": {
             "1": "先用芳香区信号排除非对位取代异构体：2H(d) + 2H(d) 说明苯环是对位双取代。",
             "2": "复习【芳香酮 α-甲基】：直接连在苯甲酰基上的甲基 Ar-C(=O)CH3 通常位于 δ 2.55–2.65 ppm（略高于脂肪酮的 2.1 ppm）。",
-            "3": "对位双取代苯环 + 乙酰基 (2.59 ppm, 3H s) + 氯原子，即为 4-氯苯乙酮。",
+            "3": "对位双取代苯环 + 乙酰基 (2.59 ppm, 3H s) + 氯原子：哪一个基团直接连在苯环上使邻位氢移向 7.9 ppm？",
             "4": "完整解析：7.90 & 7.43 ppm (各 2H, d, J=8.6 Hz) 为对位氯苯甲酰基，2.59 ppm (3H, s) 为 -COCH3，目标分子为 4-氯苯乙酮。",
         },
         "spectrum": {
@@ -1715,7 +1717,7 @@ CASES_SEED = [
         "hints": {
             "1": "数一数烯烃区共有几个 1H 信号？为什么末端 =CH2 的两个氢化学不等价？",
             "2": "复习【末端乙烯基 -CH=CH2】：双键不能自由旋转，末端两个氢一个与苯环同侧、一个异侧，互不等价，给出三组 1H dd。",
-            "3": "6.72 ppm 同时拥有 17.6 Hz (trans) 与 10.9 Hz (cis)，对应内侧 -CH=；加上 5H 苯环即为苯乙烯。",
+            "3": "6.72 ppm 同时拥有 17.6 Hz (trans) 与 10.9 Hz (cis)，对应内侧 -CH=；再结合芳香区 5H，请思考乙烯基连在什么基团上。",
             "4": "完整解析：单取代苯环 (7.35 ppm, 5H m) 连末端乙烯基 (6.72, 5.75, 5.24 ppm 三组 1H dd)，目标分子为苯乙烯 (C=Cc1ccccc1)。",
         },
         "spectrum": {
@@ -1911,7 +1913,7 @@ CASES_SEED = [
         "hints": {
             "1": "数一数芳香区有几组 1H 信号？对羟基苯甲酸甲酯只会有两组 2H 二重峰，而这里有 4 组 1H！",
             "2": "复习【分子内氢键去屏蔽】：邻位羟基与羰基形成六元螯合环时，酚羟基 -OH 会大幅移至 10.5–12.0 ppm 且峰形尖锐。",
-            "3": "邻位双取代苯环 (4 组 1H) + 螯合酚羟基 (10.75 ppm) + 芳酯甲氧基 (3.94 ppm, 3H s)，即为水杨酸甲酯。",
+            "3": "邻位双取代苯环 (4 组 1H) + 螯合酚羟基 (10.75 ppm) + 芳酯甲氧基 (3.94 ppm, 3H s)：螯合说明羟基与酯羰基处在怎样的相对位置？",
             "4": "完整解析：邻位双取代苯环 (7.83, 7.45, 6.97, 6.87 ppm 各 1H) + 分子内氢键 -OH (10.75 ppm) + -COOCH3 (3.94 ppm)，目标分子为水杨酸甲酯。",
         },
         "spectrum": {
@@ -2034,7 +2036,7 @@ CASES_SEED = [
         "hints": {
             "1": "先计算 C8H6 的不饱和度 IHD = 6！减去苯环的 4 个不饱和度，还剩下 2 个不饱和度，代表什么官能团？",
             "2": "复习【磁各向异性】：末端炔烃 -C≡C-H 位于三键 π 电子感应磁场的屏蔽锥内，典型化学位移为 δ 1.8–3.2 ppm (1H, s)。",
-            "3": "芳香区 5H + δ 3.07 ppm (1H, s) 末端炔氢，拼合即得苯乙炔。",
+            "3": "芳香区 5H + δ 3.07 ppm (1H, s) 末端炔氢，请把两部分直接连接起来。",
             "4": "完整解析：单取代苯环 (5H) 连接末端乙炔基 -C≡CH (δ 3.07 ppm, 1H s)，目标分子为苯乙炔 (C#Cc1ccccc1)。",
         },
         "spectrum": {
@@ -2119,7 +2121,7 @@ CASES_SEED = [
         "hints": {
             "1": "试试点击谱图工具栏的【D₂O 重水交换】按钮，观察哪个峰消失了？它的化学位移在 11.45 ppm 代表什么官能团？",
             "2": "复习【活泼氢】：羧酸 -COOH 在溶液中形成二聚体强氢键，质子强烈去屏蔽至 10.5–13.0 ppm，且遇 D₂O 立即消失。",
-            "3": "确认 -COOH 后，剩余 C2H5 对应 2.38 (2H, q) 与 1.15 (3H, t) 的乙基，即丙酸。",
+            "3": "确认 -COOH 后，剩余 C2H5 对应 2.38 (2H, q) 与 1.15 (3H, t) 的乙基，请把它与 -COOH 连接。",
             "4": "完整解析：δ 11.45 (1H, br s, D₂O 可交换) 为 -COOH，δ 2.38 (2H, q) 与 δ 1.15 (3H, t) 为乙基，目标分子为丙酸 (CCC(=O)O)。",
         },
         "spectrum": {
@@ -2197,14 +2199,14 @@ CASES_SEED = [
         ],
         "expected_fragments": ["para-C6H4-", "-NH2", "-CH3"],
         "step_by_step_solution": [
-            "芳香区为两组对称 2H 二重峰 (6.96 & 6.60 ppm, J=8.2 Hz)，确证为对位双取代苯环（直接排除单取代的 N-甲基苯胺、苄胺及邻甲苯胺）。",
+            "芳香区为两组对称 2H 二重峰 (6.96 & 6.60 ppm, J=8.2 Hz)，确证为对位双取代苯环（直接排除单取代的 N-甲基苯胺、苄胺，以及邻位双取代的邻甲苯胺）。",
             "δ 3.52 ppm (2H, br s) 可与 D₂O 交换，对应伯芳胺基 Ar-NH2；其强给电子共轭使邻位芳香氢高场屏蔽至 6.60 ppm。",
             "δ 2.24 ppm (3H, s) 为苄位甲基 Ar-CH3，确证为对甲苯胺。",
         ],
         "hints": {
             "1": "点击【D₂O 重水交换】确认 3.52 ppm 是 2H 活泼氢 (-NH2)；再观察芳香区对称的两组 2H 二重峰。",
             "2": "复习【给电子基对苯环位移影响】：-NH2 是极强给电子基团，会将邻位芳香氢显著屏蔽到 6.5–6.7 ppm！",
-            "3": "对位双取代苯环 (4H) + -NH2 (2H) + Ar-CH3 (3H, 2.24 ppm)，即为对甲苯胺。",
+            "3": "对位双取代苯环 (4H) + -NH2 (2H) + Ar-CH3 (3H, 2.24 ppm)，两个取代基在环上处于什么相对位置？",
             "4": "完整解析：对位苯环 (6.96 & 6.60 ppm, 各 2H d) + -NH2 (3.52 ppm, 2H br s) + Ar-CH3 (2.24 ppm, 3H s)，目标分子为对甲苯胺。",
         },
         "spectrum": {
@@ -2302,7 +2304,7 @@ CASES_SEED = [
         "hints": {
             "1": "比较邻/间/对三种二甲苯的芳香氢组数：对二甲苯有几组？间二甲苯中 2 号碳上的氢左右两侧都是甲基，它会裂分吗？",
             "2": "复习【间位双取代特征】：1,3-双取代苯环的标志性信号就是夹在两取代基之间的 1H 孤立单峰（无邻位偶合）+ 1H 三重峰！",
-            "3": "6H 甲基单峰 + 1H(t) + 1H(s) + 2H(d) 唯一对应间二甲苯。",
+            "3": "6H 甲基单峰 + 1H(t) + 1H(s) + 2H(d)：请判断两个甲基在苯环上的相对位置。",
             "4": "完整解析：芳香区 7.15 (1H, t) + 6.98 (1H, s) + 6.96 (2H, d) 配合 2.32 (6H, s) 双甲基，确证为间二甲苯 (Cc1cccc(C)c1)。",
         },
         "spectrum": {
@@ -2400,7 +2402,7 @@ CASES_SEED = [
         "hints": {
             "1": "放大 2.6–4.0 ppm 区域：为什么只有 3 个脂肪氢却裂分成三组各 1H 的双二重峰 (dd)？先排除含 3H 甲基的苯乙酮和含醛基的苯乙醛。",
             "2": "复习【非对映异构氢 (Diastereotopic H)】：在刚性环氧环中，-CH2- 的两个氢一个与苯环同侧、一个与苯环异侧，处于不同空间环境，互不等价且发生偕偶合 (²J = 5.5 Hz)。",
-            "3": "芳香 5H + 三组环氧基 α-氧 1H dd (3.86, 3.14, 2.80 ppm)，唯一匹配环氧苯乙烷。",
+            "3": "芳香 5H + 三组环氧基 α-氧 1H dd (3.86, 3.14, 2.80 ppm)，三元环上的三个氢为何互不等价？请据此确定苯环所连的三元环。",
             "4": "完整解析：单取代苯环 (7.32 ppm, 5H m) 连三元环氧基（3.86, 3.14, 2.80 ppm 三组 1H dd，含非对映异构氢 ²J=5.5 Hz），目标分子为环氧苯乙烷。",
         },
         "spectrum": {
@@ -2498,7 +2500,7 @@ CASES_SEED = [
         "hints": {
             "1": "先看对称性：2-甲基吡啶、3-甲基吡啶、4-甲基吡啶中，哪一种只有两组对称的 2H 芳香二重峰？",
             "2": "复习【杂芳环位移】：吡啶环中紧邻氮原子的 α-氢通常移至极低场 δ 8.4–8.7 ppm，且 ³J_αβ 约为 5–6 Hz（小于苯环的 8 Hz）。",
-            "3": "对称 4-取代吡啶环 (8.48 & 7.11 ppm, 各 2H d) + 2.35 ppm (3H, s) 甲基，即为 4-甲基吡啶。",
+            "3": "对称 4-取代吡啶环 (8.48 & 7.11 ppm, 各 2H d) + 2.35 ppm (3H, s) 甲基：对称性说明甲基位于吡啶环的哪个位置？",
             "4": "完整解析：8.48 (2H, d, α-H) 与 7.11 (2H, d, β-H) 构成对称 4-吡啶基，加上 2.35 (3H, s) 甲基，目标分子为 4-甲基吡啶 (Cc1ccncc1)。",
         },
         "spectrum": {
@@ -2552,7 +2554,7 @@ CASES_SEED = [
     {
         "code": "CASE-27",
         "title": "酰胺 C-N 受阻旋转的双甲基单峰",
-        "subtitle": "Level 3 · 动态立体化学与共振部分双键效应 (DMF)",
+        "subtitle": "Level 3 · 动态立体化学与共振部分双键效应",
         "difficulty": 3,
         "is_diagnostic": False,
         "formula": "C3H7NO",
@@ -2582,7 +2584,7 @@ CASES_SEED = [
         "hints": {
             "1": "先看最左端的 δ 8.02 ppm (1H, s)：哪一个候选分子的羰基碳上直接连着一个氢原子？",
             "2": "复习【酰胺受阻旋转】：由于氮孤对电子与羰基共轭，C-N 键在室温下不能自由旋转，导致 N 上两个甲基处于不同化学环境，裂分为两组 3H 单峰。",
-            "3": "H-C(=O)- (8.02 ppm, 1H s) + 两组不等价 N-CH3 (2.97 & 2.88 ppm, 各 3H s)，即为 DMF。",
+            "3": "H-C(=O)- (8.02 ppm, 1H s) + 两组不等价 N-CH3 (2.97 & 2.88 ppm, 各 3H s)：两个甲基为何不等价？它们连在哪个原子上？",
             "4": "完整解析：8.02 (1H, s) 为甲酰胺氢，2.97 与 2.88 ppm (各 3H, s) 为受阻旋转不等价的两个 N-甲基，目标分子为 DMF (CN(C)C=O)。",
         },
         "spectrum": {
@@ -2614,7 +2616,7 @@ CASES_SEED = [
                     "coupled_to": [],
                     "chemical_environment": "受阻旋转 N-甲基（与羰基氧顺/反式之一）",
                     "assignment_fragment": "-N(CH3)2",
-                    "shift_category": "alpha_carbonyl",
+                    "shift_category": "alpha_nitrogen",
                     "explanation": "C-N 部分双键限制旋转，使该甲基与另一甲基化学不等价，独立出峰于 2.97 ppm。",
                 },
                 {
@@ -2627,7 +2629,7 @@ CASES_SEED = [
                     "coupled_to": [],
                     "chemical_environment": "受阻旋转另一 N-甲基",
                     "assignment_fragment": "-N(CH3)2",
-                    "shift_category": "alpha_carbonyl",
+                    "shift_category": "alpha_nitrogen",
                     "explanation": "因处于不同各向异性空间位置，与 H-b 分开约 0.09 ppm 独立出峰。",
                 },
             ],
@@ -2635,7 +2637,7 @@ CASES_SEED = [
     },
     {
         "code": "CASE-28",
-        "title": "富电子五元杂芳环：2-甲基呋喃",
+        "title": "富电子五元杂芳环的小偶合常数",
         "subtitle": "Level 3 · 五元杂芳环小偶合常数 (1.9 / 3.2 Hz) 与 β-氢高场特征",
         "difficulty": 3,
         "is_diagnostic": False,
@@ -2666,7 +2668,7 @@ CASES_SEED = [
         "hints": {
             "1": "观察 6.26 ppm (dd, J=3.2, 1.9 Hz)：它同时与 7.30 (J=1.9) 和 5.95 (J=3.2) 偶合，说明环上 3 个氢是连续相邻的！",
             "2": "复习【五元杂芳环】：呋喃环仅有 1 个低场 α-氢 (~7.3 ppm) 和 2 个高场 β-氢 (~6.0–6.3 ppm) 时，说明另一个 α-位被取代了。",
-            "3": "连续 3 个呋喃环氢 (H-5, H-4, H-3) + 2.28 ppm (3H, s) 甲基，即为 2-甲基呋喃。",
+            "3": "连续 3 个呋喃环氢 (H-5, H-4, H-3) + 2.28 ppm (3H, s) 甲基：环上只剩 3 个氢，说明甲基占据了哪个位置？",
             "4": "完整解析：7.30 (H-5, d, 1.9 Hz)、6.26 (H-4, dd, 3.2/1.9 Hz)、5.95 (H-3, d, 3.2 Hz) 与 2.28 (3H, s) 确证为 2-甲基呋喃。",
         },
         "spectrum": {
@@ -2763,7 +2765,7 @@ CASES_SEED = [
         "hints": {
             "1": "先对比信号组数：2-硝基丙烷有几组信号？这里 2H : 2H : 3H 说明碳链是直链还是支链？",
             "2": "复习【正丙基特征 -CH2-CH2-CH3】：中间的 -CH2- 左侧邻接 2H、右侧邻接 3H，共 n=5 个邻氢（J 值相近），因此裂分为 5+1=6 重峰 (sextet)。",
-            "3": "强吸电子硝基使末端 -CH2NO2 去屏蔽至 δ 4.38 ppm (2H, t)，拼合即得 1-硝基丙烷。",
+            "3": "强吸电子硝基使末端 -CH2NO2 去屏蔽至 δ 4.38 ppm (2H, t)；该亚甲基为三重峰说明它只有一侧有邻位 CH2，硝基连在链的哪一端？",
             "4": "完整解析：4.38 (2H, t, -CH2NO2) + 2.02 (2H, sext, -CH2-) + 1.03 (3H, t, -CH3) 构成标准正丙基链，目标分子为 1-硝基丙烷。",
         },
         "spectrum": {
@@ -2782,7 +2784,7 @@ CASES_SEED = [
                     "coupled_to": ["H-b"],
                     "chemical_environment": "连硝基亚甲基 -CH2NO2",
                     "assignment_fragment": "-CH2CH2CH3",
-                    "shift_category": "alpha_oxygen",
+                    "shift_category": "alpha_nitrogen",
                     "explanation": "硝基强吸电子效应将其 α-亚甲基去屏蔽至 4.38 ppm，与中间 -CH2- 偶合呈三重峰。",
                 },
                 {
@@ -2816,7 +2818,7 @@ CASES_SEED = [
     },
     {
         "code": "CASE-30",
-        "title": "经典药物分子综合解析：阿司匹林",
+        "title": "经典药物分子综合解析",
         "subtitle": "Level 5 · 压轴综合：羧酸 D₂O 交换 + 邻位芳环 + 酚酯乙酰基",
         "difficulty": 5,
         "is_diagnostic": False,
@@ -2848,7 +2850,7 @@ CASES_SEED = [
         "hints": {
             "1": "先用【D₂O 振摇实验】锁定 11.15 ppm 的 -COOH；再看 2.35 ppm (3H, s)，它属于 -OCH3 还是 CH3-C(=O)-？",
             "2": "复习【邻位 vs 对位双取代】：对位双取代苯环只有两组 2H 二重峰；这里芳香区有 4 组各 1H 信号，必为邻位双取代！",
-            "3": "邻位双取代苯环 + 羧基 (-COOH, 11.15 ppm) + 乙酰氧基 (CH3COO-, 2.35 ppm)，即为经典解热镇痛药阿司匹林。",
+            "3": "邻位双取代苯环 + 羧基 (-COOH, 11.15 ppm) + 乙酰氧基 (CH3COO-, 2.35 ppm)：两个取代基在苯环上处于什么相对位置？",
             "4": "完整解析：11.15 (-COOH) + 8.12/7.62/7.36/7.14 (邻位 4H 苯环) + 2.35 (3H s, -OAc)，目标分子为阿司匹林 (CC(=O)Oc1ccccc1C(=O)O)。",
         },
         "spectrum": {
@@ -2940,7 +2942,7 @@ CASES_SEED = [
     },
     {
         "code": "CASE-31",
-        "title": "【真实实验谱】2,5-二甲基吡咯的对称杂环",
+        "title": "【真实实验谱】对称取代的五元氮杂环",
         "subtitle": "Level 3 · NMRexp 真实实验数据 (fairnmr500_007) · 吡咯 N-H 与对称双甲基",
         "difficulty": 3,
         "is_diagnostic": False,
@@ -2972,14 +2974,14 @@ CASES_SEED = [
         "hints": {
             "1": "全谱仅有 3 组信号且含 6H 单峰！先看看哪些候选分子具有左右对称面，能让两个甲基完全等价？",
             "2": "点击【D₂O 振摇】验证 7.49 ppm (1H, br s) 是吡咯 N-H 活泼氢，从而排除氮上连甲基的异构体。",
-            "3": "对称的 2,5-二甲基取代使 3,4-位两个 β-氢完全等价 (5.73 ppm, 2H)，即为 2,5-二甲基吡咯。",
+            "3": "对称的 2,5-二甲基取代使 3,4-位两个 β-氢完全等价 (5.73 ppm, 2H)，请据此确定两个甲基的位置。",
             "4": "完整解析：7.49 (1H, br s, N-H) + 5.73 (2H, d, J=2.8 Hz, 吡咯 β-H) + 2.19 (6H, s, 对称双甲基)，目标分子为 2,5-二甲基吡咯。",
         },
         "spectrum": {
             "ppm_min": 0.0,
             "ppm_max": 9.0,
             "data_source_type": "experimental_nmrexp",
-            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_007, CDCl3)",
+            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_007, CDCl3) · 400 MHz · 原始文献峰表与 NMRexp 收录记录逐峰一致（文献来源 DOI: 10.1021/acscatal.6b02953）",
             "signals": [
                 {
                     "label": "H-a",
@@ -2991,7 +2993,7 @@ CASES_SEED = [
                     "coupled_to": [],
                     "chemical_environment": "吡咯环活泼氢 N-H",
                     "assignment_fragment": "2,5-pyrrole",
-                    "shift_category": "exchangeable_amine",
+                    "shift_category": "exchangeable_amide",
                     "explanation": "吡咯 N-H 受芳香环去屏蔽位于 7.49 ppm，呈宽单峰且可与 D₂O 交换。",
                 },
                 {
@@ -3063,7 +3065,7 @@ CASES_SEED = [
             "ppm_min": 0.0,
             "ppm_max": 5.0,
             "data_source_type": "experimental_nmrexp",
-            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_017, CDCl3)",
+            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_017, CDCl3) · 400 MHz · 原始文献峰表与 NMRexp 收录记录逐峰一致（文献来源 DOI: 10.1021/ol102980t）",
             "signals": [
                 {
                     "label": "H-a",
@@ -3122,14 +3124,14 @@ CASES_SEED = [
     },
     {
         "code": "CASE-33",
-        "title": "【真实实验谱】N-甲酰吗啉的酰胺受阻旋转",
+        "title": "【真实实验谱】环状酰胺的受阻旋转",
         "subtitle": "Level 4 · NMRexp 真实实验数据 (fairnmr500_340) · 环状酰胺 4 组 2H 三重峰",
         "difficulty": 4,
         "is_diagnostic": False,
         "formula": "C5H9NO2",
         "degree_of_unsaturation": 2.0,
         "solvent": "CDCl3",
-        "frequency_mhz": 400,
+        "frequency_mhz": 500,
         "known_clues": [
             "本案采用 NMRexp (FairNMR500: fairnmr500_340) 真实文献实验 ¹H NMR 数据。",
             "分子式 C5H9NO2，IHD = 2（1 个六元吗啉环 + 1 个甲酰胺羰基）。",
@@ -3153,14 +3155,14 @@ CASES_SEED = [
         "hints": {
             "1": "先看最左端 δ 8.06 ppm (1H, s)：这与 DMF 中的甲酰胺氢位置几乎完全一致！",
             "2": "复习【酰胺受阻旋转】：由于 C-N 部分双键不能自由旋转，吗啉环左右两侧分别处于羰基氧的顺式与反式，4 个 -CH2- 全部不等价。",
-            "3": "H-C(=O)- (8.06 ppm, 1H s) + 吗啉环 4 组 α-O/α-N 亚甲基三重峰 (3.39–3.70 ppm)，即为 N-甲酰吗啉。",
+            "3": "H-C(=O)- (8.06 ppm, 1H s) + 吗啉环 4 组 α-O/α-N 亚甲基三重峰 (3.39–3.70 ppm)：这四组 CH2 构成了怎样的六元环？甲酰基又连在环上哪个原子？",
             "4": "完整解析：8.06 (1H, s, H-C(=O)N-) 配合 3.70/3.66/3.57/3.39 ppm 四组受阻旋转不等价的 2H 三重峰，确证为 N-甲酰吗啉。",
         },
         "spectrum": {
             "ppm_min": 0.0,
             "ppm_max": 9.0,
             "data_source_type": "experimental_nmrexp",
-            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_340, CDCl3)",
+            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_340, CDCl3) · 500 MHz · 原始文献峰表与 NMRexp 收录记录逐峰一致（文献来源 DOI: 10.1039/d2cc00572g）",
             "signals": [
                 {
                     "label": "H-a",
@@ -3211,7 +3213,7 @@ CASES_SEED = [
                     "coupled_to": ["H-b"],
                     "chemical_environment": "吗啉环 α-氮亚甲基 -NCH2- (顺/反式之一)",
                     "assignment_fragment": "H-C(=O)N-",
-                    "shift_category": "alpha_oxygen",
+                    "shift_category": "alpha_nitrogen",
                     "explanation": "受阻旋转使氮旁两组亚甲基明显分开。",
                 },
                 {
@@ -3224,7 +3226,7 @@ CASES_SEED = [
                     "coupled_to": ["H-c"],
                     "chemical_environment": "吗啉环 α-氮亚甲基 -NCH2- (另一侧)",
                     "assignment_fragment": "H-C(=O)N-",
-                    "shift_category": "alpha_oxygen",
+                    "shift_category": "alpha_nitrogen",
                     "explanation": "与 H-d 相差 0.18 ppm，直观印证酰胺 C-N 键旋转受阻。",
                 },
             ],
@@ -3232,14 +3234,14 @@ CASES_SEED = [
     },
     {
         "code": "CASE-34",
-        "title": "【真实实验谱】3-吡啶甲醇的杂环与苄醇解析",
+        "title": "【真实实验谱】氮杂芳环与苄醇型亚甲基解析",
         "subtitle": "Level 5 · NMRexp 真实实验数据 (fairnmr500_022) · 3-取代吡啶 + 苄醇亚甲基",
         "difficulty": 5,
         "is_diagnostic": False,
         "formula": "C6H7NO",
         "degree_of_unsaturation": 4.0,
         "solvent": "CDCl3",
-        "frequency_mhz": 400,
+        "frequency_mhz": 300,
         "known_clues": [
             "本案采用 NMRexp (FairNMR500: fairnmr500_022) 真实文献实验 ¹H NMR 数据。",
             "分子式 C6H7NO，IHD = 4（单取代吡啶环）。",
@@ -3264,14 +3266,14 @@ CASES_SEED = [
         "hints": {
             "1": "先看 δ 8.45 ppm 的积分是 2H（说明吡啶氮原子两侧的 α-氢都在！），再看剩下两个芳香氢是合并成 2H 还是分开成 1H + 1H？",
             "2": "复习【单取代吡啶分辨】：4-取代吡啶对称（2H + 2H）；2-取代吡啶只有 1 个 α-氢 (~8.5 ppm, 1H)；只有 3-取代吡啶是 2H (α) + 1H (γ) + 1H (β)！",
-            "3": "3-取代吡啶环 + 4.69 (2H, s, -CH2O-) + 4.00 (1H, s, -OH)，锁定 3-吡啶甲醇。",
+            "3": "3-取代吡啶环 + 4.69 (2H, s, -CH2O-) + 4.00 (1H, s, -OH)，请据此写出完整结构。",
             "4": "完整解析：8.45 (2H, 吡啶 α-H)、7.71 (1H, H-4)、7.27 (1H, H-5)、4.69 (2H, s, -CH2OH)、4.00 (1H, s, -OH)，确证为 3-吡啶甲醇。",
         },
         "spectrum": {
             "ppm_min": 0.0,
             "ppm_max": 9.5,
             "data_source_type": "experimental_nmrexp",
-            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_022, CDCl3)",
+            "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_022, CDCl3) · 300 MHz · 原始文献峰表与 NMRexp 收录记录逐峰一致（文献来源 DOI: 10.1002/adsc.201500930）",
             "signals": [
                 {
                     "label": "H-a",
@@ -3342,6 +3344,39 @@ CASES_SEED = [
         },
     },
 ]
+
+# Level 1–2 foundation cases (added in the 2026-12-14 review; see seed_foundation_cases.py).
+CASES_SEED = CASES_SEED + FOUNDATION_CASES
+
+
+PUBCHEM_NAMES = Path(__file__).resolve().parent / "data" / "compound_names_pubchem.json"
+_pubchem_cache: dict | None = None
+
+
+def _pubchem_names() -> dict:
+    global _pubchem_cache
+    if _pubchem_cache is None:
+        try:
+            _pubchem_cache = json.loads(PUBCHEM_NAMES.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _pubchem_cache = {}
+    return _pubchem_cache
+
+
+def apply_pubchem_name(cdata: dict) -> dict:
+    """Name an experimental target from compound_names_pubchem.json, if PubChem knows it.
+
+    The snapshot has only a placeholder ("实验分子 C5H10OS (...)", SMILES as the English
+    name).  scripts/fetch_pubchem_names.py matched each target to PubChem by full InChIKey;
+    the name is PubChem's IUPAC name and the English slot carries the CID for tracing.
+    Shown only after the case is solved (or the Level-4 walkthrough), like any name.
+    """
+    rec = _pubchem_names().get(cdata.get("code", ""))
+    if not rec or rec.get("status") != "ok" or not str(cdata.get("target_name_zh", "")).startswith("实验分子"):
+        return cdata
+    if rec.get("smiles") != cdata.get("target_smiles"):
+        return cdata  # structure changed since the lookup: keep the placeholder
+    return {**cdata, "target_name_zh": rec["name"], "target_name_en": f"PubChem CID {rec['cid']}"}
 
 
 def seed_database(db: Session) -> None:
@@ -3463,10 +3498,48 @@ def seed_database(db: Session) -> None:
                 all_cases_to_seed.extend(extra_cases)
         except Exception:
             pass
+    all_cases_to_seed = [apply_pubchem_name(c) for c in all_cases_to_seed]
 
-    existing_cases = {c.code for c in db.query(Case).all()}
+    existing_cases = {c.code: c for c in db.query(Case).all()}
     for cdata in all_cases_to_seed:
+        if cdata["code"] in RETIRED_CODES and cdata["code"] not in existing_cases:
+            continue  # withdrawn case: data kept in the snapshot, not seeded (see retired_cases.py)
         if cdata["code"] in existing_cases:
+            # Keep already-seeded databases in sync with curated teaching content
+            # (options, hints, solution text). Spectra/signals and student data are untouched.
+            existing = existing_cases[cdata["code"]]
+            for field in (
+                "title", "subtitle", "candidate_options", "hints", "step_by_step_solution", "known_clues",
+                "target_name_zh", "target_name_en", "solvent", "frequency_mhz",
+            ):
+                if getattr(existing, field) != cdata[field]:
+                    setattr(existing, field, cdata[field])
+            # Per-signal data follow the source too.  The measured values are included because the
+            # snapshot is checked peak by peak against the NMRexp / FairNMR500 source records
+            # (2026-12-17: J values the importer dropped, two replaced peak lists); a signal is
+            # matched by label and never added or removed here.
+            if existing.spectrum is not None:
+                spec_src = cdata["spectrum"]
+                spec_fields = {
+                    "solvent": cdata["solvent"],
+                    "frequency_mhz": cdata["frequency_mhz"],
+                    "data_source_note": spec_src["data_source_note"],
+                    "ppm_max": spec_src["ppm_max"],
+                }
+                for field, value in spec_fields.items():
+                    if getattr(existing.spectrum, field) != value:
+                        setattr(existing.spectrum, field, value)
+                by_label = {s["label"]: s for s in spec_src["signals"]}
+                for sig in existing.spectrum.signals:
+                    src = by_label.get(sig.label)
+                    if src is None:
+                        continue
+                    for field in (
+                        "ppm", "integration", "multiplicity", "multiplicity_zh", "j_values_hz",
+                        "shift_category", "chemical_environment", "assignment_fragment", "explanation", "coupled_to",
+                    ):
+                        if getattr(sig, field) != src[field]:
+                            setattr(sig, field, src[field])
             continue
         spec_data = cdata["spectrum"]
         signals_data = spec_data["signals"]

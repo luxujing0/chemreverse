@@ -34,29 +34,35 @@ interface SpinParams {
   fwhmHz: number;
 }
 
-const PRESETS: Array<{ id: string; name: string; desc: string; params: SpinParams }> = [
+// fieldMhz: the spectrometer frequency a preset's Δν (Hz) refers to, so that Δν = Δδ(ppm) × field.
+const PRESETS: Array<{ id: string; name: string; desc: string; fieldMhz: number; params: SpinParams }> = [
   {
     id: 'para_anis',
-    name: "对位双取代苯环 (AA'XX')",
-    desc: '经典对甲氧基苯甲醛芳香区：带标志性对称“小翅膀”的 10 线二级谱',
-    params: { system: 'AABB', deltaNuHz: 60, jAB: 8.8, jABp: 0.4, jAAp: 2.6, jBBp: 2.6, fwhmHz: 0.9 },
+    name: "对位双取代苯环 (AA'BB'，60 MHz)",
+    desc: '以对甲氧基苯甲醛芳香区为例（δ 7.84 / 7.00，Δδ ≈ 0.84 ppm）：60 MHz 下 Δν ≈ 50 Hz，两组“二重峰”两侧出现对称的弱翼峰；切到 400 MHz 后趋近 AA\'XX\'，翼峰更弱',
+    fieldMhz: 60,
+    params: { system: 'AABB', deltaNuHz: 50, jAB: 8.8, jABp: 0.4, jAAp: 2.6, jBBp: 2.6, fwhmHz: 0.9 },
   },
   {
     id: 'ortho_dcb',
     name: "邻二氯苯 (强二级谱 AA'BB')",
-    desc: 'Hans Reich 教材经典案例：Δν 很小，呈现高度复杂的对称镜像多峰',
-    params: { system: 'AABB', deltaNuHz: 24, jAB: 8.1, jABp: 0.3, jAAp: 1.5, jBBp: 7.5, fwhmHz: 0.85 },
+    desc: 'Hans Reich 讲义中的经典 AA\'BB\' 例子：H3/H6 与 H4/H5 只差约 0.26 ppm，60 MHz 下 Δν ≈ 15 Hz，两组信号呈高度复杂的近镜像多峰',
+    fieldMhz: 60,
+    // A = H3, A' = H6, B = H4, B' = H5: J34 ortho 8.0, J35 meta 1.5 (A-B'), J36 para 0.3 (A-A'), J45 ortho 7.5 (B-B').
+    params: { system: 'AABB', deltaNuHz: 15.5, jAB: 8.0, jABp: 1.5, jAAp: 0.3, jBBp: 7.5, fwhmHz: 0.85 },
   },
   {
     id: 'ab_roof',
     name: 'AB 屋顶效应 (Δν/J = 2.5)',
     desc: '双峰明显向中心倾斜（内高外低），演示一级谱向二级谱的连续过渡',
+    fieldMhz: 400,
     params: { system: 'AB', deltaNuHz: 20, jAB: 8.0, jABp: 0, jAAp: 0, jBBp: 0, fwhmHz: 0.9 },
   },
   {
     id: 'ax_clean',
     name: '理想一级谱 AX (Δν/J = 10)',
     desc: 'Δν >> J，两组 1:1 近似等高二重峰，遵循经典 n+1 规则',
+    fieldMhz: 400,
     params: { system: 'AB', deltaNuHz: 80, jAB: 8.0, jABp: 0, jAAp: 0, jBBp: 0, fwhmHz: 0.9 },
   },
 ];
@@ -88,10 +94,10 @@ const CHALLENGES: Array<{
   {
     id: 'ch3',
     title: '挑战 3 · 攻克邻二氯苯强二级谱',
-    hint: '邻二氯苯的 Δν 很小（约 20–30 Hz），且 B-B\' 为邻位大偶合（~7.5 Hz），A-A\' 为间位小偶合（~1.5 Hz）！',
-    target: { system: 'AABB', deltaNuHz: 24, jAB: 8.0, jABp: 0.3, jAAp: 1.5, jBBp: 7.5, fwhmHz: 0.9 },
+    hint: '邻二氯苯两组氢只差约 0.26 ppm（本关 Δν = 24 Hz，约相当于 94 MHz 仪器）。B-B\'（H4–H5）是邻位大偶合（~7.5 Hz），A-B\'（H3–H5）是间位（~1.5 Hz），A-A\'（H3–H6）是对位，几乎为 0（~0.3 Hz）！',
+    target: { system: 'AABB', deltaNuHz: 24, jAB: 8.0, jABp: 1.5, jAAp: 0.3, jBBp: 7.5, fwhmHz: 0.9 },
     initial: { system: 'AABB', deltaNuHz: 60, jAB: 8.0, jABp: 0.3, jAAp: 2.5, jBBp: 2.5, fwhmHz: 0.9 },
-    explanation: '在邻二氯苯中，内侧两个芳香氢 (B, B\') 彼此相邻，故 J_BB\' ≈ 7.5 Hz，而外侧两氢 (A, A\') 相隔间位 J_AA\' ≈ 1.5 Hz，产生极富特征的复杂镜像二级谱。',
+    explanation: '在邻二氯苯中，H4、H5（B, B\'）彼此相邻，J_BB\' ≈ 7.5 Hz；H3、H6（A, A\'）互为对位，J_AA\' 只有 ≈ 0.3 Hz；交叉的 H3–H5（A–B\'）为间位，≈ 1.5 Hz。两个邻位偶合都很大而 Δν 很小，产生极富特征的复杂镜像二级谱。',
   },
 ];
 
@@ -99,7 +105,7 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
   const [mode, setMode] = useState<LabMode>('explore');
   const [params, setParams] = useState<SpinParams>(PRESETS[0].params);
   const [showSticks, setShowSticks] = useState(true);
-  const [fieldMhz, setFieldMhz] = useState<number>(400);
+  const [fieldMhz, setFieldMhz] = useState<number>(PRESETS[0].fieldMhz);
   const [challengeIdx, setChallengeIdx] = useState(0);
   const [solvedChallenges, setSolvedChallenges] = useState<string[]>([]);
 
@@ -115,6 +121,9 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
     return Math.ceil((maxNu / 2 + 28) / 10) * 10;
   }, [params.deltaNuHz, mode, currentChallenge]);
 
+  // About 4 samples per Hz so narrow lines stay resolved when a large Δν widens the plot.
+  const samples = Math.max(560, Math.ceil(hzSpan * 8));
+
   const transitions = useMemo(() => {
     return params.system === 'AB'
       ? solveABSystem(params.deltaNuHz, params.jAB)
@@ -122,16 +131,16 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
   }, [params]);
 
   const curve = useMemo(
-    () => evaluateLorentzianSpectrum(transitions, -hzSpan, hzSpan, params.fwhmHz, 560),
-    [transitions, hzSpan, params.fwhmHz]
+    () => evaluateLorentzianSpectrum(transitions, -hzSpan, hzSpan, params.fwhmHz, samples),
+    [transitions, hzSpan, params.fwhmHz, samples]
   );
 
   const targetCurve = useMemo(() => {
     if (mode !== 'challenge') return null;
     const t = currentChallenge.target;
     const tr = t.system === 'AB' ? solveABSystem(t.deltaNuHz, t.jAB) : solveAABBSystem(t);
-    return evaluateLorentzianSpectrum(tr, -hzSpan, hzSpan, t.fwhmHz, 560);
-  }, [mode, currentChallenge, hzSpan]);
+    return evaluateLorentzianSpectrum(tr, -hzSpan, hzSpan, t.fwhmHz, samples);
+  }, [mode, currentChallenge, hzSpan, samples]);
 
   const overlapPct = useMemo(() => {
     if (!targetCurve) return null;
@@ -154,14 +163,15 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
     params.deltaNuHz < 0.5
       ? '化学等价坍缩（单峰）'
       : ratioDeltaJ >= 8
-      ? '一级谱区 (Δν/J ≥ 8)'
+      ? '近似一级谱 (Δν/J ≥ 8)'
       : ratioDeltaJ >= 3
       ? '中度二级谱 · 屋顶效应'
       : '强二级谱 · 显著畸变';
 
   const handleFieldScale = (newMhz: number) => {
     if (newMhz === fieldMhz) return;
-    const scaledNu = Math.min(140, Math.max(0, Number(((params.deltaNuHz * newMhz) / fieldMhz).toFixed(1))));
+    // No upper clamp: the point of the demo is that Δν (Hz) scales exactly with the field.
+    const scaledNu = Math.max(0, Number(((params.deltaNuHz * newMhz) / fieldMhz).toFixed(1)));
     setFieldMhz(newMhz);
     setParams((p) => ({ ...p, deltaNuHz: scaledNu }));
   };
@@ -355,7 +365,8 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
         </div>
 
         <div className="px-2 pt-2 pb-1" style={{ backgroundColor: isLight ? '#ffffff' : '#060b16' }}>
-          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto select-none">
+          <div className="overflow-x-auto">
+          <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[640px] h-auto select-none">
             {/* Grid */}
             {ticks.map((t) => {
               const x = freqToX(t);
@@ -443,6 +454,7 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
               strokeLinejoin="round"
             />
           </svg>
+          </div>
         </div>
       </div>
 
@@ -482,10 +494,14 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
           <div className="space-y-3.5 text-xs">
             {/* Delta Nu */}
             <SliderRow
-              label="化学位移差 Δν = |ν_A − ν_B|"
+              label={
+                mode === 'explore'
+                  ? `化学位移差 Δν = |ν_A − ν_B|（${fieldMhz} MHz 下 Δδ ≈ ${(params.deltaNuHz / fieldMhz).toFixed(3)} ppm）`
+                  : '化学位移差 Δν = |ν_A − ν_B|'
+              }
               value={params.deltaNuHz}
               min={0}
-              max={120}
+              max={Math.max(120, Math.ceil(params.deltaNuHz))}
               step={0.5}
               unit="Hz"
               accent="text-cyan-300"
@@ -507,7 +523,7 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
             {params.system === 'AABB' && (
               <>
                 <SliderRow
-                  label="同侧间位偶合 J_AA' (决定二级翼峰强度)"
+                  label="J_AA'（对位二取代苯：间位 ≈ 2–3；邻二氯苯：对位 ≈ 0.3）"
                   value={params.jAAp}
                   min={0}
                   max={10}
@@ -517,7 +533,7 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
                   onChange={(v) => setParams((p) => ({ ...p, jAAp: v }))}
                 />
                 <SliderRow
-                  label="同侧间位/邻位偶合 J_BB'"
+                  label="J_BB'（对位二取代苯：间位 ≈ 2–3；邻二氯苯：邻位 ≈ 7.5）"
                   value={params.jBBp}
                   min={0}
                   max={10}
@@ -527,7 +543,7 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
                   onChange={(v) => setParams((p) => ({ ...p, jBBp: v }))}
                 />
                 <SliderRow
-                  label="跨环对位偶合 J_AB' (para)"
+                  label="J_AB'（对位二取代苯：对位 ≈ 0.3–0.5；邻二氯苯：间位 ≈ 1.5）"
                   value={params.jABp}
                   min={0}
                   max={4}
@@ -590,7 +606,7 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
                   type="button"
                   onClick={() => {
                     setParams(PRESETS[0].params);
-                    setFieldMhz(400);
+                    setFieldMhz(PRESETS[0].fieldMhz);
                   }}
                   className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-cyan-300"
                 >
@@ -605,7 +621,7 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
                     type="button"
                     onClick={() => {
                       setParams(pr.params);
-                      setFieldMhz(400);
+                      setFieldMhz(pr.fieldMhz);
                     }}
                     className="w-full text-left rounded-xl border border-slate-800 bg-slate-950/70 p-3 hover:border-cyan-500/50 transition"
                   >
@@ -620,13 +636,13 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
           <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-2 text-xs text-slate-300 leading-relaxed">
             <h3 className="text-sm font-semibold text-white">核心物理解读（本科考试必懂）</h3>
             <p>
-              • <strong className="text-cyan-300">屋顶效应（Roof Effect）</strong>：当两组偶合峰的频率差 Δν 接近偶合常数 J 时（Δν/J &lt; 6），峰强向彼此倾斜（内高外低），指向自己的偶合伙伴！
+              • <strong className="text-cyan-300">屋顶效应（Roof Effect）</strong>：两组相互偶合的峰，Δν/J 越小，峰强越向彼此倾斜（内高外低），指向自己的偶合伙伴！
             </p>
             <p>
               • <strong className="text-amber-300">为什么对位苯环有“小翅膀”？</strong>：对位双取代苯环的 A 与 A&apos; 虽然化学等价，但与 B 的偶合不同（J_AB ≠ J_AB&apos;），因此属于<strong>磁不等价 (AA&apos;BB&apos;)</strong>，会裂分出对称的额外二级谱线。
             </p>
             <p>
-              • <strong className="text-emerald-300">高场仪器的威力</strong>：点击 60 MHz → 600 MHz，Δν (Hz) 扩大 10 倍而 J (Hz) 恒定不变，复杂的二级谱瞬间化简为清晰的一级谱！
+              • <strong className="text-emerald-300">高场仪器的威力</strong>：点击 60 MHz → 600 MHz，Δν (Hz) 扩大 10 倍而 J (Hz) 恒定不变，Δν/J 增大，二级谱逐渐化简为接近一级谱（磁不等价体系如 AA&apos;XX&apos; 仍保留弱的额外谱线）。
             </p>
           </div>
         </div>

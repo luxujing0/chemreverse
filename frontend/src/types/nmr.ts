@@ -6,8 +6,12 @@ export interface Signal {
   multiplicity: string;
   multiplicity_zh: string;
   j_values_hz: number[];
+  /** Empty until the case is solved (it is a graded answer). */
   coupled_to: string[];
-  shift_category: string;
+  /** null until the case is solved (it is a graded answer). */
+  shift_category: string | null;
+  /** Observable outcome of the D2O shake, always provided. */
+  d2o_exchangeable?: boolean;
   chemical_environment?: string | null;
   assignment_fragment?: string | null;
   explanation?: string | null;
@@ -52,6 +56,8 @@ export interface CaseSummary {
 
 export interface CaseDetail extends CaseSummary {
   known_clues: string[];
+  /** false while DOI / dataset ids of an experimental case are withheld (pre-solve). */
+  source_revealed?: boolean;
   candidate_options: CandidateOption[];
   available_fragments: string[];
   spectrum: Spectrum;
@@ -122,6 +128,7 @@ export interface StudentInfo {
 
 export interface DashboardData {
   student: StudentInfo;
+  game?: GameSummary;
   stats: {
     avg_mastery: number;
     solved_cases: number;
@@ -207,6 +214,9 @@ export interface AttemptResult {
   target_name_en?: string | null;
   target_smiles?: string | null;
   revealed_signals?: Signal[] | null;
+  /** Counted by the server from the hints it actually served. */
+  hints_used?: number;
+  max_hint_level?: number;
   updated_mastery: Array<{
     code: string;
     name_zh: string;
@@ -216,6 +226,7 @@ export interface AttemptResult {
     status: string;
   }>;
   recommended_next_case?: RecommendedCase | null;
+  reward?: AttemptReward | null;
 }
 
 export interface TutorMessage {
@@ -234,4 +245,53 @@ export interface DiagnosticQuestion {
   title: string;
   prompt: string;
   options: Array<{ id: string; label: string }>;
+}
+
+/** Game layer (backend services/gamification.py). Never affects correctness. */
+export interface RankInfo {
+  tier: number;
+  title: string;
+  xp: number;
+  tier_min_xp: number;
+  next_title: string | null;
+  next_xp: number | null;
+  progress: number;
+}
+
+export interface Achievement {
+  code: string;
+  icon: string;
+  name: string;
+  description: string;
+  progress: number;
+  target: number;
+  unlocked: boolean;
+}
+
+export interface DailyChallenge {
+  date: string;
+  case_id: number;
+  case_code: string;
+  title: string;
+  difficulty: number;
+  bonus_xp: number;
+  solved_today: boolean;
+}
+
+export interface GameSummary {
+  rank: RankInfo;
+  streak_days: number;
+  achievements: Achievement[];
+  daily_challenge: DailyChallenge | null;
+}
+
+export interface AttemptReward {
+  xp_gained: number;
+  first_solve: boolean;
+  no_hint_bonus: number;
+  daily_bonus: number;
+  streak_days: number;
+  rank: RankInfo;
+  rank_up: boolean;
+  new_achievements: Achievement[];
 }

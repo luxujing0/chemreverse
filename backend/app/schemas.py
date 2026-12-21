@@ -1,6 +1,11 @@
 from datetime import datetime
 from typing import Any, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+# Request size bounds (storage and LLM prompt cost).
+MAX_REASONING_CHARS = 4000
+MAX_CHAT_CHARS = 2000
+MAX_EVENTS = 500
 
 
 class SignalOut(BaseModel):
@@ -118,15 +123,29 @@ class SignalAnalysisInput(BaseModel):
 
 class AttemptSubmitRequest(BaseModel):
     student_id: int = 1
-    submitted_smiles: Optional[str] = None
-    submitted_option_id: Optional[str] = None
-    signal_analyses: list[SignalAnalysisInput] = Field(default_factory=list)
+    submitted_smiles: Optional[str] = Field(default=None, max_length=500)
+    submitted_option_id: Optional[str] = Field(default=None, max_length=64)
+    signal_analyses: list[SignalAnalysisInput] = Field(default_factory=list, max_length=100)
     selected_fragments: list[str] = Field(default_factory=list)
     reasoning_text: str = ""
-    hints_used: int = 0
-    max_hint_level: int = 0
-    duration_seconds: int = 0
+    # Accepted for backward compatibility but ignored: hint usage is counted server-side
+    # from the hints actually served (tutor_service.served_hint_stats).
+    hints_used: int = Field(default=0, ge=0, le=100)
+    max_hint_level: int = Field(default=0, ge=0, le=4)
+    duration_seconds: int = Field(default=0, ge=0)
     events: list[dict[str, Any]] = Field(default_factory=list)
+
+    # Oversized payloads are trimmed rather than rejected so a long session never loses
+    # the student's submission; the trimmed size still bounds storage and prompt cost.
+    @field_validator("reasoning_text")
+    @classmethod
+    def _trim_reasoning(cls, v: str) -> str:
+        return (v or "")[:MAX_REASONING_CHARS]
+
+    @field_validator("events")
+    @classmethod
+    def _trim_events(cls, v: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return (v or [])[-MAX_EVENTS:]
 
 
 class ErrorItemOut(BaseModel):
@@ -153,6 +172,9 @@ class AttemptResultOut(BaseModel):
     revealed_signals: Optional[list[SignalOut]] = None
     updated_mastery: list[dict[str, Any]]
     recommended_next_case: Optional[dict[str, Any]] = None
+    hints_used: int = 0  # server-counted
+    max_hint_level: int = 0  # server-counted
+    reward: Optional[dict[str, Any]] = None  # game layer (services/gamification.py)
 
 
 class HintRequest(BaseModel):
@@ -162,11 +184,16 @@ class HintRequest(BaseModel):
     current_analysis: dict[str, Any] = Field(default_factory=dict)
     reasoning_text: str = ""
 
+    @field_validator("reasoning_text")
+    @classmethod
+    def _trim_reasoning(cls, v: str) -> str:
+        return (v or "")[:MAX_REASONING_CHARS]
+
 
 class TutorChatRequest(BaseModel):
     student_id: int = 1
     case_id: Optional[int] = None
-    message: str
+    message: str = Field(..., min_length=1, max_length=MAX_CHAT_CHARS)
     current_analysis: dict[str, Any] = Field(default_factory=dict)
 
 

@@ -1,17 +1,41 @@
 from collections import Counter
+from typing import Optional
 import uuid
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Attempt, Case, ErrorRecord, KnowledgePoint, MasteryRecord, Student, TutorConversation
+from ..models import (
+    Attempt,
+    Case,
+    Classroom,
+    ClassroomMember,
+    ErrorRecord,
+    KnowledgePoint,
+    MasteryRecord,
+    Student,
+    StudentCredential,
+    TutorConversation,
+)
 from ..services.adaptive_engine import (
     check_prerequisites_met,
     get_mastery_map,
     recommend_next_case,
 )
+from ..services import gamification, ratelimit
 from ..services.micro_lessons import get_micro_lesson
+from ..retired_cases import RETIRED_CODES
+from ..services.provenance import redact_source_ids
+from ..services.access import (
+    DEMO_USERNAMES,
+    ensure_student_access,
+    hash_secret,
+    new_student_token,
+    normalize_join_code,
+    student_for_token,
+    student_token_header,
+)
 
 router = APIRouter(prefix="/students", tags=["students"])
 
@@ -19,13 +43,57 @@ router = APIRouter(prefix="/students", tags=["students"])
 class StudentCreateRequest(BaseModel):
     display_name: str = Field(..., min_length=1, max_length=60)
     major: str = Field(default="化学专业 / 有机波谱解析", max_length=100)
+    join_code: Optional[str] = Field(default=None, max_length=16)
+
+
+class StudentLoginRequest(BaseModel):
+    access_token: str = Field(..., min_length=8, max_length=64)
+
+
+class JoinClassRequest(BaseModel):
+    join_code: str = Field(..., min_length=4, max_length=16)
+
+
+def _student_brief(s: Student) -> dict:
+    return {
+        "id": s.id,
+        "username": s.username,
+        "display_name": s.display_name,
+        "major": s.major,
+        "diagnostic_completed": s.diagnostic_completed,
+        "current_level": s.current_level,
+        "xp": s.xp,
+    }
+
+
+def _classroom_by_join_code(db: Session, code: str, request: Request) -> Classroom:
+    ratelimit.check(request, "join_code")
+    room = db.query(Classroom).filter(Classroom.join_code == normalize_join_code(code)).first()
+    if not room:
+        ratelimit.record_failure(request, "join_code")
+        raise HTTPException(status_code=404, detail="班级码不存在，请向老师核对")
+    if not room.joining_open:
+        raise HTTPException(status_code=403, detail="该班级已停止加入新成员，请联系老师")
+    return room
+
+
+def _join(db: Session, room: Classroom, student_id: int) -> None:
+    exists = (
+        db.query(ClassroomMember)
+        .filter(ClassroomMember.classroom_id == room.id, ClassroomMember.student_id == student_id)
+        .first()
+    )
+    if not exists:
+        db.add(ClassroomMember(classroom_id=room.id, student_id=student_id))
 
 
 @router.post("")
-def create_student(req: StudentCreateRequest, db: Session = Depends(get_db)):
+def create_student(req: StudentCreateRequest, request: Request, db: Session = Depends(get_db)):
     name = req.display_name.strip()
     if not name:
         raise HTTPException(status_code=400, detail="请输入有效的昵称")
+    # Check the class code before creating anything, so a typo does not leave an orphan profile.
+    room = _classroom_by_join_code(db, req.join_code, request) if (req.join_code or "").strip() else None
     username = f"stu_{uuid.uuid4().hex[:8]}"
     student = Student(
         username=username,
@@ -50,40 +118,124 @@ def create_student(req: StudentCreateRequest, db: Session = Depends(get_db)):
             )
         )
 
+    # New profiles are protected from the start: the token is returned once and only its
+    # hash is kept.
+    token = new_student_token()
+    db.add(StudentCredential(student_id=student.id, token_hash=hash_secret(token)))
+    if room is not None:
+        _join(db, room, student.id)
+
     db.commit()
     db.refresh(student)
-    return {
-        "id": student.id,
-        "username": student.username,
-        "display_name": student.display_name,
-        "major": student.major,
-        "diagnostic_completed": student.diagnostic_completed,
-        "current_level": student.current_level,
-        "xp": student.xp,
-    }
+    out = _student_brief(student)
+    out["access_token"] = token
+    out["classroom"] = {"id": room.id, "name": room.name} if room else None
+    return out
 
 
 @router.get("")
 def list_students(db: Session = Depends(get_db)):
-    students = db.query(Student).order_by(Student.id.asc()).all()
+    """Open profiles only (demo personas and unprotected older profiles).
+
+    Protected profiles are not listed: the browser that owns one keeps it locally, and
+    another device signs in with the recovery code.
+    """
+    protected = db.query(StudentCredential.student_id)
+    students = (
+        db.query(Student)
+        .filter(Student.id.notin_(protected))
+        .order_by(Student.id.asc())
+        .all()
+    )
+    return {"students": [_student_brief(s) for s in students]}
+
+
+@router.post("/login")
+def login_with_recovery_code(req: StudentLoginRequest, request: Request, db: Session = Depends(get_db)):
+    ratelimit.check(request, "recovery_code")
+    student = student_for_token(db, req.access_token)
+    if student is None:
+        ratelimit.record_failure(request, "recovery_code")
+        raise HTTPException(status_code=404, detail="恢复码无效，请检查是否输入完整")
+    return _student_brief(student)
+
+
+@router.post("/{student_id}/protect")
+def protect_profile(student_id: int, db: Session = Depends(get_db)):
+    """Give an open (older) profile a recovery code. Demo personas stay shared."""
+    student = _get_student_or_404(db, student_id)
+    if student.username in DEMO_USERNAMES:
+        raise HTTPException(status_code=400, detail="演示档案供所有人体验，不能加密；请新建你自己的档案")
+    if db.query(StudentCredential).filter(StudentCredential.student_id == student_id).first():
+        raise HTTPException(status_code=409, detail="该档案已经加密保护")
+    token = new_student_token()
+    db.add(StudentCredential(student_id=student_id, token_hash=hash_secret(token)))
+    db.commit()
+    return {"student_id": student_id, "access_token": token}
+
+
+@router.get("/{student_id}/classes")
+def list_my_classes(
+    student_id: int,
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+):
+    ensure_student_access(db, student_id, token)
+    _get_student_or_404(db, student_id)
+    rows = (
+        db.query(ClassroomMember, Classroom)
+        .join(Classroom, Classroom.id == ClassroomMember.classroom_id)
+        .filter(ClassroomMember.student_id == student_id)
+        .order_by(ClassroomMember.joined_at.asc())
+        .all()
+    )
+    protected = db.query(StudentCredential).filter(StudentCredential.student_id == student_id).first() is not None
     return {
-        "students": [
-            {
-                "id": s.id,
-                "username": s.username,
-                "display_name": s.display_name,
-                "major": s.major,
-                "diagnostic_completed": s.diagnostic_completed,
-                "current_level": s.current_level,
-                "xp": s.xp,
-            }
-            for s in students
-        ]
+        "protected": protected,
+        "classes": [{"id": c.id, "name": c.name, "joined_at": m.joined_at} for m, c in rows],
     }
 
 
+@router.post("/{student_id}/classes")
+def join_class(
+    student_id: int,
+    req: JoinClassRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+):
+    ensure_student_access(db, student_id, token)
+    student = _get_student_or_404(db, student_id)
+    if student.username in DEMO_USERNAMES:
+        raise HTTPException(status_code=400, detail="演示档案不能加入班级；请新建你自己的档案")
+    room = _classroom_by_join_code(db, req.join_code, request)
+    _join(db, room, student_id)
+    db.commit()
+    return {"id": room.id, "name": room.name}
+
+
+@router.delete("/{student_id}/classes/{classroom_id}")
+def leave_class(
+    student_id: int,
+    classroom_id: int,
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+):
+    ensure_student_access(db, student_id, token)
+    db.query(ClassroomMember).filter(
+        ClassroomMember.student_id == student_id, ClassroomMember.classroom_id == classroom_id
+    ).delete()
+    db.commit()
+    return {"status": "left"}
+
+
 @router.post("/{student_id}/reset")
-def reset_student_progress(student_id: int, db: Session = Depends(get_db)):
+def reset_student_progress(
+    student_id: int,
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+):
+    ensure_student_access(db, student_id, token)
     student = _get_student_or_404(db, student_id)
     db.query(ErrorRecord).filter(ErrorRecord.student_id == student.id).delete()
     db.query(Attempt).filter(Attempt.student_id == student.id).delete()
@@ -149,7 +301,12 @@ def _build_mastery_list(db: Session, student_id: int) -> list[dict]:
 
 
 @router.get("/{student_id}/dashboard")
-def get_dashboard(student_id: int, db: Session = Depends(get_db)):
+def get_dashboard(
+    student_id: int,
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+):
+    ensure_student_access(db, student_id, token)
     student = _get_student_or_404(db, student_id)
     mastery_list = _build_mastery_list(db, student_id)
     attempts = (
@@ -159,7 +316,7 @@ def get_dashboard(student_id: int, db: Session = Depends(get_db)):
         .all()
     )
     solved_case_ids = {a.case_id for a in attempts if a.is_correct}
-    total_cases = db.query(Case).count()
+    total_cases = db.query(Case).filter(Case.code.notin_(RETIRED_CODES)).count()
 
     avg_mastery = (
         round(sum(m["mastery_score"] for m in mastery_list) / len(mastery_list), 3)
@@ -174,6 +331,7 @@ def get_dashboard(student_id: int, db: Session = Depends(get_db)):
     weak_spots.sort(key=lambda x: (x["mastery_score"], -x["recent_error_streak"]))
 
     recommended = recommend_next_case(db, student_id)
+    game = gamification.summary(db, student)
 
     # Recent attempts with case info
     case_map = {c.id: c for c in db.query(Case).all()}
@@ -182,7 +340,7 @@ def get_dashboard(student_id: int, db: Session = Depends(get_db)):
             "id": a.id,
             "case_id": a.case_id,
             "case_code": case_map[a.case_id].code if a.case_id in case_map else "",
-            "case_title": case_map[a.case_id].title if a.case_id in case_map else "",
+            "case_title": redact_source_ids(case_map[a.case_id].title) if a.case_id in case_map else "",
             "is_correct": a.is_correct,
             "score": a.score,
             "hints_used": a.hints_used,
@@ -200,9 +358,10 @@ def get_dashboard(student_id: int, db: Session = Depends(get_db)):
             "diagnostic_completed": student.diagnostic_completed,
             "current_level": student.current_level,
             "xp": student.xp,
-            "streak_days": student.streak_days,
+            "streak_days": game["streak_days"],
             "last_active_at": student.last_active_at,
         },
+        "game": game,
         "stats": {
             "avg_mastery": avg_mastery,
             "solved_cases": len(solved_case_ids),
@@ -218,11 +377,33 @@ def get_dashboard(student_id: int, db: Session = Depends(get_db)):
     }
 
 
+@router.get("/{student_id}/game")
+def get_game_summary(
+    student_id: int,
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+):
+    ensure_student_access(db, student_id, token)
+    """Rank, day streak, daily challenge and achievements (all derived from attempts)."""
+    student = _get_student_or_404(db, student_id)
+    return gamification.summary(db, student)
+
+
 @router.get("/{student_id}/learning-path")
-def get_learning_path(student_id: int, db: Session = Depends(get_db)):
+def get_learning_path(
+    student_id: int,
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+):
+    ensure_student_access(db, student_id, token)
     _get_student_or_404(db, student_id)
     mastery_list = _build_mastery_list(db, student_id)
-    all_cases = db.query(Case).order_by(Case.difficulty.asc(), Case.id.asc()).all()
+    all_cases = (
+        db.query(Case)
+        .filter(Case.code.notin_(RETIRED_CODES))
+        .order_by(Case.difficulty.asc(), Case.id.asc())
+        .all()
+    )
     solved_ids = {
         a.case_id
         for a in db.query(Attempt)
@@ -236,7 +417,7 @@ def get_learning_path(student_id: int, db: Session = Depends(get_db)):
             {
                 "id": c.id,
                 "code": c.code,
-                "title": c.title,
+                "title": redact_source_ids(c.title),
                 "difficulty": c.difficulty,
                 "formula": c.formula,
                 "solved": c.id in solved_ids,
@@ -250,7 +431,12 @@ def get_learning_path(student_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/{student_id}/profile")
-def get_profile_analytics(student_id: int, db: Session = Depends(get_db)):
+def get_profile_analytics(
+    student_id: int,
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+):
+    ensure_student_access(db, student_id, token)
     student = _get_student_or_404(db, student_id)
     mastery_list = _build_mastery_list(db, student_id)
     errors = (
@@ -282,7 +468,7 @@ def get_profile_analytics(student_id: int, db: Session = Depends(get_db)):
     weak_kps = [m["knowledge_point"]["name_zh"] for m in mastery_list if m["mastery_score"] < 0.5]
     strong_kps = [m["knowledge_point"]["name_zh"] for m in mastery_list if m["mastery_score"] >= 0.7]
     if not student.diagnostic_completed:
-        advice = "建议先完成 4 题初始能力诊断，系统将据此绘制你的个人 ¹H NMR 知识画像并定制训练顺序。"
+        advice = "建议先完成 6 题初始能力诊断，系统将据此绘制你的个人 ¹H NMR 知识画像并定制训练顺序。"
     elif weak_kps:
         advice = f"当前首要突破点为：{', '.join(weak_kps[:3])}。建议优先攻克前置基础题，避免过度依赖第 3-4 级提示，通过独立分析位移与偶合关系提升真实掌握度。"
     else:
@@ -294,7 +480,7 @@ def get_profile_analytics(student_id: int, db: Session = Depends(get_db)):
             "id": a.id,
             "case_id": a.case_id,
             "case_code": case_map[a.case_id].code if a.case_id in case_map else "",
-            "case_title": case_map[a.case_id].title if a.case_id in case_map else "",
+            "case_title": redact_source_ids(case_map[a.case_id].title) if a.case_id in case_map else "",
             "is_correct": a.is_correct,
             "score": a.score,
             "hints_used": a.hints_used,
@@ -313,7 +499,7 @@ def get_profile_analytics(student_id: int, db: Session = Depends(get_db)):
             "diagnostic_completed": student.diagnostic_completed,
             "current_level": student.current_level,
             "xp": student.xp,
-            "streak_days": student.streak_days,
+            "streak_days": gamification.current_streak(gamification.activity_days(db, student.id), gamification.local_day(None)),
         },
         "mastery": mastery_list,
         "error_breakdown": dict(err_type_counts),
@@ -325,7 +511,12 @@ def get_profile_analytics(student_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/{student_id}/error-notebook")
-def get_error_notebook(student_id: int, db: Session = Depends(get_db)):
+def get_error_notebook(
+    student_id: int,
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+):
+    ensure_student_access(db, student_id, token)
     _get_student_or_404(db, student_id)
     errors = (
         db.query(ErrorRecord)
@@ -361,7 +552,7 @@ def get_error_notebook(student_id: int, db: Session = Depends(get_db)):
                     "id": err.id,
                     "case_id": err.case_id,
                     "case_code": c.code if c else "",
-                    "case_title": c.title if c else "",
+                    "case_title": redact_source_ids(c.title) if c else "",
                     "error_type": err.error_type,
                     "severity": err.severity,
                     "detail": err.detail,
