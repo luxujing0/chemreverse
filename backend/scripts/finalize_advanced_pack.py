@@ -11,6 +11,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 sys.path.insert(0, str(BACKEND_DIR / "scripts"))
 
 from app.chemistry.validator import build_interactive_molecule_map  # noqa: E402
+from app.retired_cases import RETIRED_CODES  # noqa: E402
 from audit_nmrexp_assignments import audit_case  # noqa: E402
 
 
@@ -95,9 +96,15 @@ def main():
     cur = json.loads(cur_path.read_text(encoding="utf-8"))
 
     updated = 0
-    cat_issues = []
+    all_issues = []
+    coupled_pairs_before = 0
+    coupled_pairs_after = 0
     for c in cases:
         if not c["code"].startswith("ADV-"):
+            continue
+        if c["code"] in RETIRED_CODES:
+            cur["cases"].pop(c["code"], None)
+            cur["coupling"].pop(c["code"], None)
             continue
         updated += 1
         # Keep exact placeholder prefix expected by apply_pubchem_name()
@@ -109,10 +116,12 @@ def main():
 
         sigs = c["spectrum"]["signals"]
         mol = Chem.MolFromSmiles(c["target_smiles"])
+        dist_mat = Chem.GetDistanceMatrix(mol)
         mol_map = build_interactive_molecule_map(c["target_smiles"], sigs, width=400, height=240) or {}
         sig_atom_map = mol_map.get("signal_atom_map", {})
 
-        # Enforce mutual J-verified coupling partners
+        # Enforce mutual J-verified AND RDKit molecular-graph topologically proximate coupling partners:
+        # heavy-atom bond distance <= 1 (2J geminal / 3J vicinal), OR distance == 2 (4J meta/allylic) only when J <= 3.5 Hz.
         for s in sigs:
             s["coupled_to"] = []
         for i in range(len(sigs)):
@@ -120,9 +129,25 @@ def main():
                 si, sj = sigs[i], sigs[j]
                 if not (si["j_values_hz"] and sj["j_values_hz"]):
                     continue
-                if any(abs(a - b) <= 0.35 for a in si["j_values_hz"] for b in sj["j_values_hz"]):
+                matching_js = [
+                    (a + b) / 2.0
+                    for a in si["j_values_hz"]
+                    for b in sj["j_values_hz"]
+                    if abs(a - b) <= 0.35
+                ]
+                if not matching_js:
+                    continue
+                coupled_pairs_before += 1
+                atoms_i = sig_atom_map.get(si["label"], [])
+                atoms_j = sig_atom_map.get(sj["label"], [])
+                if not atoms_i or not atoms_j:
+                    continue
+                min_dist = min(int(dist_mat[ai][aj]) for ai in atoms_i for aj in atoms_j)
+                min_j = min(matching_js)
+                if min_dist <= 1 or (min_dist == 2 and min_j <= 3.5):
                     si["coupled_to"].append(sj["label"])
                     sj["coupled_to"].append(si["label"])
+                    coupled_pairs_after += 1
 
         cur_sig_map = {}
         coupling_pairs = []
@@ -175,15 +200,18 @@ def main():
         steps.append(f"综合全部化学位移、积分与偶合常数关系，确证目标结构 SMILES：{c['target_smiles']}。")
         c["step_by_step_solution"] = steps
 
-        # Verify zero CAT audit warnings
-        flags = [f for f in audit_case(c) if f.startswith("CAT")]
+        # Verify zero audit_case warnings (CAT, INT, J)
+        flags = audit_case(c)
         if flags:
-            cat_issues.append((c["code"], flags))
+            all_issues.append((c["code"], flags))
 
     snap_path.write_text(json.dumps(cases, ensure_ascii=False, indent=2), encoding="utf-8")
     cur_path.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Finalized {updated} ADV cases. CAT audit issues: {len(cat_issues)}")
-    for code, fl in cat_issues[:10]:
+    print(
+        f"Finalized {updated} active ADV cases. Total audit_case issues (CAT/INT/J): {len(all_issues)}. "
+        f"Coupling pairs kept after RDKit topological distance filter: {coupled_pairs_after}/{coupled_pairs_before}"
+    )
+    for code, fl in all_issues[:10]:
         print(" ", code, fl)
 
 

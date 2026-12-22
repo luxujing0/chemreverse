@@ -50,6 +50,26 @@ RETIRED_CASES: dict[str, str] = {
         "Same untraceable source as NMR-074 (DOI 10.1021/acs.orglett.1028404 does not resolve). "
         "The data look chemically consistent; withdrawn only because the source cannot be verified."
     ),
+    # 2026-12-22 automated chemistry audit (audit_nmrexp_assignments.py) on ADV-001..ADV-750.
+    "ADV-519": (
+        "audit_case INT mismatch: integrations 1/1/1/1/1/1/2/3/2/2/1/6 cannot be partitioned "
+        "from the molecule's symmetry-equivalent H groups (structure vs. spectrum mismatch)."
+    ),
+    "ADV-010": (
+        "audit_case J mismatch: H-i (δ 2.00, q) lists 2 J values instead of 1; withdrawn pending source check."
+    ),
+    "ADV-107": (
+        "audit_case J mismatch: H-e (δ 7.69, dd) lists only 1 J value instead of 2; withdrawn pending source check."
+    ),
+    "ADV-178": (
+        "audit_case J mismatch: H-h (δ 6.72, d) lists 0 J values; withdrawn pending source check."
+    ),
+    "ADV-675": (
+        "audit_case J mismatch: H-h (δ 7.08, td) lists 3 J values instead of 2; withdrawn pending source check."
+    ),
+    "ADV-719": (
+        "audit_case J mismatch: H-c (δ 7.58, dt) lists 3 J values instead of 2; withdrawn pending source check."
+    ),
 }
 
 RETIRED_CODES = frozenset(RETIRED_CASES)

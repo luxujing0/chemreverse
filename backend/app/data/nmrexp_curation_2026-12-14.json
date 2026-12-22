@@ -7607,68 +7607,6 @@
         "chemical_environment": "甲基 -CH3"
       }
     },
-    "ADV-010": {
-      "H-a": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-b": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-c": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-d": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-e": {
-        "shift_category": "alpha_oxygen",
-        "assignment_fragment": "-CH2-",
-        "chemical_environment": "连氧 α-亚甲基 -CH2-"
-      },
-      "H-f": {
-        "shift_category": "benzylic",
-        "assignment_fragment": "-CH-",
-        "chemical_environment": "苄位 次甲基 -CH-"
-      },
-      "H-g": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-h": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-i": {
-        "shift_category": "aliphatic",
-        "assignment_fragment": "-CH2-",
-        "chemical_environment": "亚甲基 -CH2-"
-      },
-      "H-j": {
-        "shift_category": "aliphatic",
-        "assignment_fragment": "-CH2-",
-        "chemical_environment": "亚甲基 -CH2-"
-      },
-      "H-k": {
-        "shift_category": "aliphatic",
-        "assignment_fragment": "-CH3",
-        "chemical_environment": "甲基 -CH3"
-      },
-      "H-l": {
-        "shift_category": "aliphatic",
-        "assignment_fragment": "-CH2-",
-        "chemical_environment": "亚甲基 -CH2-"
-      }
-    },
     "ADV-011": {
       "H-a": {
         "shift_category": "aromatic",
@@ -12191,38 +12129,6 @@
         "chemical_environment": "芳香环 C-H"
       }
     },
-    "ADV-107": {
-      "H-a": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "杂芳环邻位 C-H"
-      },
-      "H-b": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-c": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-d": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-e": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-f": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      }
-    },
     "ADV-108": {
       "H-a": {
         "shift_category": "aromatic",
@@ -15106,48 +15012,6 @@
         "shift_category": "alpha_oxygen",
         "assignment_fragment": "-CH3",
         "chemical_environment": "连氧 α-甲基 -CH3"
-      }
-    },
-    "ADV-178": {
-      "H-a": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "杂芳环邻位 C-H"
-      },
-      "H-b": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "杂芳环邻位 C-H"
-      },
-      "H-c": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-d": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-e": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-f": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-g": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-h": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
       }
     },
     "ADV-179": {
@@ -28785,68 +28649,6 @@
         "chemical_environment": "甲基 -CH3"
       }
     },
-    "ADV-519": {
-      "H-a": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "杂芳环邻位 C-H"
-      },
-      "H-b": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-c": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-d": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-e": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-f": {
-        "shift_category": "exchangeable_amide",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
-      },
-      "H-g": {
-        "shift_category": "alpha_nitrogen",
-        "assignment_fragment": "-CH2-",
-        "chemical_environment": "连氮 α-亚甲基 -CH2-"
-      },
-      "H-h": {
-        "shift_category": "alpha_nitrogen",
-        "assignment_fragment": "-CH3",
-        "chemical_environment": "连氮 α-甲基 -CH3"
-      },
-      "H-i": {
-        "shift_category": "benzylic",
-        "assignment_fragment": "-CH2-",
-        "chemical_environment": "苄位 亚甲基 -CH2-"
-      },
-      "H-j": {
-        "shift_category": "aliphatic",
-        "assignment_fragment": "-CH3",
-        "chemical_environment": "甲基 -CH3"
-      },
-      "H-k": {
-        "shift_category": "aliphatic",
-        "assignment_fragment": "-CH3",
-        "chemical_environment": "甲基 -CH3"
-      },
-      "H-l": {
-        "shift_category": "aliphatic",
-        "assignment_fragment": "-CH3",
-        "chemical_environment": "甲基 -CH3"
-      }
-    },
     "ADV-520": {
       "H-a": {
         "shift_category": "aromatic",
@@ -35797,73 +35599,6 @@
         "chemical_environment": "芳香环 C-H"
       }
     },
-    "ADV-675": {
-      "H-a": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-b": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-c": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-d": {
-        "shift_category": "alpha_sulfur",
-        "assignment_fragment": "-CH2-",
-        "chemical_environment": "连硫 α-亚甲基 -CH2-"
-      },
-      "H-e": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-f": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-g": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-h": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-i": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-j": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-k": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-l": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-m": {
-        "shift_category": "aliphatic",
-        "assignment_fragment": "-CH3",
-        "chemical_environment": "甲基 -CH3"
-      }
-    },
     "ADV-676": {
       "H-a": {
         "shift_category": "aromatic",
@@ -37338,43 +37073,6 @@
         "shift_category": "alpha_oxygen",
         "assignment_fragment": "-CH3",
         "chemical_environment": "连氧 α-甲基 -CH3"
-      }
-    },
-    "ADV-719": {
-      "H-a": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-b": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-c": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-d": {
-        "shift_category": "alpha_oxygen",
-        "assignment_fragment": "-CH3",
-        "chemical_environment": "连氧 α-甲基 -CH3"
-      },
-      "H-e": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-f": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-g": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
       }
     },
     "ADV-720": {
@@ -39068,20 +38766,7 @@
     "NMR-200": [
       "H-a|H-b"
     ],
-    "ADV-001": [
-      [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-001": [],
     "ADV-002": [
       [
         "H-e",
@@ -39090,24 +38775,8 @@
     ],
     "ADV-003": [
       [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
         "H-b",
         "H-d"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-h"
       ],
       [
         "H-f",
@@ -39116,30 +38785,14 @@
     ],
     "ADV-004": [
       [
-        "H-b",
-        "H-f"
-      ],
-      [
         "H-g",
         "H-h"
       ]
     ],
     "ADV-005": [
       [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-f",
-        "H-h"
       ]
     ],
     "ADV-006": [
@@ -39158,10 +38811,6 @@
         "H-b"
       ],
       [
-        "H-a",
-        "H-c"
-      ],
-      [
         "H-b",
         "H-c"
       ],
@@ -39170,16 +38819,7 @@
         "H-h"
       ]
     ],
-    "ADV-008": [
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-h"
-      ]
-    ],
+    "ADV-008": [],
     "ADV-009": [
       [
         "H-a",
@@ -39190,18 +38830,6 @@
         "H-c"
       ],
       [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-a",
-        "H-i"
-      ],
-      [
-        "H-a",
-        "H-j"
-      ],
-      [
         "H-b",
         "H-c"
       ],
@@ -39210,58 +38838,12 @@
         "H-d"
       ],
       [
-        "H-b",
-        "H-j"
-      ],
-      [
         "H-c",
         "H-d"
-      ],
-      [
-        "H-c",
-        "H-i"
-      ],
-      [
-        "H-c",
-        "H-j"
-      ],
-      [
-        "H-d",
-        "H-j"
-      ],
-      [
-        "H-f",
-        "H-h"
       ],
       [
         "H-f",
         "H-l"
-      ],
-      [
-        "H-g",
-        "H-j"
-      ],
-      [
-        "H-h",
-        "H-l"
-      ]
-    ],
-    "ADV-010": [
-      [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-e",
-        "H-k"
       ]
     ],
     "ADV-011": [
@@ -39270,74 +38852,20 @@
         "H-c"
       ],
       [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-a",
-        "H-i"
-      ],
-      [
         "H-c",
         "H-d"
-      ],
-      [
-        "H-c",
-        "H-i"
-      ],
-      [
-        "H-d",
-        "H-i"
-      ],
-      [
-        "H-f",
-        "H-j"
       ],
       [
         "H-f",
         "H-l"
-      ],
-      [
-        "H-f",
-        "H-m"
       ],
       [
         "H-i",
         "H-j"
-      ],
-      [
-        "H-j",
-        "H-l"
-      ],
-      [
-        "H-j",
-        "H-m"
-      ],
-      [
-        "H-l",
-        "H-m"
       ]
     ],
-    "ADV-012": [
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
-    "ADV-013": [
-      [
-        "H-a",
-        "H-d"
-      ]
-    ],
+    "ADV-012": [],
+    "ADV-013": [],
     "ADV-014": [
       [
         "H-e",
@@ -39345,62 +38873,25 @@
       ]
     ],
     "ADV-015": [],
-    "ADV-016": [
-      [
-        "H-c",
-        "H-d"
-      ]
-    ],
+    "ADV-016": [],
     "ADV-017": [],
     "ADV-018": [
-      [
-        "H-a",
-        "H-b"
-      ],
       [
         "H-b",
         "H-d"
       ]
     ],
-    "ADV-019": [
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
+    "ADV-019": [],
     "ADV-020": [],
-    "ADV-021": [
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
-    "ADV-022": [
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
+    "ADV-021": [],
+    "ADV-022": [],
     "ADV-023": [
       [
         "H-f",
         "H-g"
       ]
     ],
-    "ADV-024": [
-      [
-        "H-j",
-        "H-k"
-      ]
-    ],
+    "ADV-024": [],
     "ADV-025": [],
     "ADV-026": [
       [
@@ -39408,93 +38899,32 @@
         "H-b"
       ],
       [
-        "H-a",
-        "H-c"
-      ],
-      [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-d",
-        "H-f"
       ],
       [
         "H-l",
         "H-m"
       ]
     ],
-    "ADV-027": [
-      [
-        "H-f",
-        "H-g"
-      ],
-      [
-        "H-i",
-        "H-j"
-      ]
-    ],
-    "ADV-028": [
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-i",
-        "H-j"
-      ]
-    ],
+    "ADV-027": [],
+    "ADV-028": [],
     "ADV-029": [
       [
         "H-e",
         "H-f"
-      ],
-      [
-        "H-h",
-        "H-i"
       ]
     ],
     "ADV-030": [],
-    "ADV-031": [
-      [
-        "H-h",
-        "H-i"
-      ]
-    ],
+    "ADV-031": [],
     "ADV-032": [
-      [
-        "H-a",
-        "H-h"
-      ],
       [
         "H-k",
         "H-l"
       ]
     ],
-    "ADV-033": [
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
-    "ADV-034": [
-      [
-        "H-a",
-        "H-l"
-      ],
-      [
-        "H-b",
-        "H-g"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
-        "H-g",
-        "H-h"
-      ]
-    ],
+    "ADV-033": [],
+    "ADV-034": [],
     "ADV-035": [
       [
         "H-a",
@@ -39503,78 +38933,24 @@
     ],
     "ADV-036": [
       [
-        "H-h",
-        "H-l"
-      ],
-      [
-        "H-h",
-        "H-m"
-      ],
-      [
         "H-l",
         "H-m"
       ]
     ],
-    "ADV-037": [
-      [
-        "H-f",
-        "H-j"
-      ],
-      [
-        "H-f",
-        "H-k"
-      ],
-      [
-        "H-j",
-        "H-k"
-      ]
-    ],
-    "ADV-038": [
-      [
-        "H-e",
-        "H-l"
-      ]
-    ],
+    "ADV-037": [],
+    "ADV-038": [],
     "ADV-039": [
       [
         "H-b",
         "H-c"
       ],
       [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
         "H-c",
         "H-d"
       ],
       [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-f"
       ]
     ],
     "ADV-040": [
@@ -39583,46 +38959,10 @@
         "H-c"
       ]
     ],
-    "ADV-041": [
-      [
-        "H-e",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-h"
-      ],
-      [
-        "H-f",
-        "H-h"
-      ]
-    ],
-    "ADV-042": [
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
-    "ADV-043": [
-      [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ]
-    ],
-    "ADV-044": [
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
+    "ADV-041": [],
+    "ADV-042": [],
+    "ADV-043": [],
+    "ADV-044": [],
     "ADV-045": [
       [
         "H-a",
@@ -39637,39 +38977,16 @@
         "H-g"
       ]
     ],
-    "ADV-046": [
-      [
-        "H-a",
-        "H-e"
-      ]
-    ],
-    "ADV-047": [
-      [
-        "H-a",
-        "H-b"
-      ]
-    ],
+    "ADV-046": [],
+    "ADV-047": [],
     "ADV-048": [
-      [
-        "H-a",
-        "H-b"
-      ],
       [
         "H-c",
         "H-d"
-      ],
-      [
-        "H-e",
-        "H-f"
       ]
     ],
     "ADV-049": [],
-    "ADV-050": [
-      [
-        "H-a",
-        "H-b"
-      ]
-    ],
+    "ADV-050": [],
     "ADV-051": [],
     "ADV-052": [],
     "ADV-053": [],
@@ -39677,14 +38994,6 @@
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-c"
       ]
     ],
     "ADV-055": [],
@@ -39701,46 +39010,14 @@
     "ADV-057": [
       [
         "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
         "H-c"
-      ],
-      [
-        "H-a",
-        "H-f"
       ],
       [
         "H-b",
         "H-c"
       ],
       [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-b",
-        "H-i"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
         "H-d",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-i"
-      ],
-      [
-        "H-g",
         "H-i"
       ]
     ],
@@ -39756,10 +39033,6 @@
       [
         "H-e",
         "H-f"
-      ],
-      [
-        "H-f",
-        "H-g"
       ]
     ],
     "ADV-059": [
@@ -39779,35 +39052,11 @@
     "ADV-060": [
       [
         "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
         "H-c"
       ],
       [
         "H-b",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
-        "H-e",
-        "H-h"
-      ],
-      [
-        "H-e",
-        "H-i"
+        "H-c"
       ],
       [
         "H-e",
@@ -39815,22 +39064,10 @@
       ],
       [
         "H-h",
-        "H-i"
-      ],
-      [
-        "H-h",
-        "H-j"
-      ],
-      [
-        "H-i",
         "H-j"
       ]
     ],
     "ADV-061": [
-      [
-        "H-a",
-        "H-b"
-      ],
       [
         "H-b",
         "H-c"
@@ -39839,123 +39076,42 @@
     "ADV-062": [
       [
         "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-i"
-      ],
-      [
-        "H-b",
         "H-c"
       ],
       [
         "H-b",
-        "H-i"
-      ],
-      [
-        "H-i",
-        "H-j"
+        "H-c"
       ]
     ],
     "ADV-063": [],
-    "ADV-064": [
-      [
-        "H-b",
-        "H-e"
-      ]
-    ],
+    "ADV-064": [],
     "ADV-065": [
       [
         "H-b",
         "H-c"
       ],
       [
-        "H-b",
-        "H-g"
-      ],
-      [
-        "H-c",
-        "H-g"
-      ],
-      [
         "H-d",
         "H-e"
       ],
       [
-        "H-d",
-        "H-f"
-      ],
-      [
         "H-e",
         "H-f"
-      ],
-      [
-        "H-i",
-        "H-j"
       ]
     ],
     "ADV-066": [
       [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-i",
-        "H-j"
       ]
     ],
     "ADV-067": [
       [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-h",
-        "H-i"
       ]
     ],
     "ADV-068": [
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-i"
-      ],
-      [
-        "H-d",
-        "H-j"
-      ],
       [
         "H-i",
         "H-j"
@@ -39969,14 +39125,6 @@
       [
         "H-g",
         "H-h"
-      ],
-      [
-        "H-g",
-        "H-i"
-      ],
-      [
-        "H-h",
-        "H-i"
       ]
     ],
     "ADV-070": [
@@ -39985,30 +39133,14 @@
         "H-c"
       ],
       [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
         "H-d",
         "H-e"
       ]
     ],
     "ADV-071": [
       [
-        "H-b",
-        "H-f"
-      ],
-      [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-h",
-        "H-i"
       ],
       [
         "H-h",
@@ -40025,20 +39157,8 @@
         "H-c"
       ],
       [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-h",
-        "H-i"
       ],
       [
         "H-h",
@@ -40053,18 +39173,6 @@
       [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
       ]
     ],
     "ADV-074": [
@@ -40073,52 +39181,15 @@
         "H-c"
       ],
       [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
         "H-d",
         "H-e"
       ]
     ],
-    "ADV-075": [
-      [
-        "H-b",
-        "H-c"
-      ]
-    ],
+    "ADV-075": [],
     "ADV-076": [
       [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-f"
-      ],
-      [
-        "H-h",
-        "H-i"
       ],
       [
         "H-h",
@@ -40131,18 +39202,6 @@
     ],
     "ADV-077": [
       [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-h",
-        "H-i"
-      ],
-      [
         "H-h",
         "H-j"
       ],
@@ -40153,124 +39212,31 @@
     ],
     "ADV-078": [
       [
-        "H-b",
-        "H-e"
-      ],
-      [
         "H-g",
         "H-h"
-      ],
-      [
-        "H-g",
-        "H-i"
-      ],
-      [
-        "H-h",
-        "H-i"
       ]
     ],
     "ADV-079": [
       [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-f",
-        "H-h"
-      ],
-      [
-        "H-f",
-        "H-i"
-      ],
-      [
         "H-h",
         "H-i"
       ]
     ],
-    "ADV-080": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-e",
-        "H-j"
-      ],
-      [
-        "H-g",
-        "H-i"
-      ]
-    ],
+    "ADV-080": [],
     "ADV-081": [
       [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
       ],
       [
         "H-e",
         "H-f"
-      ],
-      [
-        "H-f",
-        "H-g"
       ]
     ],
     "ADV-082": [
       [
-        "H-a",
-        "H-b"
-      ],
-      [
         "H-c",
         "H-d"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-h"
-      ],
-      [
-        "H-d",
-        "H-j"
-      ],
-      [
-        "H-d",
-        "H-k"
-      ],
-      [
-        "H-d",
-        "H-l"
-      ],
-      [
-        "H-f",
-        "H-h"
       ],
       [
         "H-j",
@@ -40287,71 +39253,17 @@
     ],
     "ADV-083": [
       [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ],
-      [
-        "H-i",
-        "H-j"
-      ],
-      [
-        "H-i",
-        "H-k"
-      ],
-      [
         "H-j",
         "H-k"
       ]
     ],
-    "ADV-084": [
-      [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ],
-      [
-        "H-f",
-        "H-h"
-      ],
-      [
-        "H-g",
-        "H-h"
-      ]
-    ],
+    "ADV-084": [],
     "ADV-085": [],
-    "ADV-086": [
-      [
-        "H-d",
-        "H-g"
-      ]
-    ],
+    "ADV-086": [],
     "ADV-087": [
       [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-h"
       ],
       [
         "H-f",
@@ -40359,19 +39271,10 @@
       ]
     ],
     "ADV-088": [],
-    "ADV-089": [
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
+    "ADV-089": [],
     "ADV-090": [
       [
         "H-c",
-        "H-e"
-      ],
-      [
-        "H-d",
         "H-e"
       ],
       [
@@ -40385,175 +39288,41 @@
       [
         "H-h",
         "H-i"
-      ],
-      [
-        "H-h",
-        "H-k"
-      ],
-      [
-        "H-i",
-        "H-k"
       ]
     ],
-    "ADV-091": [
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
+    "ADV-091": [],
     "ADV-092": [
       [
         "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
         "H-c"
       ]
     ],
     "ADV-093": [],
-    "ADV-095": [
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
+    "ADV-095": [],
     "ADV-096": [
       [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ]
-    ],
-    "ADV-097": [
-      [
-        "H-d",
-        "H-g"
-      ]
-    ],
-    "ADV-098": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
-    "ADV-099": [
-      [
         "H-b",
         "H-e"
       ]
     ],
-    "ADV-100": [
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
-    "ADV-101": [
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
-    "ADV-102": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-097": [],
+    "ADV-098": [],
+    "ADV-099": [],
+    "ADV-100": [],
+    "ADV-101": [],
+    "ADV-102": [],
     "ADV-103": [],
     "ADV-104": [],
     "ADV-105": [],
     "ADV-106": [],
-    "ADV-107": [
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
-    "ADV-108": [
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
-    "ADV-109": [
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
-    "ADV-110": [
-      [
-        "H-c",
-        "H-e"
-      ]
-    ],
-    "ADV-111": [
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-g"
-      ],
-      [
-        "H-c",
-        "H-h"
-      ],
-      [
-        "H-g",
-        "H-h"
-      ]
-    ],
+    "ADV-108": [],
+    "ADV-109": [],
+    "ADV-110": [],
+    "ADV-111": [],
     "ADV-112": [
       [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-e"
       ]
     ],
     "ADV-113": [],
@@ -40561,36 +39330,12 @@
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-h"
-      ],
-      [
-        "H-e",
-        "H-h"
       ]
     ],
     "ADV-115": [
       [
         "H-c",
         "H-d"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-g"
-      ],
-      [
-        "H-f",
-        "H-g"
       ]
     ],
     "ADV-116": [
@@ -40599,16 +39344,7 @@
         "H-e"
       ]
     ],
-    "ADV-117": [
-      [
-        "H-e",
-        "H-h"
-      ],
-      [
-        "H-h",
-        "H-j"
-      ]
-    ],
+    "ADV-117": [],
     "ADV-118": [],
     "ADV-120": [],
     "ADV-121": [],
@@ -40619,50 +39355,19 @@
         "H-e"
       ]
     ],
-    "ADV-124": [
-      [
-        "H-b",
-        "H-c"
-      ]
-    ],
-    "ADV-125": [
-      [
-        "H-b",
-        "H-j"
-      ]
-    ],
+    "ADV-124": [],
+    "ADV-125": [],
     "ADV-126": [],
     "ADV-127": [],
-    "ADV-128": [
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ]
-    ],
+    "ADV-128": [],
     "ADV-129": [
       [
         "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
         "H-c"
       ],
       [
         "H-b",
         "H-d"
-      ],
-      [
-        "H-b",
-        "H-f"
       ],
       [
         "H-d",
@@ -40671,20 +39376,8 @@
     ],
     "ADV-130": [
       [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
         "H-c",
         "H-e"
-      ],
-      [
-        "H-e",
-        "H-h"
       ]
     ],
     "ADV-131": [
@@ -40693,23 +39386,11 @@
         "H-d"
       ],
       [
-        "H-c",
-        "H-f"
-      ],
-      [
         "H-d",
         "H-f"
-      ],
-      [
-        "H-f",
-        "H-g"
       ]
     ],
     "ADV-132": [
-      [
-        "H-b",
-        "H-d"
-      ],
       [
         "H-f",
         "H-g"
@@ -40725,14 +39406,6 @@
         "H-d"
       ],
       [
-        "H-e",
-        "H-k"
-      ],
-      [
-        "H-e",
-        "H-l"
-      ],
-      [
         "H-i",
         "H-j"
       ],
@@ -40741,20 +39414,11 @@
         "H-l"
       ]
     ],
-    "ADV-134": [
-      [
-        "H-a",
-        "H-c"
-      ]
-    ],
+    "ADV-134": [],
     "ADV-135": [
       [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-d",
-        "H-e"
       ]
     ],
     "ADV-136": [
@@ -40765,19 +39429,11 @@
     ],
     "ADV-137": [
       [
-        "H-b",
-        "H-d"
-      ],
-      [
         "H-g",
         "H-h"
       ]
     ],
     "ADV-138": [
-      [
-        "H-b",
-        "H-e"
-      ],
       [
         "H-f",
         "H-h"
@@ -40799,22 +39455,6 @@
         "H-b"
       ],
       [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
         "H-c",
         "H-d"
       ]
@@ -40825,92 +39465,32 @@
         "H-b"
       ],
       [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
         "H-c",
         "H-d"
       ]
     ],
     "ADV-146": [
       [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-a",
-        "H-g"
-      ],
-      [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-e",
-        "H-g"
       ]
     ],
     "ADV-147": [
       [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
         "H-c",
         "H-d"
-      ],
-      [
-        "H-d",
-        "H-g"
       ]
     ],
     "ADV-148": [
       [
-        "H-a",
-        "H-g"
-      ],
-      [
         "H-b",
         "H-d"
-      ],
-      [
-        "H-c",
-        "H-g"
       ]
     ],
     "ADV-149": [
       [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
         "H-e",
         "H-f"
-      ],
-      [
-        "H-g",
-        "H-h"
       ]
     ],
     "ADV-150": [],
@@ -40918,10 +39498,6 @@
       [
         "H-c",
         "H-e"
-      ],
-      [
-        "H-e",
-        "H-g"
       ]
     ],
     "ADV-153": [
@@ -40947,40 +39523,9 @@
         "H-c"
       ]
     ],
-    "ADV-157": [
-      [
-        "H-e",
-        "H-f"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
-    "ADV-158": [
-      [
-        "H-g",
-        "H-j"
-      ],
-      [
-        "H-i",
-        "H-j"
-      ]
-    ],
-    "ADV-159": [
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
+    "ADV-157": [],
+    "ADV-158": [],
+    "ADV-159": [],
     "ADV-161": [
       [
         "H-a",
@@ -41000,44 +39545,16 @@
         "H-g"
       ]
     ],
-    "ADV-167": [
-      [
-        "H-f",
-        "H-i"
-      ]
-    ],
+    "ADV-167": [],
     "ADV-168": [
       [
-        "H-d",
-        "H-e"
-      ],
-      [
         "H-f",
         "H-g"
       ]
     ],
-    "ADV-169": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
-    "ADV-170": [
-      [
-        "H-f",
-        "H-h"
-      ]
-    ],
-    "ADV-171": [
-      [
-        "H-f",
-        "H-h"
-      ]
-    ],
+    "ADV-169": [],
+    "ADV-170": [],
+    "ADV-171": [],
     "ADV-172": [
       [
         "H-e",
@@ -41053,27 +39570,10 @@
     "ADV-174": [
       [
         "H-c",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-g"
-      ],
-      [
-        "H-f",
         "H-g"
       ]
     ],
-    "ADV-175": [
-      [
-        "H-e",
-        "H-g"
-      ]
-    ],
+    "ADV-175": [],
     "ADV-176": [
       [
         "H-a",
@@ -41084,156 +39584,20 @@
         "H-d"
       ],
       [
-        "H-a",
-        "H-f"
-      ],
-      [
         "H-b",
         "H-d"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-g",
-        "H-h"
       ]
     ],
     "ADV-177": [
       [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-h"
-      ],
-      [
-        "H-d",
-        "H-i"
-      ],
-      [
-        "H-e",
-        "H-f"
-      ],
-      [
         "H-g",
         "H-h"
       ]
     ],
-    "ADV-178": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ]
-    ],
-    "ADV-179": [
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
-        "H-d",
-        "H-h"
-      ],
-      [
-        "H-f",
-        "H-k"
-      ],
-      [
-        "H-g",
-        "H-i"
-      ]
-    ],
-    "ADV-180": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-k"
-      ],
-      [
-        "H-e",
-        "H-g"
-      ]
-    ],
+    "ADV-179": [],
+    "ADV-180": [],
     "ADV-181": [
       [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
-        "H-b",
-        "H-i"
-      ],
-      [
-        "H-b",
-        "H-j"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-h"
-      ],
-      [
-        "H-c",
-        "H-i"
-      ],
-      [
         "H-d",
         "H-k"
       ],
@@ -41242,275 +39606,44 @@
         "H-f"
       ],
       [
-        "H-e",
-        "H-h"
-      ],
-      [
-        "H-e",
-        "H-i"
-      ],
-      [
-        "H-f",
-        "H-h"
-      ],
-      [
-        "H-f",
-        "H-i"
-      ],
-      [
-        "H-f",
-        "H-j"
-      ],
-      [
         "H-h",
         "H-i"
-      ],
-      [
-        "H-h",
-        "H-j"
       ]
     ],
-    "ADV-182": [
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-b",
-        "H-g"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
-        "H-e",
-        "H-i"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ],
-      [
-        "H-f",
-        "H-h"
-      ],
-      [
-        "H-g",
-        "H-h"
-      ]
-    ],
+    "ADV-182": [],
     "ADV-183": [
       [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
         "H-b",
         "H-d"
-      ],
-      [
-        "H-d",
-        "H-g"
-      ],
-      [
-        "H-f",
-        "H-i"
       ]
     ],
     "ADV-184": [
       [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-a",
-        "H-h"
-      ],
-      [
-        "H-a",
-        "H-i"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
-        "H-b",
-        "H-i"
-      ],
-      [
-        "H-d",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-h"
-      ],
-      [
-        "H-d",
-        "H-i"
-      ],
-      [
         "H-f",
         "H-j"
-      ],
-      [
-        "H-h",
-        "H-i"
       ]
     ],
-    "ADV-185": [
-      [
-        "H-b",
-        "H-g"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
-        "H-e",
-        "H-i"
-      ],
-      [
-        "H-f",
-        "H-h"
-      ],
-      [
-        "H-g",
-        "H-h"
-      ]
-    ],
+    "ADV-185": [],
     "ADV-186": [
       [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-i"
-      ],
-      [
-        "H-d",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-h"
-      ],
-      [
-        "H-d",
-        "H-i"
-      ],
-      [
-        "H-f",
-        "H-j"
-      ],
-      [
         "H-g",
         "H-h"
-      ],
-      [
-        "H-g",
-        "H-i"
-      ],
-      [
-        "H-h",
-        "H-i"
       ]
     ],
     "ADV-187": [
       [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-a",
-        "H-h"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-h"
-      ],
-      [
         "H-f",
         "H-g"
-      ],
-      [
-        "H-f",
-        "H-h"
-      ],
-      [
-        "H-g",
-        "H-h"
       ]
     ],
     "ADV-188": [
       [
-        "H-b",
-        "H-g"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
         "H-g",
         "H-h"
       ]
     ],
-    "ADV-189": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ]
-    ],
+    "ADV-189": [],
     "ADV-190": [
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
-        "H-d",
-        "H-h"
-      ],
-      [
-        "H-f",
-        "H-i"
-      ],
       [
         "H-h",
         "H-i"
@@ -41520,86 +39653,22 @@
       [
         "H-a",
         "H-c"
-      ],
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-a",
-        "H-g"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-g"
-      ],
-      [
-        "H-e",
-        "H-g"
       ]
     ],
     "ADV-192": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-i"
-      ],
       [
         "H-c",
         "H-d"
       ],
       [
         "H-h",
-        "H-j"
-      ],
-      [
-        "H-h",
-        "H-l"
-      ],
-      [
-        "H-i",
-        "H-j"
-      ],
-      [
-        "H-j",
         "H-l"
       ]
     ],
     "ADV-193": [
       [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-h",
-        "H-l"
-      ],
-      [
-        "H-j",
-        "H-l"
       ]
     ],
     "ADV-194": [
@@ -41614,123 +39683,40 @@
       [
         "H-c",
         "H-d"
-      ],
-      [
-        "H-f",
-        "H-h"
-      ],
-      [
-        "H-f",
-        "H-j"
-      ],
-      [
-        "H-h",
-        "H-j"
       ]
     ],
     "ADV-195": [],
     "ADV-196": [],
-    "ADV-197": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-i"
-      ]
-    ],
+    "ADV-197": [],
     "ADV-198": [],
     "ADV-199": [],
     "ADV-200": [
       [
         "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-b",
         "H-c"
       ]
     ],
     "ADV-201": [],
     "ADV-202": [],
     "ADV-203": [],
-    "ADV-204": [
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-b",
-        "H-g"
-      ],
-      [
-        "H-c",
-        "H-g"
-      ]
-    ],
+    "ADV-204": [],
     "ADV-205": [],
     "ADV-206": [],
-    "ADV-207": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-207": [],
     "ADV-208": [
       [
-        "H-b",
-        "H-g"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
         "H-d",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-e",
         "H-f"
       ]
     ],
     "ADV-209": [],
     "ADV-210": [
       [
-        "H-a",
-        "H-b"
-      ],
-      [
         "H-e",
         "H-f"
       ]
     ],
     "ADV-211": [
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-a",
-        "H-g"
-      ],
       [
         "H-e",
         "H-f"
@@ -41747,14 +39733,6 @@
     "ADV-212": [
       [
         "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-b",
         "H-c"
       ]
     ],
@@ -41763,14 +39741,6 @@
       [
         "H-a",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-b",
-        "H-h"
       ],
       [
         "H-f",
@@ -41800,14 +39770,6 @@
         "H-c"
       ],
       [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
         "H-c",
         "H-d"
       ]
@@ -41816,57 +39778,22 @@
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-e"
       ]
     ],
-    "ADV-224": [
-      [
-        "H-a",
-        "H-c"
-      ]
-    ],
+    "ADV-224": [],
     "ADV-225": [
-      [
-        "H-a",
-        "H-b"
-      ],
       [
         "H-b",
         "H-c"
       ]
     ],
     "ADV-227": [],
-    "ADV-228": [
-      [
-        "H-e",
-        "H-f"
-      ],
-      [
-        "H-i",
-        "H-j"
-      ]
-    ],
-    "ADV-229": [
-      [
-        "H-c",
-        "H-f"
-      ]
-    ],
+    "ADV-228": [],
+    "ADV-229": [],
     "ADV-230": [
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-c",
-        "H-f"
       ]
     ],
     "ADV-231": [
@@ -41876,10 +39803,6 @@
       ]
     ],
     "ADV-232": [
-      [
-        "H-b",
-        "H-e"
-      ],
       [
         "H-c",
         "H-d"
@@ -41891,102 +39814,28 @@
         "H-f"
       ]
     ],
-    "ADV-234": [
-      [
-        "H-a",
-        "H-c"
-      ]
-    ],
-    "ADV-235": [
-      [
-        "H-a",
-        "H-c"
-      ]
-    ],
-    "ADV-236": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-d",
-        "H-i"
-      ]
-    ],
-    "ADV-237": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-d",
-        "H-j"
-      ]
-    ],
+    "ADV-234": [],
+    "ADV-235": [],
+    "ADV-236": [],
+    "ADV-237": [],
     "ADV-238": [
-      [
-        "H-a",
-        "H-c"
-      ],
       [
         "H-d",
         "H-e"
       ],
       [
         "H-d",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-h"
-      ],
-      [
-        "H-d",
         "H-i"
-      ],
-      [
-        "H-d",
-        "H-l"
-      ],
-      [
-        "H-h",
-        "H-i"
-      ],
-      [
-        "H-h",
-        "H-l"
-      ],
-      [
-        "H-i",
-        "H-l"
       ]
     ],
-    "ADV-239": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-239": [],
     "ADV-240": [
       [
         "H-d",
         "H-f"
-      ],
-      [
-        "H-d",
-        "H-i"
       ]
     ],
-    "ADV-241": [
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ]
-    ],
+    "ADV-241": [],
     "ADV-242": [
       [
         "H-a",
@@ -41995,10 +39844,6 @@
       [
         "H-a",
         "H-c"
-      ],
-      [
-        "H-d",
-        "H-e"
       ]
     ],
     "ADV-243": [
@@ -42007,66 +39852,12 @@
         "H-c"
       ]
     ],
-    "ADV-244": [
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
-    "ADV-245": [
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-e",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-g"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
+    "ADV-244": [],
+    "ADV-245": [],
     "ADV-246": [
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-f"
       ]
     ],
     "ADV-247": [
@@ -42075,32 +39866,11 @@
         "H-c"
       ]
     ],
-    "ADV-248": [
-      [
-        "H-d",
-        "H-g"
-      ]
-    ],
+    "ADV-248": [],
     "ADV-249": [
       [
         "H-a",
         "H-c"
-      ],
-      [
-        "H-a",
-        "H-h"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-h"
-      ],
-      [
-        "H-g",
-        "H-h"
       ]
     ],
     "ADV-250": [
@@ -42109,36 +39879,9 @@
         "H-d"
       ]
     ],
-    "ADV-251": [
-      [
-        "H-e",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-g"
-      ]
-    ],
-    "ADV-252": [
-      [
-        "H-a",
-        "H-c"
-      ]
-    ],
-    "ADV-253": [
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ]
-    ],
+    "ADV-251": [],
+    "ADV-252": [],
+    "ADV-253": [],
     "ADV-254": [
       [
         "H-a",
@@ -42150,10 +39893,6 @@
       ]
     ],
     "ADV-255": [
-      [
-        "H-e",
-        "H-f"
-      ],
       [
         "H-e",
         "H-g"
@@ -42170,60 +39909,19 @@
         "H-c"
       ]
     ],
-    "ADV-259": [
-      [
-        "H-a",
-        "H-d"
-      ]
-    ],
+    "ADV-259": [],
     "ADV-260": [],
-    "ADV-261": [
-      [
-        "H-b",
-        "H-e"
-      ]
-    ],
+    "ADV-261": [],
     "ADV-262": [],
     "ADV-263": [],
-    "ADV-264": [
-      [
-        "H-c",
-        "H-g"
-      ],
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
+    "ADV-264": [],
     "ADV-265": [],
-    "ADV-266": [
-      [
-        "H-a",
-        "H-e"
-      ]
-    ],
+    "ADV-266": [],
     "ADV-267": [],
     "ADV-268": [],
-    "ADV-269": [
-      [
-        "H-c",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-h"
-      ]
-    ],
+    "ADV-269": [],
     "ADV-270": [],
     "ADV-271": [
-      [
-        "H-c",
-        "H-g"
-      ],
-      [
-        "H-c",
-        "H-h"
-      ],
       [
         "H-d",
         "H-e"
@@ -42240,19 +39938,9 @@
         "H-d"
       ]
     ],
-    "ADV-274": [
-      [
-        "H-a",
-        "H-b"
-      ]
-    ],
+    "ADV-274": [],
     "ADV-275": [],
-    "ADV-276": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-276": [],
     "ADV-277": [],
     "ADV-278": [
       [
@@ -42264,10 +39952,6 @@
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-d",
-        "H-g"
       ]
     ],
     "ADV-280": [
@@ -42276,12 +39960,7 @@
         "H-e"
       ]
     ],
-    "ADV-281": [
-      [
-        "H-c",
-        "H-d"
-      ]
-    ],
+    "ADV-281": [],
     "ADV-282": [],
     "ADV-283": [
       [
@@ -42302,89 +39981,30 @@
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-c",
-        "H-d"
       ]
     ],
     "ADV-289": [
       [
         "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
         "H-f"
       ]
     ],
-    "ADV-290": [
-      [
-        "H-a",
-        "H-b"
-      ]
-    ],
-    "ADV-291": [
-      [
-        "H-a",
-        "H-b"
-      ]
-    ],
+    "ADV-290": [],
+    "ADV-291": [],
     "ADV-292": [
-      [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-j"
-      ],
       [
         "H-f",
         "H-j"
       ]
     ],
-    "ADV-293": [
-      [
-        "H-a",
-        "H-f"
-      ]
-    ],
+    "ADV-293": [],
     "ADV-294": [
-      [
-        "H-b",
-        "H-e"
-      ],
       [
         "H-g",
         "H-l"
-      ],
-      [
-        "H-l",
-        "H-m"
       ]
     ],
     "ADV-295": [
-      [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
       [
         "H-b",
         "H-c"
@@ -42392,10 +40012,6 @@
     ],
     "ADV-296": [],
     "ADV-297": [
-      [
-        "H-a",
-        "H-d"
-      ],
       [
         "H-b",
         "H-e"
@@ -42405,28 +40021,11 @@
       [
         "H-a",
         "H-d"
-      ],
-      [
-        "H-d",
-        "H-e"
       ]
     ],
-    "ADV-301": [
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ]
-    ],
+    "ADV-301": [],
     "ADV-302": [],
     "ADV-303": [
-      [
-        "H-g",
-        "H-i"
-      ],
       [
         "H-h",
         "H-i"
@@ -42438,224 +40037,54 @@
         "H-d"
       ],
       [
-        "H-e",
-        "H-g"
-      ],
-      [
         "H-f",
         "H-g"
       ]
     ],
-    "ADV-305": [
-      [
-        "H-a",
-        "H-j"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-g"
-      ],
-      [
-        "H-e",
-        "H-g"
-      ]
-    ],
+    "ADV-305": [],
     "ADV-306": [
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-g",
-        "H-i"
-      ],
       [
         "H-h",
         "H-i"
       ]
     ],
-    "ADV-307": [
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-i"
-      ],
-      [
-        "H-f",
-        "H-h"
-      ]
-    ],
-    "ADV-308": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
+    "ADV-307": [],
+    "ADV-308": [],
     "ADV-309": [
       [
-        "H-c",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-g",
-        "H-i"
       ]
     ],
-    "ADV-310": [
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-a",
-        "H-h"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-f",
-        "H-h"
-      ]
-    ],
-    "ADV-311": [
-      [
-        "H-c",
-        "H-d"
-      ]
-    ],
-    "ADV-312": [
-      [
-        "H-c",
-        "H-h"
-      ]
-    ],
+    "ADV-310": [],
+    "ADV-311": [],
+    "ADV-312": [],
     "ADV-313": [
       [
         "H-b",
         "H-f"
-      ],
-      [
-        "H-d",
-        "H-e"
       ]
     ],
     "ADV-314": [
       [
         "H-a",
         "H-f"
-      ],
-      [
-        "H-d",
-        "H-e"
       ]
     ],
-    "ADV-315": [
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-g"
-      ]
-    ],
-    "ADV-316": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-i"
-      ],
-      [
-        "H-c",
-        "H-i"
-      ]
-    ],
+    "ADV-315": [],
+    "ADV-316": [],
     "ADV-317": [
       [
-        "H-c",
-        "H-j"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-h"
-      ],
-      [
         "H-e",
         "H-f"
-      ],
-      [
-        "H-e",
-        "H-g"
-      ],
-      [
-        "H-e",
-        "H-h"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ],
-      [
-        "H-f",
-        "H-h"
       ],
       [
         "H-g",
         "H-h"
       ]
     ],
-    "ADV-318": [
-      [
-        "H-b",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-h"
-      ]
-    ],
-    "ADV-319": [
-      [
-        "H-c",
-        "H-f"
-      ]
-    ],
+    "ADV-318": [],
+    "ADV-319": [],
     "ADV-320": [
       [
         "H-c",
@@ -42672,12 +40101,7 @@
         "H-g"
       ]
     ],
-    "ADV-322": [
-      [
-        "H-a",
-        "H-c"
-      ]
-    ],
+    "ADV-322": [],
     "ADV-323": [],
     "ADV-324": [
       [
@@ -42696,202 +40120,55 @@
         "H-d"
       ]
     ],
-    "ADV-327": [
-      [
-        "H-a",
-        "H-c"
-      ]
-    ],
+    "ADV-327": [],
     "ADV-328": [
       [
         "H-a",
         "H-g"
       ]
     ],
-    "ADV-329": [
-      [
-        "H-b",
-        "H-e"
-      ]
-    ],
-    "ADV-330": [
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ]
-    ],
+    "ADV-329": [],
+    "ADV-330": [],
     "ADV-331": [
       [
         "H-a",
         "H-f"
-      ],
-      [
-        "H-b",
-        "H-d"
       ]
     ],
     "ADV-332": [
       [
-        "H-a",
-        "H-f"
-      ],
-      [
         "H-d",
         "H-e"
       ]
     ],
-    "ADV-333": [
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-h"
-      ],
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
+    "ADV-333": [],
     "ADV-334": [
       [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
         "H-d",
         "H-e"
       ]
     ],
-    "ADV-335": [
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
-    "ADV-336": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-335": [],
+    "ADV-336": [],
     "ADV-337": [
       [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
       ]
     ],
     "ADV-338": [
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-h"
-      ],
-      [
-        "H-e",
-        "H-h"
-      ],
       [
         "H-f",
         "H-g"
       ]
     ],
-    "ADV-339": [
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
-    "ADV-340": [
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-a",
-        "H-i"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-i"
-      ],
-      [
-        "H-f",
-        "H-i"
-      ]
-    ],
-    "ADV-341": [
-      [
-        "H-a",
-        "H-c"
-      ]
-    ],
+    "ADV-339": [],
+    "ADV-340": [],
+    "ADV-341": [],
     "ADV-342": [],
-    "ADV-343": [
-      [
-        "H-a",
-        "H-c"
-      ]
-    ],
-    "ADV-344": [
-      [
-        "H-a",
-        "H-b"
-      ]
-    ],
+    "ADV-343": [],
+    "ADV-344": [],
     "ADV-345": [
-      [
-        "H-c",
-        "H-d"
-      ],
       [
         "H-d",
         "H-e"
@@ -42911,10 +40188,6 @@
         "H-d"
       ],
       [
-        "H-b",
-        "H-e"
-      ],
-      [
         "H-c",
         "H-d"
       ],
@@ -42930,14 +40203,6 @@
     "ADV-347": [],
     "ADV-348": [
       [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
         "H-b",
         "H-d"
       ],
@@ -42948,40 +40213,8 @@
     ],
     "ADV-349": [
       [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-a",
-        "H-i"
-      ],
-      [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-h"
-      ],
-      [
-        "H-d",
-        "H-f"
       ]
     ],
     "ADV-350": [
@@ -42993,53 +40226,20 @@
     "ADV-351": [
       [
         "H-b",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-c",
         "H-d"
       ]
     ],
     "ADV-352": [
       [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-g"
-      ],
-      [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-d",
-        "H-g"
-      ],
-      [
-        "H-e",
-        "H-g"
       ],
       [
         "H-g",
         "H-h"
       ]
     ],
-    "ADV-353": [
-      [
-        "H-c",
-        "H-e"
-      ]
-    ],
+    "ADV-353": [],
     "ADV-355": [
       [
         "H-a",
@@ -43050,58 +40250,25 @@
         "H-f"
       ]
     ],
-    "ADV-356": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-356": [],
     "ADV-357": [],
     "ADV-358": [],
     "ADV-359": [],
     "ADV-360": [],
     "ADV-361": [],
     "ADV-362": [],
-    "ADV-363": [
-      [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ]
-    ],
+    "ADV-363": [],
     "ADV-364": [
       [
         "H-a",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-h"
       ]
     ],
     "ADV-365": [],
     "ADV-366": [],
-    "ADV-367": [
-      [
-        "H-a",
-        "H-d"
-      ]
-    ],
-    "ADV-368": [
-      [
-        "H-b",
-        "H-h"
-      ]
-    ],
-    "ADV-369": [
-      [
-        "H-a",
-        "H-b"
-      ]
-    ],
+    "ADV-367": [],
+    "ADV-368": [],
+    "ADV-369": [],
     "ADV-370": [
       [
         "H-b",
@@ -43152,12 +40319,7 @@
     "ADV-380": [],
     "ADV-381": [],
     "ADV-382": [],
-    "ADV-384": [
-      [
-        "H-c",
-        "H-d"
-      ]
-    ],
+    "ADV-384": [],
     "ADV-386": [
       [
         "H-b",
@@ -43168,33 +40330,19 @@
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-d",
-        "H-e"
       ]
     ],
     "ADV-388": [],
     "ADV-389": [],
     "ADV-390": [],
-    "ADV-391": [
-      [
-        "H-a",
-        "H-b"
-      ]
-    ],
+    "ADV-391": [],
     "ADV-392": [
       [
         "H-a",
         "H-b"
       ]
     ],
-    "ADV-393": [
-      [
-        "H-b",
-        "H-e"
-      ]
-    ],
+    "ADV-393": [],
     "ADV-394": [
       [
         "H-a",
@@ -43207,36 +40355,8 @@
         "H-b"
       ],
       [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-a",
-        "H-g"
-      ],
-      [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-b",
-        "H-g"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-g"
       ],
       [
         "H-f",
@@ -43247,14 +40367,6 @@
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-d"
       ]
     ],
     "ADV-400": [
@@ -43263,16 +40375,7 @@
         "H-c"
       ]
     ],
-    "ADV-401": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ]
-    ],
+    "ADV-401": [],
     "ADV-402": [
       [
         "H-a",
@@ -43283,10 +40386,6 @@
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-c",
-        "H-f"
       ]
     ],
     "ADV-404": [
@@ -43295,12 +40394,7 @@
         "H-d"
       ]
     ],
-    "ADV-405": [
-      [
-        "H-a",
-        "H-f"
-      ]
-    ],
+    "ADV-405": [],
     "ADV-406": [],
     "ADV-407": [],
     "ADV-408": [],
@@ -43320,40 +40414,15 @@
     "ADV-419": [],
     "ADV-420": [
       [
-        "H-a",
-        "H-d"
-      ],
-      [
         "H-b",
         "H-c"
       ]
     ],
-    "ADV-421": [
-      [
-        "H-c",
-        "H-l"
-      ]
-    ],
+    "ADV-421": [],
     "ADV-422": [],
     "ADV-423": [],
     "ADV-424": [],
     "ADV-425": [
-      [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-g"
-      ],
       [
         "H-e",
         "H-f"
@@ -43372,12 +40441,7 @@
     "ADV-431": [],
     "ADV-432": [],
     "ADV-434": [],
-    "ADV-435": [
-      [
-        "H-a",
-        "H-b"
-      ]
-    ],
+    "ADV-435": [],
     "ADV-436": [],
     "ADV-437": [],
     "ADV-438": [
@@ -43391,139 +40455,36 @@
       [
         "H-g",
         "H-i"
-      ],
-      [
-        "H-g",
-        "H-j"
-      ],
-      [
-        "H-i",
-        "H-j"
       ]
     ],
     "ADV-442": [],
     "ADV-443": [],
     "ADV-444": [],
-    "ADV-445": [
-      [
-        "H-c",
-        "H-g"
-      ]
-    ],
+    "ADV-445": [],
     "ADV-446": [
-      [
-        "H-c",
-        "H-g"
-      ],
       [
         "H-h",
         "H-i"
       ]
     ],
-    "ADV-447": [
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ]
-    ],
-    "ADV-448": [
-      [
-        "H-c",
-        "H-e"
-      ]
-    ],
-    "ADV-449": [
-      [
-        "H-c",
-        "H-f"
-      ]
-    ],
-    "ADV-450": [
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ]
-    ],
+    "ADV-447": [],
+    "ADV-448": [],
+    "ADV-449": [],
+    "ADV-450": [],
     "ADV-451": [
       [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
         "H-d",
         "H-e"
       ]
     ],
-    "ADV-452": [
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ]
-    ],
+    "ADV-452": [],
     "ADV-453": [],
-    "ADV-454": [
-      [
-        "H-c",
-        "H-f"
-      ]
-    ],
-    "ADV-455": [
-      [
-        "H-c",
-        "H-e"
-      ]
-    ],
-    "ADV-456": [
-      [
-        "H-c",
-        "H-f"
-      ]
-    ],
-    "ADV-457": [
-      [
-        "H-c",
-        "H-f"
-      ]
-    ],
-    "ADV-458": [
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ]
-    ],
+    "ADV-454": [],
+    "ADV-455": [],
+    "ADV-456": [],
+    "ADV-457": [],
+    "ADV-458": [],
     "ADV-459": [
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
       [
         "H-d",
         "H-e"
@@ -43531,31 +40492,11 @@
     ],
     "ADV-460": [
       [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
         "H-h",
         "H-i"
       ]
     ],
     "ADV-461": [
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
       [
         "H-g",
         "H-i"
@@ -43563,51 +40504,15 @@
     ],
     "ADV-462": [
       [
-        "H-c",
-        "H-f"
-      ],
-      [
         "H-d",
         "H-e"
       ]
     ],
-    "ADV-463": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
-    "ADV-464": [
-      [
-        "H-b",
-        "H-f"
-      ]
-    ],
-    "ADV-465": [
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ]
-    ],
-    "ADV-466": [
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ]
-    ],
+    "ADV-463": [],
+    "ADV-464": [],
+    "ADV-465": [],
+    "ADV-466": [],
     "ADV-467": [
-      [
-        "H-c",
-        "H-d"
-      ],
       [
         "H-e",
         "H-f"
@@ -43616,12 +40521,7 @@
     "ADV-468": [],
     "ADV-469": [],
     "ADV-470": [],
-    "ADV-471": [
-      [
-        "H-g",
-        "H-j"
-      ]
-    ],
+    "ADV-471": [],
     "ADV-472": [],
     "ADV-473": [
       [
@@ -43629,20 +40529,10 @@
         "H-d"
       ]
     ],
-    "ADV-474": [
-      [
-        "H-c",
-        "H-e"
-      ]
-    ],
+    "ADV-474": [],
     "ADV-476": [],
     "ADV-477": [],
-    "ADV-478": [
-      [
-        "H-b",
-        "H-f"
-      ]
-    ],
+    "ADV-478": [],
     "ADV-479": [],
     "ADV-480": [
       [
@@ -43654,32 +40544,10 @@
       [
         "H-a",
         "H-d"
-      ],
-      [
-        "H-d",
-        "H-e"
       ]
     ],
-    "ADV-482": [
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
-    "ADV-483": [
-      [
-        "H-c",
-        "H-h"
-      ]
-    ],
+    "ADV-482": [],
+    "ADV-483": [],
     "ADV-484": [
       [
         "H-a",
@@ -43691,42 +40559,20 @@
       [
         "H-b",
         "H-e"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-f"
       ]
     ],
     "ADV-487": [],
     "ADV-488": [],
-    "ADV-489": [
-      [
-        "H-b",
-        "H-c"
-      ]
-    ],
+    "ADV-489": [],
     "ADV-490": [],
     "ADV-491": [],
     "ADV-492": [
-      [
-        "H-b",
-        "H-d"
-      ],
       [
         "H-c",
         "H-d"
       ]
     ],
-    "ADV-493": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-493": [],
     "ADV-494": [],
     "ADV-495": [
       [
@@ -43740,31 +40586,12 @@
         "H-d"
       ]
     ],
-    "ADV-497": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-497": [],
     "ADV-498": [],
     "ADV-499": [],
-    "ADV-500": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
-    "ADV-501": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-500": [],
+    "ADV-501": [],
     "ADV-502": [
-      [
-        "H-b",
-        "H-d"
-      ],
       [
         "H-f",
         "H-h"
@@ -43772,37 +40599,14 @@
     ],
     "ADV-503": [
       [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
         "H-f",
         "H-h"
       ]
     ],
-    "ADV-504": [
-      [
-        "H-c",
-        "H-d"
-      ]
-    ],
-    "ADV-505": [
-      [
-        "H-c",
-        "H-d"
-      ]
-    ],
+    "ADV-504": [],
+    "ADV-505": [],
     "ADV-506": [],
-    "ADV-507": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-507": [],
     "ADV-508": [
       [
         "H-b",
@@ -43812,20 +40616,11 @@
     "ADV-509": [],
     "ADV-510": [
       [
-        "H-b",
-        "H-h"
-      ],
-      [
         "H-j",
         "H-l"
       ]
     ],
-    "ADV-511": [
-      [
-        "H-f",
-        "H-h"
-      ]
-    ],
+    "ADV-511": [],
     "ADV-512": [],
     "ADV-513": [
       [
@@ -43835,78 +40630,19 @@
     ],
     "ADV-514": [],
     "ADV-515": [],
-    "ADV-516": [
-      [
-        "H-b",
-        "H-c"
-      ]
-    ],
+    "ADV-516": [],
     "ADV-517": [],
     "ADV-518": [
-      [
-        "H-a",
-        "H-b"
-      ],
       [
         "H-c",
         "H-d"
       ],
       [
         "H-g",
-        "H-i"
-      ],
-      [
-        "H-g",
         "H-k"
-      ],
-      [
-        "H-i",
-        "H-k"
-      ]
-    ],
-    "ADV-519": [
-      [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-g",
-        "H-i"
-      ],
-      [
-        "H-g",
-        "H-j"
-      ],
-      [
-        "H-g",
-        "H-l"
-      ],
-      [
-        "H-i",
-        "H-j"
-      ],
-      [
-        "H-i",
-        "H-l"
-      ],
-      [
-        "H-j",
-        "H-l"
       ]
     ],
     "ADV-520": [
-      [
-        "H-a",
-        "H-b"
-      ],
       [
         "H-c",
         "H-d"
@@ -43930,16 +40666,8 @@
         "H-d"
       ],
       [
-        "H-b",
-        "H-e"
-      ],
-      [
         "H-c",
         "H-d"
-      ],
-      [
-        "H-c",
-        "H-e"
       ],
       [
         "H-d",
@@ -43952,36 +40680,8 @@
         "H-c"
       ],
       [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-g"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-g"
-      ],
-      [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-d",
-        "H-g"
       ],
       [
         "H-e",
@@ -43997,12 +40697,7 @@
         "H-e"
       ]
     ],
-    "ADV-527": [
-      [
-        "H-b",
-        "H-c"
-      ]
-    ],
+    "ADV-527": [],
     "ADV-528": [],
     "ADV-529": [
       [
@@ -44016,27 +40711,11 @@
         "H-b"
       ],
       [
-        "H-a",
-        "H-g"
-      ],
-      [
-        "H-b",
-        "H-g"
-      ],
-      [
         "H-h",
         "H-i"
       ]
     ],
     "ADV-531": [
-      [
-        "H-b",
-        "H-i"
-      ],
-      [
-        "H-b",
-        "H-j"
-      ],
       [
         "H-i",
         "H-j"
@@ -44052,12 +40731,7 @@
         "H-f"
       ]
     ],
-    "ADV-533": [
-      [
-        "H-a",
-        "H-f"
-      ]
-    ],
+    "ADV-533": [],
     "ADV-534": [
       [
         "H-a",
@@ -44084,10 +40758,6 @@
     "ADV-542": [],
     "ADV-543": [
       [
-        "H-a",
-        "H-c"
-      ],
-      [
         "H-b",
         "H-c"
       ],
@@ -44103,14 +40773,6 @@
     "ADV-544": [],
     "ADV-545": [
       [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-i"
-      ],
-      [
         "H-d",
         "H-e"
       ],
@@ -44124,70 +40786,18 @@
       [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
       ]
     ],
     "ADV-548": [
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-h"
-      ],
       [
         "H-g",
         "H-k"
       ]
     ],
-    "ADV-549": [
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
-    "ADV-550": [
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
-    "ADV-551": [
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
-    "ADV-552": [
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
+    "ADV-549": [],
+    "ADV-550": [],
+    "ADV-551": [],
+    "ADV-552": [],
     "ADV-553": [
       [
         "H-d",
@@ -44202,74 +40812,29 @@
         "H-g"
       ]
     ],
-    "ADV-554": [
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
-    "ADV-555": [
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
-    "ADV-556": [
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
+    "ADV-554": [],
+    "ADV-555": [],
+    "ADV-556": [],
     "ADV-557": [],
     "ADV-558": [],
-    "ADV-559": [
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
+    "ADV-559": [],
     "ADV-560": [
       [
         "H-b",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-c",
         "H-d"
       ]
     ],
-    "ADV-561": [
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
+    "ADV-561": [],
     "ADV-562": [
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-c",
-        "H-g"
       ]
     ],
     "ADV-563": [
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-e",
-        "H-f"
       ]
     ],
     "ADV-564": [],
@@ -44291,21 +40856,8 @@
     ],
     "ADV-571": [],
     "ADV-572": [],
-    "ADV-573": [
-      [
-        "H-a",
-        "H-d"
-      ]
-    ],
+    "ADV-573": [],
     "ADV-574": [
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-a",
-        "H-g"
-      ],
       [
         "H-d",
         "H-e"
@@ -44321,26 +40873,8 @@
         "H-e"
       ]
     ],
-    "ADV-576": [
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-f",
-        "H-i"
-      ],
-      [
-        "H-g",
-        "H-h"
-      ]
-    ],
-    "ADV-577": [
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
+    "ADV-576": [],
+    "ADV-577": [],
     "ADV-578": [
       [
         "H-c",
@@ -44361,51 +40895,15 @@
       [
         "H-a",
         "H-d"
-      ],
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-f"
       ]
     ],
     "ADV-581": [
-      [
-        "H-a",
-        "H-f"
-      ],
       [
         "H-c",
         "H-d"
       ]
     ],
     "ADV-582": [
-      [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-h"
-      ],
-      [
-        "H-a",
-        "H-i"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
-        "H-b",
-        "H-i"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
       [
         "H-f",
         "H-g"
@@ -44417,34 +40915,14 @@
     ],
     "ADV-583": [
       [
-        "H-a",
-        "H-i"
-      ],
-      [
         "H-e",
         "H-f"
       ]
     ],
     "ADV-584": [
       [
-        "H-a",
-        "H-g"
-      ],
-      [
-        "H-a",
-        "H-h"
-      ],
-      [
         "H-b",
         "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-e"
       ],
       [
         "H-g",
@@ -44461,12 +40939,7 @@
         "H-g"
       ]
     ],
-    "ADV-586": [
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
+    "ADV-586": [],
     "ADV-587": [
       [
         "H-e",
@@ -44484,17 +40957,8 @@
       ]
     ],
     "ADV-589": [],
-    "ADV-590": [
-      [
-        "H-g",
-        "H-h"
-      ]
-    ],
+    "ADV-590": [],
     "ADV-591": [
-      [
-        "H-d",
-        "H-e"
-      ],
       [
         "H-e",
         "H-f"
@@ -44504,20 +40968,12 @@
       [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-f",
-        "H-g"
       ]
     ],
     "ADV-593": [
       [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-f",
-        "H-g"
       ]
     ],
     "ADV-594": [
@@ -44539,10 +40995,6 @@
       [
         "H-c",
         "H-d"
-      ],
-      [
-        "H-g",
-        "H-h"
       ]
     ],
     "ADV-597": [
@@ -44566,28 +41018,7 @@
         "H-g"
       ]
     ],
-    "ADV-600": [
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-g",
-        "H-j"
-      ]
-    ],
+    "ADV-600": [],
     "ADV-601": [
       [
         "H-c",
@@ -44596,23 +41027,11 @@
     ],
     "ADV-602": [
       [
-        "H-b",
-        "H-d"
-      ],
-      [
         "H-c",
         "H-e"
-      ],
-      [
-        "H-e",
-        "H-f"
       ]
     ],
     "ADV-603": [
-      [
-        "H-b",
-        "H-e"
-      ],
       [
         "H-c",
         "H-d"
@@ -44632,44 +41051,9 @@
         "H-i"
       ]
     ],
-    "ADV-605": [
-      [
-        "H-f",
-        "H-g"
-      ],
-      [
-        "H-h",
-        "H-i"
-      ]
-    ],
-    "ADV-606": [
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
-    "ADV-607": [
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ],
-      [
-        "H-h",
-        "H-i"
-      ]
-    ],
+    "ADV-605": [],
+    "ADV-606": [],
+    "ADV-607": [],
     "ADV-608": [
       [
         "H-e",
@@ -44684,16 +41068,8 @@
     ],
     "ADV-610": [
       [
-        "H-a",
-        "H-e"
-      ],
-      [
         "H-b",
         "H-f"
-      ],
-      [
-        "H-c",
-        "H-i"
       ],
       [
         "H-f",
@@ -44718,35 +41094,15 @@
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-b",
-        "H-g"
-      ],
-      [
-        "H-c",
-        "H-g"
       ]
     ],
     "ADV-613": [
       [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-c",
-        "H-d"
       ]
     ],
     "ADV-614": [
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-g"
-      ],
       [
         "H-e",
         "H-g"
@@ -44756,14 +41112,6 @@
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-d"
       ],
       [
         "H-e",
@@ -44776,14 +41124,6 @@
         "H-c"
       ],
       [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
         "H-e",
         "H-g"
       ]
@@ -44794,137 +41134,25 @@
         "H-e"
       ]
     ],
-    "ADV-618": [
-      [
-        "H-b",
-        "H-c"
-      ]
-    ],
-    "ADV-619": [
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-a",
-        "H-j"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-e",
-        "H-j"
-      ]
-    ],
+    "ADV-618": [],
+    "ADV-619": [],
     "ADV-620": [
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-a",
-        "H-i"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-i"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-i"
-      ],
-      [
-        "H-e",
-        "H-i"
       ]
     ],
-    "ADV-621": [
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-a",
-        "H-k"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-k"
-      ],
-      [
-        "H-e",
-        "H-k"
-      ]
-    ],
+    "ADV-621": [],
     "ADV-622": [],
-    "ADV-623": [
-      [
-        "H-a",
-        "H-h"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-h"
-      ],
-      [
-        "H-c",
-        "H-h"
-      ]
-    ],
+    "ADV-623": [],
     "ADV-624": [
       [
         "H-a",
         "H-b"
       ],
       [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
         "H-c",
         "H-d"
-      ],
-      [
-        "H-c",
-        "H-e"
       ]
     ],
     "ADV-625": [
@@ -44937,40 +41165,11 @@
         "H-d"
       ],
       [
-        "H-c",
-        "H-e"
-      ],
-      [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-f",
-        "H-i"
-      ],
-      [
-        "H-f",
-        "H-n"
-      ],
-      [
-        "H-i",
-        "H-n"
       ]
     ],
-    "ADV-626": [
-      [
-        "H-d",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-j"
-      ],
-      [
-        "H-g",
-        "H-j"
-      ]
-    ],
+    "ADV-626": [],
     "ADV-627": [
       [
         "H-a",
@@ -44981,36 +41180,8 @@
         "H-d"
       ],
       [
-        "H-a",
-        "H-g"
-      ],
-      [
         "H-b",
         "H-d"
-      ],
-      [
-        "H-b",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-k"
-      ],
-      [
-        "H-e",
-        "H-l"
-      ],
-      [
-        "H-g",
-        "H-k"
-      ],
-      [
-        "H-i",
-        "H-j"
       ]
     ],
     "ADV-628": [
@@ -45019,68 +41190,20 @@
         "H-b"
       ],
       [
-        "H-a",
-        "H-g"
-      ],
-      [
-        "H-b",
-        "H-g"
-      ],
-      [
         "H-h",
         "H-l"
-      ],
-      [
-        "H-i",
-        "H-j"
       ]
     ],
     "ADV-629": [
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-e",
-        "H-g"
-      ],
-      [
-        "H-e",
-        "H-h"
-      ],
-      [
-        "H-e",
-        "H-k"
-      ],
-      [
-        "H-g",
-        "H-h"
-      ],
-      [
-        "H-g",
-        "H-k"
-      ],
-      [
-        "H-h",
-        "H-k"
       ]
     ],
     "ADV-630": [
       [
         "H-e",
-        "H-g"
-      ],
-      [
-        "H-e",
         "H-i"
-      ],
-      [
-        "H-g",
-        "H-i"
-      ],
-      [
-        "H-g",
-        "H-k"
       ]
     ],
     "ADV-631": [
@@ -45095,28 +41218,8 @@
         "H-b"
       ],
       [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-d",
-        "H-i"
-      ],
-      [
-        "H-d",
-        "H-k"
-      ],
-      [
         "H-g",
         "H-h"
-      ],
-      [
-        "H-i",
-        "H-k"
       ]
     ],
     "ADV-633": [
@@ -45128,31 +41231,7 @@
     "ADV-634": [
       [
         "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
         "H-d"
-      ],
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-f",
-        "H-n"
       ]
     ],
     "ADV-635": [
@@ -45161,45 +41240,17 @@
         "H-c"
       ],
       [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-a",
-        "H-o"
-      ],
-      [
         "H-c",
         "H-e"
-      ],
-      [
-        "H-c",
-        "H-o"
       ]
     ],
     "ADV-636": [
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-f",
-        "H-i"
       ]
     ],
     "ADV-637": [
-      [
-        "H-l",
-        "H-m"
-      ],
-      [
-        "H-l",
-        "H-n"
-      ],
       [
         "H-m",
         "H-n"
@@ -45227,90 +41278,28 @@
         "H-c"
       ],
       [
-        "H-d",
-        "H-e"
-      ],
-      [
         "H-g",
         "H-h"
       ]
     ],
     "ADV-641": [
       [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-e"
       ],
       [
         "H-d",
         "H-e"
       ]
     ],
-    "ADV-642": [
-      [
-        "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-f",
-        "H-i"
-      ]
-    ],
+    "ADV-642": [],
     "ADV-643": [],
-    "ADV-644": [
-      [
-        "H-a",
-        "H-b"
-      ]
-    ],
+    "ADV-644": [],
     "ADV-646": [],
     "ADV-647": [
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-a",
-        "H-c"
       ],
       [
         "H-a",
@@ -45325,106 +41314,29 @@
     ],
     "ADV-649": [
       [
-        "H-b",
-        "H-g"
-      ],
-      [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-f"
       ]
     ],
     "ADV-650": [
       [
         "H-a",
         "H-c"
-      ],
-      [
-        "H-e",
-        "H-h"
-      ],
-      [
-        "H-f",
-        "H-h"
       ]
     ],
-    "ADV-651": [
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-a",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-g"
-      ]
-    ],
+    "ADV-651": [],
     "ADV-652": [
       [
         "H-a",
         "H-b"
       ],
       [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-a",
-        "H-k"
-      ],
-      [
-        "H-a",
-        "H-l"
-      ],
-      [
         "H-b",
         "H-c"
       ],
       [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-k"
-      ],
-      [
         "H-c",
         "H-d"
-      ],
-      [
-        "H-c",
-        "H-k"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-k"
       ],
       [
         "H-e",
@@ -45435,50 +41347,16 @@
         "H-i"
       ],
       [
-        "H-e",
-        "H-j"
-      ],
-      [
-        "H-e",
-        "H-k"
-      ],
-      [
-        "H-e",
-        "H-l"
-      ],
-      [
-        "H-i",
-        "H-j"
-      ],
-      [
         "H-k",
         "H-l"
       ]
     ],
-    "ADV-653": [
-      [
-        "H-f",
-        "H-l"
-      ],
-      [
-        "H-i",
-        "H-k"
-      ]
-    ],
-    "ADV-654": [
-      [
-        "H-d",
-        "H-e"
-      ]
-    ],
+    "ADV-653": [],
+    "ADV-654": [],
     "ADV-655": [
       [
         "H-b",
         "H-e"
-      ],
-      [
-        "H-b",
-        "H-f"
       ]
     ],
     "ADV-656": [],
@@ -45486,16 +41364,8 @@
     "ADV-660": [],
     "ADV-661": [
       [
-        "H-c",
-        "H-e"
-      ],
-      [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-e",
-        "H-g"
       ]
     ],
     "ADV-662": [
@@ -45512,16 +41382,8 @@
         "H-e"
       ],
       [
-        "H-c",
-        "H-f"
-      ],
-      [
         "H-d",
         "H-e"
-      ],
-      [
-        "H-d",
-        "H-f"
       ],
       [
         "H-e",
@@ -45542,24 +41404,8 @@
         "H-e"
       ],
       [
-        "H-d",
-        "H-g"
-      ],
-      [
-        "H-d",
-        "H-h"
-      ],
-      [
         "H-e",
         "H-g"
-      ],
-      [
-        "H-g",
-        "H-h"
-      ],
-      [
-        "H-h",
-        "H-j"
       ]
     ],
     "ADV-665": [],
@@ -45581,38 +41427,16 @@
         "H-d"
       ]
     ],
-    "ADV-669": [
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
+    "ADV-669": [],
     "ADV-670": [],
     "ADV-671": [
-      [
-        "H-a",
-        "H-f"
-      ],
       [
         "H-h",
         "H-i"
       ]
     ],
-    "ADV-672": [
-      [
-        "H-g",
-        "H-h"
-      ]
-    ],
+    "ADV-672": [],
     "ADV-673": [
-      [
-        "H-a",
-        "H-c"
-      ],
       [
         "H-b",
         "H-c"
@@ -45624,165 +41448,45 @@
     ],
     "ADV-674": [
       [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-a",
-        "H-g"
-      ],
-      [
         "H-b",
         "H-c"
-      ],
-      [
-        "H-f",
-        "H-g"
       ],
       [
         "H-h",
         "H-i"
       ]
     ],
-    "ADV-675": [
-      [
-        "H-a",
-        "H-g"
-      ],
-      [
-        "H-a",
-        "H-i"
-      ],
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-i"
-      ],
-      [
-        "H-c",
-        "H-i"
-      ],
-      [
-        "H-g",
-        "H-i"
-      ],
-      [
-        "H-k",
-        "H-l"
-      ]
-    ],
     "ADV-676": [
-      [
-        "H-a",
-        "H-e"
-      ],
       [
         "H-i",
         "H-j"
       ]
     ],
-    "ADV-677": [
-      [
-        "H-g",
-        "H-h"
-      ]
-    ],
+    "ADV-677": [],
     "ADV-678": [
       [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-a",
-        "H-k"
-      ],
-      [
-        "H-d",
-        "H-e"
-      ],
-      [
-        "H-d",
-        "H-k"
-      ],
-      [
-        "H-e",
-        "H-g"
-      ],
-      [
-        "H-e",
-        "H-h"
-      ],
-      [
-        "H-e",
-        "H-k"
-      ],
-      [
         "H-g",
         "H-h"
       ]
     ],
-    "ADV-679": [
-      [
-        "H-g",
-        "H-h"
-      ]
-    ],
+    "ADV-679": [],
     "ADV-680": [
       [
-        "H-a",
-        "H-c"
-      ],
-      [
         "H-d",
         "H-e"
       ]
     ],
-    "ADV-681": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-681": [],
     "ADV-682": [],
-    "ADV-683": [
-      [
-        "H-b",
-        "H-c"
-      ]
-    ],
+    "ADV-683": [],
     "ADV-684": [
       [
         "H-c",
         "H-d"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
-      [
-        "H-d",
-        "H-f"
       ]
     ],
-    "ADV-685": [
-      [
-        "H-b",
-        "H-c"
-      ]
-    ],
-    "ADV-686": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-685": [],
+    "ADV-686": [],
     "ADV-688": [],
     "ADV-689": [],
     "ADV-690": [
@@ -45818,27 +41522,12 @@
       ]
     ],
     "ADV-699": [],
-    "ADV-700": [
-      [
-        "H-c",
-        "H-d"
-      ]
-    ],
+    "ADV-700": [],
     "ADV-701": [],
-    "ADV-702": [
-      [
-        "H-c",
-        "H-e"
-      ]
-    ],
+    "ADV-702": [],
     "ADV-703": [],
     "ADV-704": [],
-    "ADV-705": [
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-705": [],
     "ADV-706": [
       [
         "H-b",
@@ -45846,14 +41535,6 @@
       ]
     ],
     "ADV-707": [
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
       [
         "H-d",
         "H-e"
@@ -45889,30 +41570,9 @@
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-g"
       ]
     ],
-    "ADV-714": [
-      [
-        "H-a",
-        "H-g"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
+    "ADV-714": [],
     "ADV-715": [
       [
         "H-a",
@@ -45921,74 +41581,16 @@
       [
         "H-a",
         "H-d"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-e",
-        "H-g"
       ]
     ],
     "ADV-716": [
       [
         "H-a",
         "H-b"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ],
-      [
-        "H-e",
-        "H-f"
       ]
     ],
     "ADV-717": [],
     "ADV-718": [
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-g"
-      ],
-      [
-        "H-e",
-        "H-f"
-      ]
-    ],
-    "ADV-719": [
-      [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-c",
-        "H-e"
-      ],
-      [
-        "H-c",
-        "H-f"
-      ],
       [
         "H-e",
         "H-f"
@@ -45996,37 +41598,12 @@
     ],
     "ADV-720": [
       [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
         "H-e",
         "H-f"
       ]
     ],
-    "ADV-721": [
-      [
-        "H-a",
-        "H-g"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
+    "ADV-721": [],
     "ADV-722": [
-      [
-        "H-a",
-        "H-f"
-      ],
       [
         "H-b",
         "H-f"
@@ -46037,10 +41614,6 @@
       ]
     ],
     "ADV-723": [
-      [
-        "H-b",
-        "H-e"
-      ],
       [
         "H-d",
         "H-e"
@@ -46053,10 +41626,6 @@
       ]
     ],
     "ADV-725": [
-      [
-        "H-a",
-        "H-b"
-      ],
       [
         "H-b",
         "H-e"
@@ -46076,19 +41645,11 @@
       [
         "H-a",
         "H-d"
-      ],
-      [
-        "H-b",
-        "H-d"
       ]
     ],
     "ADV-729": [
       [
         "H-a",
-        "H-b"
-      ],
-      [
-        "H-a",
         "H-e"
       ],
       [
@@ -46096,16 +41657,7 @@
         "H-e"
       ]
     ],
-    "ADV-730": [
-      [
-        "H-a",
-        "H-f"
-      ],
-      [
-        "H-b",
-        "H-e"
-      ]
-    ],
+    "ADV-730": [],
     "ADV-731": [],
     "ADV-732": [
       [
@@ -46114,14 +41666,6 @@
       ]
     ],
     "ADV-733": [
-      [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
       [
         "H-c",
         "H-d"
@@ -46146,14 +41690,6 @@
       ],
       [
         "H-b",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-f"
-      ],
-      [
-        "H-e",
         "H-f"
       ]
     ],
@@ -46165,14 +41701,6 @@
     ],
     "ADV-738": [
       [
-        "H-a",
-        "H-c"
-      ],
-      [
-        "H-a",
-        "H-d"
-      ],
-      [
         "H-c",
         "H-d"
       ]
@@ -46180,10 +41708,6 @@
     "ADV-739": [
       [
         "H-b",
-        "H-e"
-      ],
-      [
-        "H-d",
         "H-e"
       ]
     ],
@@ -46200,32 +41724,11 @@
     ],
     "ADV-742": [
       [
-        "H-b",
-        "H-c"
-      ],
-      [
-        "H-c",
-        "H-d"
-      ],
-      [
-        "H-d",
-        "H-f"
-      ],
-      [
-        "H-e",
-        "H-g"
-      ],
-      [
-        "H-f",
-        "H-g"
-      ]
-    ],
-    "ADV-743": [
-      [
         "H-c",
         "H-d"
       ]
     ],
+    "ADV-743": [],
     "ADV-744": [
       [
         "H-a",
@@ -46260,34 +41763,16 @@
       [
         "H-a",
         "H-c"
-      ],
-      [
-        "H-b",
-        "H-c"
       ]
     ],
-    "ADV-748": [
-      [
-        "H-a",
-        "H-e"
-      ],
-      [
-        "H-b",
-        "H-d"
-      ]
-    ],
+    "ADV-748": [],
     "ADV-749": [
       [
         "H-a",
         "H-b"
       ]
     ],
-    "ADV-750": [
-      [
-        "H-b",
-        "H-c"
-      ]
-    ]
+    "ADV-750": []
   },
   "source_j": {
     "NMR-006": {

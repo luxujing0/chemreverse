@@ -104,6 +104,11 @@ export const SignalAssignmentReview: React.FC<Props> = ({
         <div className="flex items-center gap-2">
           <Atom className="w-4 h-4 text-cyan-400" />
           <h4 className="text-sm font-bold text-white">分子原子 ↔ 谱图交互归属复盘</h4>
+          {experimental && (
+            <span className="rounded-md bg-slate-800/90 border border-slate-700 px-2 py-0.5 text-[10px] text-slate-300">
+              RDKit 拓扑自动归属 · 复杂芳环请结合文献 DOI 复核
+            </span>
+          )}
         </div>
         <span className="text-[11px] text-cyan-300/90">
           点击分子上任意氢原子组，联动高亮谱峰与偶合氢
