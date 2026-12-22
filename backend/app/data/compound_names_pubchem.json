@@ -1,4 +1,1156 @@
 {
+ "ADV-001": {
+  "inchikey": "DQUARYDFHLFADR-UHFFFAOYSA-N",
+  "smiles": "c1ccc2c(c1)c1c(c3ccccc32)CC2(CC1)OCCO2",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-002": {
+  "inchikey": "AIBLOPCDSHXFIB-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)c1c(-c2ccccc2)c2ccccc2c2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 135029611,
+  "name": "ethyl 10-phenylphenanthrene-9-carboxylate",
+  "title": "Schembl30881966",
+  "iupac_name": "ethyl 10-phenylphenanthrene-9-carboxylate"
+ },
+ "ADV-003": {
+  "inchikey": "NGJXUOBLDQAASI-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)c1c(-c2ccc(C)cc2)c2ccccc2c2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-004": {
+  "inchikey": "JSOVFDGWUJKFCJ-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)c1c(-c2ccc3c(c2)OCO3)c2ccccc2c2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-005": {
+  "inchikey": "HKFMSFJONVOLJL-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)c1c(C)c2ccccc2c2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 15353205,
+  "name": "ethyl 10-methylphenanthrene-9-carboxylate",
+  "title": "Ethyl 10-methylphenanthrene-9-carboxylate",
+  "iupac_name": "ethyl 10-methylphenanthrene-9-carboxylate"
+ },
+ "ADV-006": {
+  "inchikey": "WEZIHURLSCCUJN-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)c1c(CC)c2ccccc2c2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-007": {
+  "inchikey": "FKJAAJUXTLZHAB-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)c1c(C(C)C)c2ccccc2c2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 176028490,
+  "name": "ethyl 10-propan-2-ylphenanthrene-9-carboxylate",
+  "title": "Schembl30881982",
+  "iupac_name": "ethyl 10-propan-2-ylphenanthrene-9-carboxylate"
+ },
+ "ADV-008": {
+  "inchikey": "GBHFSKMFXJZMQN-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)c1c(C2CC2)c2ccccc2c2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-009": {
+  "inchikey": "PDPLKVZGYFZOQS-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)c1c(C2CCC2)c2ccccc2c2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-010": {
+  "inchikey": "YQJWFZLIADDBBB-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)c1c(C2CCCCC2)c2ccccc2c2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-011": {
+  "inchikey": "QTYKULRYODAWEG-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)c1c(C2CCCO2)c2ccccc2c2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-012": {
+  "inchikey": "GUVOTVLNFZUHTE-UHFFFAOYSA-N",
+  "smiles": "O=C(c1ccccc1)c1c(-c2ccccc2)c2ccccc2c2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 101696619,
+  "name": "phenyl-(10-phenylphenanthren-9-yl)methanone",
+  "title": "Phenyl-(10-phenylphenanthren-9-yl)methanone",
+  "iupac_name": "phenyl-(10-phenylphenanthren-9-yl)methanone"
+ },
+ "ADV-013": {
+  "inchikey": "KXFUBAAAFSQPRL-UHFFFAOYSA-N",
+  "smiles": "N#Cc1c(-c2ccccc2)c2ccccc2c2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-014": {
+  "inchikey": "XFHACZYBDWHWGJ-UHFFFAOYSA-N",
+  "smiles": "COc1cc2c3c(c4cc(OC)c(OC)cc4c2cc1OC)CCCC3",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-015": {
+  "inchikey": "OAGIMYWSGYHZOA-UHFFFAOYSA-N",
+  "smiles": "CC(C)(C)C(=O)OCn1nc(C2=CCCCC2)c(-c2ccccc2)n1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-016": {
+  "inchikey": "XMMJJUJLUZFSLN-UHFFFAOYSA-N",
+  "smiles": "CC(C)(C)C(=O)OCn1nc(-c2ccccc2)c(C2CCCCC2=O)n1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-017": {
+  "inchikey": "JMNYJURQPKBRFN-UHFFFAOYSA-N",
+  "smiles": "CC(=O)CC1=C(c2ccccc2)C2(C=CC(=O)C=C2)c2ccccc2C1=O",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-018": {
+  "inchikey": "NUSQWYKGWALVDR-UHFFFAOYSA-N",
+  "smiles": "CC(=O)CC1=C(c2ccccc2)C2(C=CC(=O)C=C2)c2cc(Cl)ccc2C1=O",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-019": {
+  "inchikey": "QRUQCZVTPKXMQR-UHFFFAOYSA-N",
+  "smiles": "CC(=O)CC1=C(c2ccccc2)C2(C=CC(=O)C=C2)c2ccc(F)cc2C1=O",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-020": {
+  "inchikey": "SEYPTKNWCVVAAB-UHFFFAOYSA-N",
+  "smiles": "CC(=O)CC1=C(c2ccccc2)C2(C=CC(=O)C=C2)c2cc(C)ccc2C1=O",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-021": {
+  "inchikey": "LJJAPOOEFYVHGN-UHFFFAOYSA-N",
+  "smiles": "CC(=O)CC1=C(c2ccccc2)C2(C=CC(=O)C=C2)c2cc(F)ccc2C1=O",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-022": {
+  "inchikey": "XOPFFZCCZIXIBH-UHFFFAOYSA-N",
+  "smiles": "CC(=O)CC1=C(c2ccc(C)cc2)C2(C=CC(=O)C=C2)c2ccccc2C1=O",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-023": {
+  "inchikey": "VFVUUKHYBZRISN-UHFFFAOYSA-N",
+  "smiles": "O=C1C=CC2(C=C1)C(c1ccccc1)=C(C1CCCC1)C(=O)c1ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-024": {
+  "inchikey": "WIKXRUNOSKAHAC-HXUWFJFHSA-N",
+  "smiles": "C=C(C[C@@]1(C(F)(F)F)C=C(c2ccccc2)c2ccccc21)C(=O)OC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-025": {
+  "inchikey": "HYPIQLLWYFELEW-OAQYLSRUSA-N",
+  "smiles": "C=C(C[C@@]1(C(F)(F)F)C=C(c2ccccc2)c2cc(C)ccc21)C(=O)OC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-026": {
+  "inchikey": "WINPYZWNYKNAFQ-OAQYLSRUSA-N",
+  "smiles": "C=C(C[C@@]1(C(F)(F)F)C=C(c2ccccc2)c2cc(OC)ccc21)C(=O)OC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-027": {
+  "inchikey": "AWRXJIJLYGAXLT-HXUWFJFHSA-N",
+  "smiles": "C=C(C[C@@]1(C(F)(F)F)C=C(c2ccccc2)c2cc(F)ccc21)C(=O)OC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-028": {
+  "inchikey": "KYOMDTBYWIYQOM-HXUWFJFHSA-N",
+  "smiles": "C=C(C[C@@]1(C(F)(F)F)C=C(c2ccccc2)c2cc(Cl)ccc21)C(=O)OC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-029": {
+  "inchikey": "VJPVZHGEXKETKL-HXUWFJFHSA-N",
+  "smiles": "C=C(C[C@@]1(C(F)(F)F)C=C(c2ccccc2)c2cc(Br)ccc21)C(=O)OC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-030": {
+  "inchikey": "YWCCRGKNQNBAFY-OAQYLSRUSA-N",
+  "smiles": "C=C(C[C@@]1(C(F)(F)F)C=C(c2ccccc2)c2cccc(C)c21)C(=O)OC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-031": {
+  "inchikey": "KBONOCQLTRTZNM-JOCHJYFZSA-N",
+  "smiles": "C=C(C[C@@]1(C(F)(F)F)C=C(c2ccccc2)c2cc(C)cc(C)c21)C(=O)OC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-032": {
+  "inchikey": "YTJWWMHTIKFBSU-HXUWFJFHSA-N",
+  "smiles": "C=C(C[C@@]1(C(F)(F)F)C=C(c2ccc(Br)cc2)c2ccccc21)C(=O)OC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-033": {
+  "inchikey": "JOKGNDGBDKUIPF-SNVBAGLBSA-N",
+  "smiles": "C=CC[C@]1(CC)CCCOC1=O",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132527943,
+  "name": "(3S)-3-ethyl-3-prop-2-enyloxan-2-one",
+  "title": "(3S)-3-ethyl-3-prop-2-enyloxan-2-one",
+  "iupac_name": "(3S)-3-ethyl-3-prop-2-enyloxan-2-one"
+ },
+ "ADV-034": {
+  "inchikey": "KWOLSQPBLXJTDR-LJQANCHMSA-N",
+  "smiles": "CC[C@@]1(CCCNC(C)=O)CCC(=O)n2c1cc1ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-035": {
+  "inchikey": "AFFOIOAIWSMWSE-UHFFFAOYSA-N",
+  "smiles": "C#Cc1ccccc1C=C1CCC(C(C)(C)C)CC1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-036": {
+  "inchikey": "WXWLFCAAIRFYJW-UHFFFAOYSA-N",
+  "smiles": "C#Cc1ccccc1C=C1CCC(C)CC1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-037": {
+  "inchikey": "WIGFMTWVPDYISA-UHFFFAOYSA-N",
+  "smiles": "C#Cc1ccccc1C=C1CCC(c2ccccc2)CC1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-038": {
+  "inchikey": "NAIZAWAQLHAMFH-UHFFFAOYSA-N",
+  "smiles": "C#Cc1ccccc1C=C1CCC(C(=O)OCC)CC1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-039": {
+  "inchikey": "SMNUYINHUNGHMQ-UHFFFAOYSA-N",
+  "smiles": "Nc1ccccc1Nc1ccccn1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 752150,
+  "name": "2-N-pyridin-2-ylbenzene-1,2-diamine",
+  "title": "N1-(pyridin-2-yl)benzene-1,2-diamine",
+  "iupac_name": "2-N-pyridin-2-ylbenzene-1,2-diamine"
+ },
+ "ADV-040": {
+  "inchikey": "IRTMXKHWPYCHOF-ONEGZZNKSA-N",
+  "smiles": "CC(=O)ONC(=O)C/C=C/c1ccc(C)cc1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-041": {
+  "inchikey": "GSGDPZVPQLFUGS-UHFFFAOYSA-N",
+  "smiles": "CCCCc1ccc(-c2cc(OC)cc(OC)c2)s1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132559709,
+  "name": "2-butyl-5-(3,5-dimethoxyphenyl)thiophene",
+  "title": "2-Butyl-5-(3,5-dimethoxyphenyl)thiophene",
+  "iupac_name": "2-butyl-5-(3,5-dimethoxyphenyl)thiophene"
+ },
+ "ADV-042": {
+  "inchikey": "AUHLOIROSSZFFC-UHFFFAOYSA-N",
+  "smiles": "COc1cc(OC)cc(-c2ccc(-c3ccccc3)s2)c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132559711,
+  "name": "2-(3,5-dimethoxyphenyl)-5-phenylthiophene",
+  "title": "2-(3,5-Dimethoxyphenyl)-5-phenylthiophene",
+  "iupac_name": "2-(3,5-dimethoxyphenyl)-5-phenylthiophene"
+ },
+ "ADV-043": {
+  "inchikey": "NZECDIZQUSCSMO-UHFFFAOYSA-N",
+  "smiles": "COc1cc(OC)cc(-c2ccc(C(C)=O)s2)c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132559712,
+  "name": "1-[5-(3,5-dimethoxyphenyl)thiophen-2-yl]ethanone",
+  "title": "1-[5-(3,5-Dimethoxyphenyl)thiophen-2-yl]ethanone",
+  "iupac_name": "1-[5-(3,5-dimethoxyphenyl)thiophen-2-yl]ethanone"
+ },
+ "ADV-044": {
+  "inchikey": "LEYOXNJODPEMDU-UHFFFAOYSA-N",
+  "smiles": "COc1cc(OC)cc(-c2ccc(C=O)s2)c1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-045": {
+  "inchikey": "KFMWFAZTYXEPBC-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)c1ccc(-c2cc(OC)cc(OC)c2)s1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-046": {
+  "inchikey": "XWGDQYBSLWWOER-UHFFFAOYSA-N",
+  "smiles": "COC(=O)C=Cc1ccc(-c2cc(OC)cc(OC)c2)s1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-047": {
+  "inchikey": "PNXXPVVLJCPSNB-UHFFFAOYSA-N",
+  "smiles": "COc1cc(OC)cc(-c2cc3ccccc3s2)c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 14913548,
+  "name": "2-(3,5-dimethoxyphenyl)-1-benzothiophene",
+  "title": "2-(3,5-Dimethoxyphenyl)-1-benzothiophene",
+  "iupac_name": "2-(3,5-dimethoxyphenyl)-1-benzothiophene"
+ },
+ "ADV-048": {
+  "inchikey": "RARIEUJVYDAPQA-UHFFFAOYSA-N",
+  "smiles": "COc1cc(OC)cc(-c2sc3ccccc3c2Br)c1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-049": {
+  "inchikey": "DXFYWALDBKYJTC-UHFFFAOYSA-N",
+  "smiles": "COc1cc(C)cc(-c2ccc(C)s2)c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132559716,
+  "name": "2-(3-methoxy-5-methylphenyl)-5-methylthiophene",
+  "title": "2-(3-Methoxy-5-methylphenyl)-5-methylthiophene",
+  "iupac_name": "2-(3-methoxy-5-methylphenyl)-5-methylthiophene"
+ },
+ "ADV-050": {
+  "inchikey": "NGIMBLUSOHPHOW-UHFFFAOYSA-N",
+  "smiles": "COc1cc(-c2ccc(Cl)s2)cc2ccccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-051": {
+  "inchikey": "NXHBUEZVLFMVIW-UHFFFAOYSA-N",
+  "smiles": "COc1cc(-c2cc3ccccc3s2)cc(C(F)(F)F)c1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-052": {
+  "inchikey": "HVBODBURKYIOFL-UHFFFAOYSA-N",
+  "smiles": "CC(=O)Nc1cc(-c2ccc(C)s2)cc(-c2ccc(C)s2)c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132559718,
+  "name": "N-[3,5-bis(5-methylthiophen-2-yl)phenyl]acetamide",
+  "title": "N-[3,5-bis(5-methylthiophen-2-yl)phenyl]acetamide",
+  "iupac_name": "N-[3,5-bis(5-methylthiophen-2-yl)phenyl]acetamide"
+ },
+ "ADV-053": {
+  "inchikey": "LOIAHJYQULMIII-UHFFFAOYSA-N",
+  "smiles": "COc1cc(-c2ccc(C)s2)cc(-c2ccc(C)s2)c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132559719,
+  "name": "2-[3-methoxy-5-(5-methylthiophen-2-yl)phenyl]-5-methylthiophene",
+  "title": "2-[3-Methoxy-5-(5-methylthiophen-2-yl)phenyl]-5-methylthiophene",
+  "iupac_name": "2-[3-methoxy-5-(5-methylthiophen-2-yl)phenyl]-5-methylthiophene"
+ },
+ "ADV-054": {
+  "inchikey": "RKFDRWJWYLYKIO-UHFFFAOYSA-N",
+  "smiles": "Cc1ccc(-c2cc3ccccc3n2C)s1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132559720,
+  "name": "1-methyl-2-(5-methylthiophen-2-yl)indole",
+  "title": "1-Methyl-2-(5-methylthiophen-2-yl)indole",
+  "iupac_name": "1-methyl-2-(5-methylthiophen-2-yl)indole"
+ },
+ "ADV-055": {
+  "inchikey": "XALHLELRCPUWJQ-UHFFFAOYSA-N",
+  "smiles": "COc1cc(C)cc(-c2cc3ccccc3o2)c1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-056": {
+  "inchikey": "WMCWXQCPCYIZBE-UHFFFAOYSA-N",
+  "smiles": "COc1ccc(-c2ccc(-c3cc(C)cc(OC)c3)s2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 44542801,
+  "name": "2-(3-methoxy-5-methylphenyl)-5-(4-methoxyphenyl)thiophene",
+  "title": "2-(3-Methoxy-5-methylphenyl)-5-(4-methoxyphenyl)thiophene",
+  "iupac_name": "2-(3-methoxy-5-methylphenyl)-5-(4-methoxyphenyl)thiophene"
+ },
+ "ADV-057": {
+  "inchikey": "VSATWSQSXDORTQ-UHFFFAOYSA-N",
+  "smiles": "C#CCCC(CC(=O)c1ccccc1)(C(=O)OCC)C(=O)OCC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-058": {
+  "inchikey": "BVGFOHGYCLFPJA-UHFFFAOYSA-N",
+  "smiles": "C#CCCC(CC(=O)c1ccc(Cl)cc1)(C(=O)OCC)C(=O)OCC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-059": {
+  "inchikey": "WIVRSQSPMSAUAC-UHFFFAOYSA-N",
+  "smiles": "C#CCCC(CC(=O)c1ccc(C)cc1)(C(=O)OCC)C(=O)OCC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-060": {
+  "inchikey": "IFPCVQHFRXEJOP-UHFFFAOYSA-N",
+  "smiles": "C#CCC(C(=O)OC)(C(=O)OC)C(CC(=O)c1ccccc1)c1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-061": {
+  "inchikey": "JMWFXAITPXFQBO-UHFFFAOYSA-N",
+  "smiles": "C#CCC(C(=O)OC)(C(=O)OC)C(C)CC(=O)c1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-062": {
+  "inchikey": "YPBWQVKIBAIXCL-UHFFFAOYSA-N",
+  "smiles": "C#CCC(C(=O)OCC)(C(=O)OCC)C(C)CC(=O)c1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-063": {
+  "inchikey": "XOBFZZOEEGDJPI-UHFFFAOYSA-N",
+  "smiles": "BrCc1cc2cc3ccccc3cc2cc1Br",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-064": {
+  "inchikey": "CNLZRAKEUDJFEC-UHFFFAOYSA-N",
+  "smiles": "OCCCc1cc2cc3ccccc3cc2cc1Br",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-065": {
+  "inchikey": "LTZWKIFYFTWDQA-UHFFFAOYSA-N",
+  "smiles": "O=C1CCCC(O)=C1Cc1cccc2cccnc12",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132534946,
+  "name": "3-hydroxy-2-(quinolin-8-ylmethyl)cyclohex-2-en-1-one",
+  "title": "3-Hydroxy-2-(quinolin-8-ylmethyl)cyclohex-2-en-1-one",
+  "iupac_name": "3-hydroxy-2-(quinolin-8-ylmethyl)cyclohex-2-en-1-one"
+ },
+ "ADV-066": {
+  "inchikey": "UCTPBYMDFXQXQR-UHFFFAOYSA-N",
+  "smiles": "Cc1ccc(CC2=C(O)CCCC2=O)c2ncccc12",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 176430019,
+  "name": "3-hydroxy-2-[(5-methylquinolin-8-yl)methyl]cyclohex-2-en-1-one",
+  "title": "3-Hydroxy-2-[(5-methylquinolin-8-yl)methyl]cyclohex-2-en-1-one",
+  "iupac_name": "3-hydroxy-2-[(5-methylquinolin-8-yl)methyl]cyclohex-2-en-1-one"
+ },
+ "ADV-067": {
+  "inchikey": "PUXQSAVFULPBEO-UHFFFAOYSA-N",
+  "smiles": "COc1ccc(CC2=C(O)CCCC2=O)c2ncccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-068": {
+  "inchikey": "CONNENJZMAUFFR-UHFFFAOYSA-N",
+  "smiles": "O=C1CCCC(O)=C1Cc1ccc(F)c2cccnc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-069": {
+  "inchikey": "FEUAMZLOTWSDNZ-UHFFFAOYSA-N",
+  "smiles": "O=C1CCCC(O)=C1Cc1ccc(Cl)c2cccnc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-070": {
+  "inchikey": "WOTCOGJIEBXHEF-UHFFFAOYSA-N",
+  "smiles": "O=C1CCCC(O)=C1Cc1ccc(Br)c2cccnc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-071": {
+  "inchikey": "CBMDHAXPHNPOLV-UHFFFAOYSA-N",
+  "smiles": "O=C1CCCC(O)=C1Cc1ccc(C(F)(F)F)c2cccnc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-072": {
+  "inchikey": "AXXGKUVCVOHCSG-UHFFFAOYSA-N",
+  "smiles": "N#Cc1ccc(CC2=C(O)CCCC2=O)c2ncccc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-073": {
+  "inchikey": "ZKWYVYCIJYGNBP-UHFFFAOYSA-N",
+  "smiles": "O=C1CCCC(O)=C1Cc1ccc(N2CCOCC2)c2cccnc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-074": {
+  "inchikey": "SGELSEQBFLPNTF-UHFFFAOYSA-N",
+  "smiles": "Cc1ccc(-c2ccc(CC3=C(O)CCCC3=O)c3ncccc23)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 176430021,
+  "name": "3-hydroxy-2-[[5-(4-methylphenyl)quinolin-8-yl]methyl]cyclohex-2-en-1-one",
+  "title": "3-Hydroxy-2-[[5-(4-methylphenyl)quinolin-8-yl]methyl]cyclohex-2-en-1-one",
+  "iupac_name": "3-hydroxy-2-[[5-(4-methylphenyl)quinolin-8-yl]methyl]cyclohex-2-en-1-one"
+ },
+ "ADV-075": {
+  "inchikey": "BBIZDAYOWGKSBC-UHFFFAOYSA-N",
+  "smiles": "Cc1cc(CC2=C(O)CCCC2=O)c2ncccc2c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132534948,
+  "name": "3-hydroxy-2-[(6-methylquinolin-8-yl)methyl]cyclohex-2-en-1-one",
+  "title": "3-Hydroxy-2-[(6-methylquinolin-8-yl)methyl]cyclohex-2-en-1-one",
+  "iupac_name": "3-hydroxy-2-[(6-methylquinolin-8-yl)methyl]cyclohex-2-en-1-one"
+ },
+ "ADV-076": {
+  "inchikey": "KUQOKNZKQLWCOJ-UHFFFAOYSA-N",
+  "smiles": "O=C1CCCC(O)=C1Cc1cc(F)cc2cccnc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-077": {
+  "inchikey": "PNWMIWZTKFYUOH-UHFFFAOYSA-N",
+  "smiles": "O=C1CCCC(O)=C1Cc1cc(Cl)cc2cccnc12",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 176430022,
+  "name": "2-[(6-chloroquinolin-8-yl)methyl]-3-hydroxycyclohex-2-en-1-one",
+  "title": "2-[(6-Chloroquinolin-8-yl)methyl]-3-hydroxycyclohex-2-en-1-one",
+  "iupac_name": "2-[(6-chloroquinolin-8-yl)methyl]-3-hydroxycyclohex-2-en-1-one"
+ },
+ "ADV-078": {
+  "inchikey": "XFWIKQDXUBMYRA-UHFFFAOYSA-N",
+  "smiles": "O=C1CCCC(O)=C1Cc1cc(Br)cc2cccnc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-079": {
+  "inchikey": "JWYANPTUXMYAJU-UHFFFAOYSA-N",
+  "smiles": "CC(=O)C(Cc1cccc2cccnc12)C(=O)c1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 176430024,
+  "name": "1-phenyl-2-(quinolin-8-ylmethyl)butane-1,3-dione",
+  "title": "1-Phenyl-2-(quinolin-8-ylmethyl)butane-1,3-dione",
+  "iupac_name": "1-phenyl-2-(quinolin-8-ylmethyl)butane-1,3-dione"
+ },
+ "ADV-080": {
+  "inchikey": "XIMNWRJOJIDXOS-UHFFFAOYSA-N",
+  "smiles": "CCOC(=O)C(Cc1cccc2cccnc12)C(=O)c1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 176430025,
+  "name": "ethyl 3-oxo-3-phenyl-2-(quinolin-8-ylmethyl)propanoate",
+  "title": "Ethyl 3-oxo-3-phenyl-2-(quinolin-8-ylmethyl)propanoate",
+  "iupac_name": "ethyl 3-oxo-3-phenyl-2-(quinolin-8-ylmethyl)propanoate"
+ },
+ "ADV-081": {
+  "inchikey": "KOLHDWBXUVVEPI-UHFFFAOYSA-N",
+  "smiles": "COC(=O)C(Cc1cccc2cccnc12)C(C)=O",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 176430026,
+  "name": "methyl 3-oxo-2-(quinolin-8-ylmethyl)butanoate",
+  "title": "Methyl 3-oxo-2-(quinolin-8-ylmethyl)butanoate",
+  "iupac_name": "methyl 3-oxo-2-(quinolin-8-ylmethyl)butanoate"
+ },
+ "ADV-082": {
+  "inchikey": "FKJZQTGFLVOGJR-UHFFFAOYSA-N",
+  "smiles": "CCC(=O)C(Cc1cccc2cccnc12)C(=O)OC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-083": {
+  "inchikey": "PQILXDVUIDBRHB-UHFFFAOYSA-N",
+  "smiles": "COC(=O)C(Cc1cccc2cccnc12)C(=O)C(C)C",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-084": {
+  "inchikey": "JMVXFVMUSIGZLJ-UHFFFAOYSA-N",
+  "smiles": "COC(=O)C(Cc1cccc2cccnc12)C(=O)C1CC1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-085": {
+  "inchikey": "UTUKHOVMEKXHMJ-UHFFFAOYSA-N",
+  "smiles": "O=C1CCCC2=C1Cc1cccc3c1N2CCC3",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-086": {
+  "inchikey": "ZSGYQHMICIMDFO-AWEZNQCLSA-N",
+  "smiles": "COC(=O)[C@H](CSCCCc1ccccc1)NC(C)=O",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-087": {
+  "inchikey": "SXLGEJWJGUKFDF-DHZHZOJOSA-N",
+  "smiles": "CCC/C=N/Nc1ccccn1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 84421766,
+  "name": "N-[(E)-butylideneamino]pyridin-2-amine",
+  "title": "N-[(E)-butylideneamino]pyridin-2-amine",
+  "iupac_name": "N-[(E)-butylideneamino]pyridin-2-amine"
+ },
+ "ADV-088": {
+  "inchikey": "JEXWZJDFHYZOOU-UHFFFAOYSA-N",
+  "smiles": "COC(=O)COCC1CCC=CO1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 19070283,
+  "name": "methyl 2-(3,4-dihydro-2H-pyran-2-ylmethoxy)acetate",
+  "title": "methyl 2-(3,4-dihydro-2H-pyran-2-ylmethoxy)acetate",
+  "iupac_name": "methyl 2-(3,4-dihydro-2H-pyran-2-ylmethoxy)acetate"
+ },
+ "ADV-089": {
+  "inchikey": "IGUKRBNAXYLWKZ-HNNXBMFYSA-N",
+  "smiles": "CC(C)(C)OC(=O)N1[C@@H](C#Cc2ccccc2NC=O)COC1(C)C",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-090": {
+  "inchikey": "NOQYLBBKZZMHLY-SOIVGHGOSA-N",
+  "smiles": "COc1ccc(/C=C\\[C@@H]2COC(C)(C)N2C(=O)OC(C)(C)C)c(NC=O)c1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-091": {
+  "inchikey": "PGAVPPWXDWTVTN-UHFFFAOYSA-N",
+  "smiles": "CC(C)=CCCC(=O)CCC(=O)O",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 102030865,
+  "name": "8-methyl-4-oxonon-7-enoic acid",
+  "title": "8-Methyl-4-oxonon-7-enoic acid",
+  "iupac_name": "8-methyl-4-oxonon-7-enoic acid"
+ },
+ "ADV-092": {
+  "inchikey": "GJIVTXYOSDJWIE-QMMMGPOBSA-N",
+  "smiles": "O=C1CC[C@@H](C2CCCC2)O1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 102025656,
+  "name": "(5S)-5-cyclopentyloxolan-2-one",
+  "title": "(5S)-5-cyclopentyloxolan-2-one",
+  "iupac_name": "(5S)-5-cyclopentyloxolan-2-one"
+ },
+ "ADV-093": {
+  "inchikey": "CJUNRYRCBWMVEJ-VIFPVBQESA-N",
+  "smiles": "O=C1CC[C@@H](C2CCCCC2)O1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 12599900,
+  "name": "(5S)-5-cyclohexyloxolan-2-one",
+  "title": "(5S)-5-cyclohexyloxolan-2-one",
+  "iupac_name": "(5S)-5-cyclohexyloxolan-2-one"
+ },
+ "ADV-094": {
+  "inchikey": "ONECXZFGYJSVIF-LLVKDONJSA-N",
+  "smiles": "O=C1CC[C@@H](CCc2ccccc2)O1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 13848046,
+  "name": "(5R)-5-(2-phenylethyl)oxolan-2-one",
+  "title": "(5R)-5-(2-phenylethyl)oxolan-2-one",
+  "iupac_name": "(5R)-5-(2-phenylethyl)oxolan-2-one"
+ },
+ "ADV-095": {
+  "inchikey": "XSNOUPAKBMUPOL-CQSZACIVSA-N",
+  "smiles": "O=C1CC[C@@H](CCCCOCc2ccccc2)O1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-096": {
+  "inchikey": "CMXCDPUZFIJPQI-SECBINFHSA-N",
+  "smiles": "CC(C)=CCC[C@@H]1CCC(=O)O1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-097": {
+  "inchikey": "DDPZTQQNCFLVSL-UHFFFAOYSA-N",
+  "smiles": "CC(O)CCC(=O)Nc1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 13778376,
+  "name": "4-hydroxy-N-phenylpentanamide",
+  "title": "Schembl7838590",
+  "iupac_name": "4-hydroxy-N-phenylpentanamide"
+ },
+ "ADV-098": {
+  "inchikey": "MGOJYQYTOSYKRK-UHFFFAOYSA-N",
+  "smiles": "CC(O)CCNC(=O)Nc1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 564830,
+  "name": "1-(3-hydroxybutyl)-3-phenylurea",
+  "title": "1-(3-Hydroxybutyl)-3-phenylurea",
+  "iupac_name": "1-(3-hydroxybutyl)-3-phenylurea"
+ },
+ "ADV-099": {
+  "inchikey": "CPBDNPDUPJWILY-UHFFFAOYSA-N",
+  "smiles": "C#Cc1ccc(-c2cnc3ccccc3n2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 102112244,
+  "name": "2-(4-ethynylphenyl)quinoxaline",
+  "title": "2-(4-Ethynylphenyl)quinoxaline",
+  "iupac_name": "2-(4-ethynylphenyl)quinoxaline"
+ },
+ "ADV-100": {
+  "inchikey": "IZZYHOILFAFPBT-UHFFFAOYSA-N",
+  "smiles": "CC(C)(C)c1ccc2nc(-c3ccccc3)cnc2c1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-101": {
+  "inchikey": "HVRXKMVMDQVHOK-UHFFFAOYSA-N",
+  "smiles": "CC(C)(C)c1ccc2ncc(-c3ccccc3)nc2c1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-102": {
+  "inchikey": "FIDWXKMYZJIJQT-UHFFFAOYSA-N",
+  "smiles": "Cc1cccc2ncc(-c3ccccc3)nc12",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132579854,
+  "name": "8-methyl-2-phenylquinoxaline",
+  "title": "8-Methyl-2-phenylquinoxaline",
+  "iupac_name": "8-methyl-2-phenylquinoxaline"
+ },
+ "ADV-103": {
+  "inchikey": "JSWGFLGFMKQUCN-UHFFFAOYSA-N",
+  "smiles": "Fc1cccc2ncc(-c3ccccc3)nc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-104": {
+  "inchikey": "VSOMJIHLNPUMQH-UHFFFAOYSA-N",
+  "smiles": "Clc1cccc2ncc(-c3ccccc3)nc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-105": {
+  "inchikey": "PJVOFRWIRKEPQN-UHFFFAOYSA-N",
+  "smiles": "Clc1cccc2nc(-c3ccccc3)cnc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-106": {
+  "inchikey": "COBKQRGDLNHEKZ-UHFFFAOYSA-N",
+  "smiles": "FC(F)(F)c1cccc2nc(-c3ccccc3)cnc12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-107": {
+  "inchikey": "OSSLNGZDFDXBGL-UHFFFAOYSA-N",
+  "smiles": "Clc1ccc2nc(-c3ccccc3)cnc2c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 617541,
+  "name": "6-chloro-2-phenylquinoxaline",
+  "title": "6-Chloro-2-phenylquinoxaline",
+  "iupac_name": "6-chloro-2-phenylquinoxaline"
+ },
+ "ADV-108": {
+  "inchikey": "IPQKCYUKZDFVEM-UHFFFAOYSA-N",
+  "smiles": "Clc1ccc2ncc(-c3ccccc3)nc2c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 12631823,
+  "name": "7-chloro-2-phenylquinoxaline",
+  "title": "7-Chloro-2-phenylquinoxaline",
+  "iupac_name": "7-chloro-2-phenylquinoxaline"
+ },
+ "ADV-109": {
+  "inchikey": "RPCAWMAKRXUFPC-UHFFFAOYSA-N",
+  "smiles": "Brc1ccc2ncc(-c3ccccc3)nc2c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 58710343,
+  "name": "7-bromo-2-phenylquinoxaline",
+  "title": "7-Bromo-2-phenylquinoxaline",
+  "iupac_name": "7-bromo-2-phenylquinoxaline"
+ },
+ "ADV-110": {
+  "inchikey": "QLAAXYDDWHUAGA-UHFFFAOYSA-N",
+  "smiles": "FC(F)(F)c1ccc2nc(-c3ccccc3)cnc2c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 13581720,
+  "name": "2-phenyl-6-(trifluoromethyl)quinoxaline",
+  "title": "2-Phenyl-6-(trifluoromethyl)quinoxaline",
+  "iupac_name": "2-phenyl-6-(trifluoromethyl)quinoxaline"
+ },
+ "ADV-111": {
+  "inchikey": "GMJYSBKCAQJMCO-UHFFFAOYSA-N",
+  "smiles": "O=C(C#Cc1ccc(-c2cnc3ccccc3n2)cc1)c1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-112": {
+  "inchikey": "JKZLTUJPKGXFQV-UHFFFAOYSA-N",
+  "smiles": "C(#Cc1cccs1)c1ccc(-c2cnc3ccccc3n2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-113": {
+  "inchikey": "MBTVNCSHOZLRJG-UHFFFAOYSA-N",
+  "smiles": "c1ccc(CN2CN(Cc3ccccc3)c3cccc4cccc2c34)cc1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-114": {
+  "inchikey": "IPIMOYKEWKSZNE-UHFFFAOYSA-N",
+  "smiles": "CCCCN1CN(CCCC)c2cccc3cccc1c23",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 85840161,
+  "name": "1,3-dibutyl-2H-perimidine",
+  "title": null,
+  "iupac_name": "1,3-dibutyl-2H-perimidine"
+ },
+ "ADV-115": {
+  "inchikey": "QNLHOOPUIUHBCU-UHFFFAOYSA-N",
+  "smiles": "O=C(CCc1ccccc1Cl)ON1C(=O)c2ccccc2C1=O",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 165727565,
+  "name": "(1,3-dioxoisoindol-2-yl) 3-(2-chlorophenyl)propanoate",
+  "title": "1,3-dioxo-2,3-dihydro-1H-isoindol-2-yl 3-(2-chlorophenyl)propanoate",
+  "iupac_name": "(1,3-dioxoisoindol-2-yl) 3-(2-chlorophenyl)propanoate"
+ },
+ "ADV-116": {
+  "inchikey": "IIHWPNKGAAWODZ-UHFFFAOYSA-N",
+  "smiles": "COC(=O)C(C(=O)OC)C1c2ccccc2CCN1c1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 11186826,
+  "name": "dimethyl 2-(2-phenyl-3,4-dihydro-1H-isoquinolin-1-yl)propanedioate",
+  "title": "Schembl29229994",
+  "iupac_name": "dimethyl 2-(2-phenyl-3,4-dihydro-1H-isoquinolin-1-yl)propanedioate"
+ },
+ "ADV-117": {
+  "inchikey": "ZFMATGCSINTILY-UHFFFAOYSA-N",
+  "smiles": "c1ccc(N2CCc3ccccc3C2c2c[nH]c3ccccc23)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 53415331,
+  "name": "1-(1H-indol-3-yl)-2-phenyl-3,4-dihydro-1H-isoquinoline",
+  "title": "1-(1h-Indol-3-yl)-2-phenyl-1,2,3,4-tetrahydroisoquinoline",
+  "iupac_name": "1-(1H-indol-3-yl)-2-phenyl-3,4-dihydro-1H-isoquinoline"
+ },
+ "ADV-118": {
+  "inchikey": "VFMQVTVYJNVVEP-UHFFFAOYSA-N",
+  "smiles": "Cc1[nH]c2ccccc2c1C1c2ccccc2CCN1c1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 86053952,
+  "name": "1-(2-methyl-1H-indol-3-yl)-2-phenyl-3,4-dihydro-1H-isoquinoline",
+  "title": "Schembl28992413",
+  "iupac_name": "1-(2-methyl-1H-indol-3-yl)-2-phenyl-3,4-dihydro-1H-isoquinoline"
+ },
+ "ADV-119": {
+  "inchikey": "RPWNQCVIEWRTAN-UHFFFAOYSA-N",
+  "smiles": "Cc1c(C2c3ccccc3CCN2c2ccccc2)c2ccccc2n1C",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-120": {
+  "inchikey": "KMBNHNIVDYKYRU-UHFFFAOYSA-N",
+  "smiles": "COC(=O)C(C(=O)OC)C1CCCN1c1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 134967233,
+  "name": "dimethyl 2-(1-phenylpyrrolidin-2-yl)propanedioate",
+  "title": "Dimethyl 2-(1-phenylpyrrolidin-2-yl)propanedioate",
+  "iupac_name": "dimethyl 2-(1-phenylpyrrolidin-2-yl)propanedioate"
+ },
+ "ADV-121": {
+  "inchikey": "ANGHDYZACAVHQP-UHFFFAOYSA-N",
+  "smiles": "COC1c2ccccc2CCN1c1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 57653147,
+  "name": "1-methoxy-2-phenyl-3,4-dihydro-1H-isoquinoline",
+  "title": "1-methoxy-2-phenyl-3,4-dihydro-1H-isoquinoline",
+  "iupac_name": "1-methoxy-2-phenyl-3,4-dihydro-1H-isoquinoline"
+ },
+ "ADV-122": {
+  "inchikey": "XUHQBHHKTKFKFO-UHFFFAOYSA-N",
+  "smiles": "COc1ccc2c(ccc3ccc4ccc(Br)cc4c32)c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 25242008,
+  "name": "11-bromo-3-methoxybenzo[c]phenanthrene",
+  "title": "11-Bromo-3-methoxybenzo[c]phenanthrene",
+  "iupac_name": "11-bromo-3-methoxybenzo[c]phenanthrene"
+ },
+ "ADV-123": {
+  "inchikey": "BNQICPXHYWLIHB-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1c(C=O)nn2c(-c3ccccc3)cc3ccccc3c12",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 101569551,
+  "name": "butyl 2-formyl-5-phenylpyrazolo[5,1-a]isoquinoline-1-carboxylate",
+  "title": "Butyl 2-formyl-5-phenylpyrazolo[5,1-a]isoquinoline-1-carboxylate",
+  "iupac_name": "butyl 2-formyl-5-phenylpyrazolo[5,1-a]isoquinoline-1-carboxylate"
+ },
+ "ADV-124": {
+  "inchikey": "DYVGMUQJAUXEDY-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1c(C=O)nn2c(CCCC)cc3ccccc3c12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-125": {
+  "inchikey": "IIPLVKMHGJWFKE-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1c(C=O)nn2c(C3CC3)cc3ccccc3c12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-126": {
+  "inchikey": "DSJPSIIHSDMMLA-UHFFFAOYSA-N",
+  "smiles": "CCCCOC(=O)c1c(C=O)nn2c(-c3ccccc3)cc3ccsc3c12",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-127": {
+  "inchikey": "DVWIBSBYHFFKJE-UHFFFAOYSA-N",
+  "smiles": "CC(C)(C)OC(=O)Nc1ccc(Nc2ccccc2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 4935451,
+  "name": "tert-butyl N-(4-anilinophenyl)carbamate",
+  "title": "tert-butyl N-(4-anilinophenyl)carbamate",
+  "iupac_name": "tert-butyl N-(4-anilinophenyl)carbamate"
+ },
+ "ADV-128": {
+  "inchikey": "VMJKRVJXYJHTCM-UHFFFAOYSA-N",
+  "smiles": "COC(=O)c1ccc(Nc2ccccc2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 614877,
+  "name": "methyl 4-anilinobenzoate",
+  "title": "Methyl 4-anilinobenzoate",
+  "iupac_name": "methyl 4-anilinobenzoate"
+ },
+ "ADV-129": {
+  "inchikey": "TWPMMLHBHPYSMT-UHFFFAOYSA-N",
+  "smiles": "Cc1cccc(Nc2ccccc2)c1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 14569,
+  "name": "3-methyl-N-phenylaniline",
+  "title": "N-(3-Methylphenyl)aniline",
+  "iupac_name": "3-methyl-N-phenylaniline"
+ },
+ "ADV-130": {
+  "inchikey": "DZAQNARVWHJROG-UHFFFAOYSA-N",
+  "smiles": "c1ccc(Nc2ccc3[nH]ccc3c2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 11708285,
+  "name": "N-phenyl-1H-indol-5-amine",
+  "title": "N-phenyl-1H-indol-5-amine",
+  "iupac_name": "N-phenyl-1H-indol-5-amine"
+ },
+ "ADV-131": {
+  "inchikey": "JNYYORRROUFDBG-UHFFFAOYSA-N",
+  "smiles": "c1ccc(Nc2cccnc2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 4712169,
+  "name": "N-phenylpyridin-3-amine",
+  "title": "Phenyl-pyridin-3-yl-amine",
+  "iupac_name": "N-phenylpyridin-3-amine"
+ },
+ "ADV-132": {
+  "inchikey": "NRBSXSAHUOQENP-UHFFFAOYSA-N",
+  "smiles": "CCN(CC)CCOC(=O)c1ccc(Nc2ccccc2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-133": {
+  "inchikey": "RCQZRVXUQDGNGF-UHFFFAOYSA-N",
+  "smiles": "CCN(CC)CCNC(=O)c1cc(Cl)c(Nc2ccccc2)cc1OC",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-134": {
+  "inchikey": "YGNUPJXMDOFFDO-UHFFFAOYSA-N",
+  "smiles": "c1ccc(Nc2ccc(-c3ccccc3)cc2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 13087229,
+  "name": "N,4-diphenylaniline",
+  "title": "N-phenyl-(1,1'-biphenyl)-4-amine",
+  "iupac_name": "N,4-diphenylaniline"
+ },
+ "ADV-135": {
+  "inchikey": "CQXSHMXQRVWCIV-UHFFFAOYSA-N",
+  "smiles": "CCSC(SCC)c1sccc1-c1cn(S(=O)(=O)c2ccc(C)cc2)nn1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-136": {
+  "inchikey": "NMGBKUZZSRGAEU-UHFFFAOYSA-N",
+  "smiles": "CCSC(SCC)c1ccccc1-c1cn(S(=O)(=O)c2ccc(Br)cc2)nn1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-137": {
+  "inchikey": "UXARKWYKGSKAGH-UHFFFAOYSA-N",
+  "smiles": "CCSc1cc2cc(OC)ccc2cn1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132603214,
+  "name": "3-ethylsulfanyl-6-methoxyisoquinoline",
+  "title": "3-Ethylsulfanyl-6-methoxyisoquinoline",
+  "iupac_name": "3-ethylsulfanyl-6-methoxyisoquinoline"
+ },
+ "ADV-138": {
+  "inchikey": "PZHJLRBSRZPLQU-UHFFFAOYSA-N",
+  "smiles": "CCCSc1cc2ccccc2cn1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132603216,
+  "name": "3-propylsulfanylisoquinoline",
+  "title": "3-Propylsulfanylisoquinoline",
+  "iupac_name": "3-propylsulfanylisoquinoline"
+ },
+ "ADV-139": {
+  "inchikey": "XWEMNFAQGJHKSV-UHFFFAOYSA-N",
+  "smiles": "c1ccc(CSc2cc3ccccc3cn2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 132603219,
+  "name": "3-benzylsulfanylisoquinoline",
+  "title": "3-(Benzylthio)isoquinoline",
+  "iupac_name": "3-benzylsulfanylisoquinoline"
+ },
+ "ADV-140": {
+  "inchikey": "PSQJJZSCJRWEAT-UHFFFAOYSA-N",
+  "smiles": "Cc1ccc(Sc2cc3ccccc3cn2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 138975283,
+  "name": "3-(4-methylphenyl)sulfanylisoquinoline",
+  "title": "3-(4-Methylphenyl)sulfanylisoquinoline",
+  "iupac_name": "3-(4-methylphenyl)sulfanylisoquinoline"
+ },
+ "ADV-141": {
+  "inchikey": "ALTUITNZOVJUCL-UHFFFAOYSA-N",
+  "smiles": "Brc1ccc(Sc2cc3ccccc3cn2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-142": {
+  "inchikey": "LDJTWRDOPUIITO-UHFFFAOYSA-N",
+  "smiles": "Cc1ccoc1Sc1cc2ccccc2cn1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-143": {
+  "inchikey": "BIPMAGWOXDMSTQ-UHFFFAOYSA-N",
+  "smiles": "CSC1=Cc2ccccc2C(c2ccccc2)N1S(=O)(=O)c1ccc(C)cc1",
+  "retrieved": "2026-12-22",
+  "status": "not_in_pubchem"
+ },
+ "ADV-144": {
+  "inchikey": "YJOVQAHQGZBWIU-UHFFFAOYSA-N",
+  "smiles": "COC(=O)c1ccc(-c2ccc(OC)cc2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 1393415,
+  "name": "methyl 4-(4-methoxyphenyl)benzoate",
+  "title": "Methyl 4'-methoxy(1,1'-biphenyl)-4-carboxylate",
+  "iupac_name": "methyl 4-(4-methoxyphenyl)benzoate"
+ },
+ "ADV-145": {
+  "inchikey": "ZORXZENCMJKRMS-UHFFFAOYSA-N",
+  "smiles": "COC(=O)c1ccc(Nc2ccc(OC)cc2)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 69440948,
+  "name": "methyl 4-(4-methoxyanilino)benzoate",
+  "title": "Methyl 4-((4-methoxyphenyl)amino)benzoate",
+  "iupac_name": "methyl 4-(4-methoxyanilino)benzoate"
+ },
+ "ADV-146": {
+  "inchikey": "SOKALMMKJGUKGK-UHFFFAOYSA-N",
+  "smiles": "COc1ccc(-c2cccc3ccccc23)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 10977384,
+  "name": "1-(4-methoxyphenyl)naphthalene",
+  "title": "1-(4-Methoxyphenyl)naphthalene",
+  "iupac_name": "1-(4-methoxyphenyl)naphthalene"
+ },
+ "ADV-147": {
+  "inchikey": "NXRAJMQCFRMHKG-UHFFFAOYSA-N",
+  "smiles": "O=C(Cc1cccc2ccccc12)c1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 10900926,
+  "name": "2-naphthalen-1-yl-1-phenylethanone",
+  "title": "Ethanone, 2-(1-naphthalenyl)-1-phenyl-",
+  "iupac_name": "2-naphthalen-1-yl-1-phenylethanone"
+ },
+ "ADV-148": {
+  "inchikey": "RJTQETWCPOVCSR-UHFFFAOYSA-N",
+  "smiles": "C(#Cc1cccc2ccccc12)c1ccccc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 3108071,
+  "name": "1-(2-phenylethynyl)naphthalene",
+  "title": "1-(Phenylethynyl)naphthalene",
+  "iupac_name": "1-(2-phenylethynyl)naphthalene"
+ },
+ "ADV-149": {
+  "inchikey": "VLGBIQYKSUTUBX-UHFFFAOYSA-N",
+  "smiles": "COc1ccc(Nc2cccc3ccccc23)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 237065,
+  "name": "N-(4-methoxyphenyl)naphthalen-1-amine",
+  "title": "n-(4-Methoxyphenyl)naphthalen-1-amine",
+  "iupac_name": "N-(4-methoxyphenyl)naphthalen-1-amine"
+ },
+ "ADV-150": {
+  "inchikey": "CUTVBLHYWGEURT-UHFFFAOYSA-N",
+  "smiles": "O=C(Nc1cccc2ccccc12)c1ccc(F)cc1",
+  "retrieved": "2026-12-22",
+  "status": "ok",
+  "cid": 579459,
+  "name": "4-fluoro-N-naphthalen-1-ylbenzamide",
+  "title": "4-fluoro-N-(naphthalen-1-yl)benzamide",
+  "iupac_name": "4-fluoro-N-naphthalen-1-ylbenzamide"
+ },
  "EXP-01": {
   "inchikey": "TXVPENUAAUDPOH-UHFFFAOYSA-N",
   "smiles": "C=CCSCCO",
