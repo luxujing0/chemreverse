@@ -209,9 +209,10 @@ def fetch_pubchem_iupac(smiles_list: list[str], existing_map: dict) -> dict:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--target", type=int, default=150)
-    parser.add_argument("--start-page", type=int, default=80)
-    parser.add_argument("--max-pages", type=int, default=260)
+    parser.add_argument("--target", type=int, default=600)
+    parser.add_argument("--start-page", type=int, default=130)
+    parser.add_argument("--max-pages", type=int, default=500)
+    parser.add_argument("--balanced", action="store_true", help="Split target evenly across L3-4, L5, and L5+ tiers")
     parser.add_argument("--skip-pubchem", action="store_true")
     args = parser.parse_args()
 
@@ -241,6 +242,14 @@ def main():
     )
 
     new_cases: list[dict] = []
+    # Optional balanced difficulty quotas: mid (L3-4), hard (L5), master (L5+)
+    per_tier = max(1, args.target // 3)
+    tier_counts = {"mid": 0, "hard": 0, "master": 0}
+    tier_caps = {
+        "mid": per_tier,
+        "hard": per_tier,
+        "master": args.target - 2 * per_tier,
+    }
     stats = {
         "rows_seen": 0,
         "valid_parsed": 0,
@@ -300,7 +309,9 @@ def main():
                 if not elems.issubset(ALLOWED_ELEMENTS):
                     continue
                 heavy = mol.GetNumHeavyAtoms()
-                if heavy < 11 or heavy > 28:
+                min_heavy = 8 if args.balanced else 11
+                max_heavy = 30 if args.balanced else 28
+                if heavy < min_heavy or heavy > max_heavy:
                     continue
 
                 canon = canonicalize_smiles(smi)
@@ -320,10 +331,23 @@ def main():
                     continue
                 signals = parsed.get("signals") or []
                 n_sig = len(signals)
-                # High-challenge filter: 8..14 signals OR (>=17 heavy atoms with >=6 signals)
-                is_advanced = (8 <= n_sig <= 14) or (17 <= heavy <= 28 and 6 <= n_sig <= 14)
-                if not is_advanced:
-                    continue
+                if args.balanced:
+                    if 8 <= heavy <= 15 and 4 <= n_sig <= 7:
+                        tier = "mid"
+                    elif (16 <= heavy <= 21 and 6 <= n_sig <= 10) or (12 <= heavy <= 16 and 8 <= n_sig <= 10):
+                        tier = "hard"
+                    elif (21 <= heavy <= 30 and 7 <= n_sig <= 15) or (15 <= heavy <= 30 and 10 <= n_sig <= 15):
+                        tier = "master"
+                    else:
+                        continue
+                    if tier_counts[tier] >= tier_caps[tier]:
+                        continue
+                else:
+                    # High-challenge filter: 8..14 signals OR (>=17 heavy atoms with >=6 signals)
+                    is_advanced = (8 <= n_sig <= 14) or (17 <= heavy <= 28 and 6 <= n_sig <= 14)
+                    if not is_advanced:
+                        continue
+                    tier = "master"
                 # Sanity check all ppm in normal 1H range and physically plausible J values
                 if any(s["ppm"] < -0.5 or s["ppm"] > 16.0 for s in signals):
                     continue
@@ -394,27 +418,30 @@ def main():
                 ppm_max = round(max(max(ppm_vals) + 1.0, 9.0), 1)
                 ppm_min = round(min(min(ppm_vals) - 0.8, 0.0), 1)
 
+                tier_counts[tier] += 1
+                diff_val = 3 if (tier == "mid" and heavy <= 12) else (4 if tier == "mid" else 5)
+                title_prefix = "【真实实验谱】" if tier == "mid" else ("【进阶实验谱】" if tier == "hard" else "【进阶科研谱】")
                 case_obj = {
                     "code": code,
-                    "title": f"【进阶科研谱】{formula} ({heavy}重原子 · {n_sig}组峰)",
-                    "subtitle": f"NMRexp 高阶实测 · {freq} MHz · {solvent}",
-                    "difficulty": 5,
+                    "title": f"{title_prefix}{formula} ({heavy}重原子 · {n_sig}组峰)",
+                    "subtitle": f"NMRexp 文献实测 · {freq} MHz · {solvent}",
+                    "difficulty": diff_val,
                     "is_diagnostic": False,
                     "formula": formula,
                     "degree_of_unsaturation": ihd,
                     "solvent": solvent,
                     "frequency_mhz": freq,
-                    "target_name_zh": f"进阶实测分子 {formula}",
+                    "target_name_zh": f"实验分子 {formula}",
                     "target_name_en": f"Experimental {formula}",
                     "target_smiles": canon,
                     "knowledge_point_codes": kps,
                     "known_clues": [
-                        "高阶科研文献实验谱图 · 来源：NMRexp",
+                        "真实文献实验谱图 · 来源：NMRexp",
                         f"分子式 {formula}，重原子数 {heavy}，不饱和度 IHD = {ihd}。",
                         f"溶剂 {solvent} ({freq} MHz)，共 {n_sig} 组信号，总氢积分严格守恒。",
                     ],
                     "candidate_options": options,
-                    "available_fragments": fragments,
+                    "expected_fragments": fragments,
                     "hints": _build_hints(formula, ihd, clean_signals, canon, doi),
                     "step_by_step_solution": _build_steps(formula, ihd, clean_signals, canon, doi),
                     "spectrum": {
@@ -434,7 +461,7 @@ def main():
             if (page - args.start_page + 1) % 10 == 0:
                 print(
                     f"  page {page}: rows={stats['rows_seen']}, valid={stats['valid_parsed']}, "
-                    f"accepted={stats['accepted']}/{args.target}, no_isomers={stats['failed_isomers']}"
+                    f"accepted={stats['accepted']}/{args.target} {tier_counts}, no_isomers={stats['failed_isomers']}"
                 )
 
     print(f"\nCollected {len(new_cases)} strictly verified advanced experimental cases!")
