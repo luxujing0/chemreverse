@@ -5,8 +5,10 @@ import {
   Award,
   Bot,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   EyeOff,
   FlaskConical,
   FolderSearch,
@@ -16,6 +18,7 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  Wrench,
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
@@ -47,7 +50,8 @@ interface Props {
   onSelectCase: (caseId: number) => void;
 }
 
-type WorkflowStep = 1 | 2 | 3;
+type RightPaneTab = 'solve' | 'tutor';
+type HelperToolTab = 'signals' | 'fragments';
 
 const SHIFT_CATEGORIES = [
   { value: '', label: '请选择化学位移环境（区间为典型值，多种去屏蔽因素叠加时会更低场）' },
@@ -111,7 +115,9 @@ export const CaseSolverPage: React.FC<Props> = ({
   const [casesList, setCasesList] = useState<CaseSummary[]>([]);
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [selectedSignal, setSelectedSignal] = useState<Signal | null>(null);
-  const [step, setStep] = useState<WorkflowStep>(1);
+  const [rightTab, setRightTab] = useState<RightPaneTab>('solve');
+  const [helperOpen, setHelperOpen] = useState(false);
+  const [helperTab, setHelperTab] = useState<HelperToolTab>('signals');
   const [drafts, setDrafts] = useState<Record<string, SignalAnalysisDraft>>({});
   const [selectedFragments, setSelectedFragments] = useState<string[]>([]);
   const [selectedOptionId, setSelectedOptionId] = useState<string>('');
@@ -140,31 +146,14 @@ export const CaseSolverPage: React.FC<Props> = ({
     }
   });
   const [loading, setLoading] = useState(true);
-  // Below xl the tutor lives in a bottom sheet instead of the right-hand column.
-  const [tutorOpen, setTutorOpen] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
   const workspaceRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
-  // A fresh verdict appears below the step card; bring it into view (on phones it is
-  // otherwise a long scroll away from the submit button).
+  // A fresh verdict appears in the right column; bring it into view on phones.
   useEffect(() => {
     if (result) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [result?.attempt_id]);
-
-  useEffect(() => {
-    if (!tutorOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setTutorOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [tutorOpen]);
 
   useEffect(() => {
     api.listCases(studentId).then((r) => {
@@ -191,7 +180,8 @@ export const CaseSolverPage: React.FC<Props> = ({
     if (!caseId) return;
     setLoading(true);
     setResult(null);
-    setStep(1);
+    setRightTab('solve');
+    setHelperOpen(false);
     setSelectedFragments([]);
     setSelectedOptionId('');
     setCustomSmiles('');
@@ -200,7 +190,6 @@ export const CaseSolverPage: React.FC<Props> = ({
     setHintsUsed(0);
     setMaxHintLevel(0);
     setEvents([]);
-    setTutorOpen(false);
     startTimeRef.current = Date.now();
 
     api
@@ -269,12 +258,9 @@ export const CaseSolverPage: React.FC<Props> = ({
     );
   };
 
-  // Used by the phone/tablet bottom bar: switch step and bring the step card into view.
-  const goStep = (next: WorkflowStep) => {
-    setStep(next);
-    requestAnimationFrame(() =>
-      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    );
+  const openHelper = (tab: HelperToolTab) => {
+    setHelperTab(tab);
+    setHelperOpen(true);
   };
 
   const handleSubmit = async () => {
@@ -401,352 +387,321 @@ export const CaseSolverPage: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Known Clues Strip */}
-      <div className="rounded-xl border border-slate-800/90 bg-slate-900/50 px-4 py-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-300">
-        <span className="font-semibold text-cyan-300 inline-flex items-center gap-1">
-          <FlaskConical className="w-3.5 h-3.5" />
-          已知实验线索：
-        </span>
-        {detail.known_clues.map((clue, idx) => (
-          <span key={idx} className="inline-flex items-center gap-1">
-            <ChevronRight className="w-3 h-3 text-slate-500" />
-            <ChemText text={clue} />
-          </span>
-        ))}
-      </div>
-
-      {/* Star Visual Centerpiece: Interactive SVG ¹H NMR Spectrum */}
-      <div data-tour="spectrum">
-      <NmrSpectrumViewer
-        spectrum={detail.spectrum}
-        selectedSignalLabel={selectedSignal?.label || null}
-        analyzedLabels={analyzedLabels}
-        theme={theme}
-        onSelectSignal={(sig) => {
-          setSelectedSignal(sig);
-          if (step !== 1 && !result) setStep(1);
-        }}
-        onLogEvent={logEvent}
-      />
-      </div>
-
-      {/* Two-Column Workspace: Left = 3-Step Tabbed Reasoning, Right = AI Tutor */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <div ref={workspaceRef} className="xl:col-span-7 space-y-4 scroll-mt-28">
-          {/* 3-Step Guided Workflow Tab Bar (below xl the fixed bottom bar takes over) */}
-          <div data-tour="workflow" className="hidden xl:grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1.5">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className={`rounded-lg px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center leading-tight min-w-0 ${
-                step === 1
-                  ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <ListChecks className="w-3.5 h-3.5" />
-              <span>① 逐峰分析</span>
-              <span className="rounded-full bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono">
-                {analyzedLabels.length}/{detail.spectrum.signals.length}
+      {/* Main Left-Spectrum / Right-Problem Split Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT COLUMN: Sticky Interactive ¹H NMR Spectrum + Optional Collapsible Scaffolding Tools */}
+        <div className="lg:col-span-7 lg:sticky lg:top-20 space-y-3">
+          {/* Known Clues Strip */}
+          <div className="rounded-xl border border-slate-800/90 bg-slate-900/50 px-3.5 py-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
+            <span className="font-semibold text-cyan-300 inline-flex items-center gap-1">
+              <FlaskConical className="w-3.5 h-3.5" />
+              实验线索：
+            </span>
+            {detail.known_clues.map((clue, idx) => (
+              <span key={idx} className="inline-flex items-center gap-1">
+                <ChevronRight className="w-3 h-3 text-slate-500" />
+                <ChemText text={clue} />
               </span>
-            </button>
+            ))}
+          </div>
+
+          {/* Star Visual Centerpiece: Interactive SVG ¹H NMR Spectrum */}
+          <div data-tour="spectrum">
+            <NmrSpectrumViewer
+              spectrum={detail.spectrum}
+              selectedSignalLabel={selectedSignal?.label || null}
+              analyzedLabels={analyzedLabels}
+              theme={theme}
+              revealed={Boolean(result?.is_correct)}
+              onSelectSignal={(sig) => setSelectedSignal(sig)}
+              onLogEvent={logEvent}
+            />
+          </div>
+
+          {/* Collapsible Optional Scaffolding Drawer (逐峰笔记 & 片段 IHD 核算) */}
+          <div className="rounded-xl border border-slate-800/90 bg-slate-900/70 overflow-hidden">
             <button
               type="button"
-              onClick={() => setStep(2)}
-              className={`rounded-lg px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center leading-tight min-w-0 ${
-                step === 2
-                  ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
+              onClick={() => setHelperOpen((v) => !v)}
+              className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800/50 transition"
             >
-              <Puzzle className="w-3.5 h-3.5" />
-              <span>② 片段拼图</span>
-              {selectedFragments.length > 0 && (
-                <span className="rounded-full bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 text-[10px] font-mono">
-                  {selectedFragments.length}
-                </span>
+              <span className="inline-flex items-center gap-2">
+                <Wrench className="w-3.5 h-3.5 text-cyan-400" />
+                <span>辅助解谱工具箱（可选：逐峰笔记 / 裂分树 / IHD 片段核算）</span>
+                {(analyzedLabels.length > 0 || selectedFragments.length > 0) && (
+                  <span className="rounded-full bg-cyan-500/20 text-cyan-300 px-2 py-0.5 text-[10px] font-mono">
+                    {analyzedLabels.length} 峰 · {selectedFragments.length} 片段
+                  </span>
+                )}
+              </span>
+              {helperOpen ? (
+                <ChevronUp className="w-4 h-4 text-slate-400" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-slate-400" />
               )}
             </button>
+
+            {helperOpen && (
+              <div className="border-t border-slate-800 p-4 space-y-4">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setHelperTab('signals')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      helperTab === 'signals'
+                        ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
+                        : 'border border-slate-800 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <ListChecks className="w-3.5 h-3.5" />
+                    逐峰笔记 ({analyzedLabels.length}/{detail.spectrum.signals.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHelperTab('fragments')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      helperTab === 'fragments'
+                        ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
+                        : 'border border-slate-800 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <Puzzle className="w-3.5 h-3.5" />
+                    片段与 IHD 核算
+                    {selectedFragments.length > 0 && ` (${selectedFragments.length})`}
+                  </button>
+                </div>
+
+                {helperTab === 'signals' && selectedSignal && activeDraft && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-white">
+                        当前选中 <span className="text-cyan-300">{selectedSignal.label}</span> (δ{' '}
+                        {selectedSignal.ppm.toFixed(2)} ppm)
+                      </span>
+                      {signals.length > 1 && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => selectSignalAt(signalIndex - 1)}
+                            disabled={signalIndex <= 0}
+                            className="rounded-lg border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800 disabled:opacity-35"
+                          >
+                            <ChevronLeft className="w-3 h-3 inline" /> 上一峰
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => selectSignalAt(signalIndex + 1)}
+                            disabled={signalIndex >= signals.length - 1}
+                            className="rounded-lg border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800 disabled:opacity-35"
+                          >
+                            下一峰 <ChevronRight className="w-3 h-3 inline" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">1. 化学位移环境</label>
+                        <select
+                          value={activeDraft.shift_category}
+                          onChange={(e) =>
+                            updateDraft(selectedSignal.label, { shift_category: e.target.value })
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                        >
+                          {SHIFT_CATEGORIES.map((c) => (
+                            <option key={c.value} value={c.value}>
+                              {c.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">2. 积分氢数</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={18}
+                          placeholder={`例如 ${selectedSignal.integration}`}
+                          value={activeDraft.integration_guess}
+                          onChange={(e) =>
+                            updateDraft(selectedSignal.label, { integration_guess: e.target.value })
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">3. 峰裂分多重性</label>
+                        <select
+                          value={activeDraft.multiplicity_guess}
+                          onChange={(e) =>
+                            updateDraft(selectedSignal.label, { multiplicity_guess: e.target.value })
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                        >
+                          {MULTIPLICITIES.map((m) => (
+                            <option key={m.value} value={m.value}>
+                              {m.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">4. 自旋偶合对象</label>
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {detail.spectrum.signals
+                            .filter((s) => s.label !== selectedSignal.label)
+                            .map((other) => {
+                              const checked = activeDraft.coupled_to_guess.includes(other.label);
+                              return (
+                                <button
+                                  key={other.label}
+                                  type="button"
+                                  onClick={() => toggleCoupledPartner(selectedSignal.label, other.label)}
+                                  className={`rounded-md border px-2 py-0.5 text-[11px] transition ${
+                                    checked
+                                      ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                                      : 'border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-500'
+                                  }`}
+                                >
+                                  {other.label}
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </div>
+                    </div>
+
+                    <SplittingTreeVisualizer signal={selectedSignal} />
+                  </div>
+                )}
+
+                {helperTab === 'fragments' && (
+                  <div className="space-y-3">
+                    <MolecularBudgetTool
+                      formula={detail.formula}
+                      ihd={detail.degree_of_unsaturation}
+                      selectedFragments={selectedFragments}
+                    />
+                    <div className="flex flex-wrap gap-1.5">
+                      {detail.available_fragments.map((frag) => {
+                        const active = selectedFragments.includes(frag);
+                        return (
+                          <button
+                            key={frag}
+                            type="button"
+                            onClick={() => toggleFragment(frag)}
+                            className={`rounded-lg border px-2.5 py-1 text-xs font-mono transition ${
+                              active
+                                ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
+                                : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
+                            }`}
+                          >
+                            <ChemText text={frag} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Direct Structure Submission / Post-Solve Interactive Review & AI Tutor */}
+        <div ref={workspaceRef} className="lg:col-span-5 space-y-4 scroll-mt-24">
+          {/* Clean 2-Tab Switcher: Submit Structure vs AI Tutor */}
+          <div
+            data-tour="workflow"
+            className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-800 bg-slate-900/75 p-1"
+          >
             <button
               type="button"
-              onClick={() => setStep(3)}
-              className={`rounded-lg px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center leading-tight min-w-0 ${
-                step === 3
+              onClick={() => setRightTab('solve')}
+              className={`rounded-lg px-3 py-2 text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 ${
+                rightTab === 'solve'
                   ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <Send className="w-3.5 h-3.5" />
-              <span>③ 提交结构</span>
+              <span>{result?.is_correct ? '解谱复盘' : '提交结构'}</span>
+            </button>
+            <button
+              type="button"
+              data-tour="tutor"
+              onClick={() => setRightTab('tutor')}
+              className={`rounded-lg px-3 py-2 text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 ${
+                rightTab === 'tutor'
+                  ? 'bg-amber-500/20 border border-amber-500/45 text-amber-200'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span>AI 导师</span>
+              {hintsUsed > 0 && (
+                <span className="rounded-full bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-mono">
+                  {hintsUsed}
+                </span>
+              )}
             </button>
           </div>
 
-          {/* STEP 1: Per-Signal Analysis + Splitting Tree */}
-          {step === 1 && selectedSignal && activeDraft && (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <ListChecks className="w-4 h-4 text-cyan-400" />
-                  <h3 className="text-sm font-semibold text-white">
-                    分步信号解析 · 当前选中 <span className="text-cyan-300">{selectedSignal.label}</span>
-                  </h3>
-                </div>
-                <span className="text-xs font-mono text-slate-400">
-                  δ {selectedSignal.ppm.toFixed(2)} ppm
-                </span>
-              </div>
+          {/* Keep TutorPanel mounted so chat history survives tab switching */}
+          <div className={rightTab === 'tutor' ? 'block' : 'hidden'}>
+            <TutorPanel
+              studentId={studentId}
+              caseId={detail.id}
+              currentAnalysis={drafts}
+              reasoningText={reasoningText}
+              onHintUsed={(lvl) => {
+                setHintsUsed((c) => c + 1);
+                setMaxHintLevel((m) => Math.max(m, lvl));
+                logEvent('hint_request', { level: lvl });
+              }}
+            />
+          </div>
 
-              {/* Peak chips: below xl the spectrum's own peak list has usually scrolled away. */}
-              {signals.length > 1 && (
-                <div className="xl:hidden -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {signals.map((s, i) => {
-                    const active = i === signalIndex;
-                    const done = analyzedLabels.includes(s.label);
-                    return (
+          {/* Direct Structure Submission Pane */}
+          <div className={rightTab === 'solve' ? 'space-y-4' : 'hidden'}>
+            {!result?.is_correct && (
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3.5">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h3 className="text-sm font-semibold text-white">
+                      提交分子结构（RDKit 验证）
+                    </h3>
+                    <div className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-xs">
                       <button
-                        key={s.label}
                         type="button"
-                        onClick={() => selectSignalAt(i)}
-                        aria-pressed={active}
-                        className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-mono transition ${
-                          active
-                            ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
-                            : done
-                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                            : 'border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-500'
+                        onClick={() => setSubmitMode('cards')}
+                        className={`rounded-md px-2.5 py-1 transition ${
+                          submitMode === 'cards'
+                            ? 'bg-cyan-500/20 text-cyan-200 font-semibold'
+                            : 'text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        {done && !active ? '✓ ' : ''}
-                        {s.label} · {s.ppm.toFixed(2)}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">
-                    1. 化学位移环境 (Chemical Shift)
-                  </label>
-                  <select
-                    value={activeDraft.shift_category}
-                    onChange={(e) =>
-                      updateDraft(selectedSignal.label, { shift_category: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
-                  >
-                    {SHIFT_CATEGORIES.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                  {activeDraft.shift_category && (
-                    // Long category labels are cut off inside a closed <select> on phones.
-                    <p className="mt-1 text-[11px] leading-snug text-slate-400">
-                      已选：{SHIFT_CATEGORIES.find((c) => c.value === activeDraft.shift_category)?.label}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">
-                    2. 积分氢原子数 (Integration)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={18}
-                    placeholder={`例如 ${selectedSignal.integration}`}
-                    value={activeDraft.integration_guess}
-                    onChange={(e) =>
-                      updateDraft(selectedSignal.label, { integration_guess: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">
-                    3. 峰裂分与多重性 (Multiplicity)
-                  </label>
-                  <select
-                    value={activeDraft.multiplicity_guess}
-                    onChange={(e) =>
-                      updateDraft(selectedSignal.label, { multiplicity_guess: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
-                  >
-                    {MULTIPLICITIES.map((m) => (
-                      <option key={m.value} value={m.value}>
-                        {m.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">
-                    4. 自旋偶合对象 (Coupled To)
-                  </label>
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    {detail.spectrum.signals
-                      .filter((s) => s.label !== selectedSignal.label)
-                      .map((other) => {
-                        const checked = activeDraft.coupled_to_guess.includes(other.label);
-                        return (
-                          <button
-                            key={other.label}
-                            type="button"
-                            onClick={() => toggleCoupledPartner(selectedSignal.label, other.label)}
-                            className={`rounded-md border px-2.5 py-1 text-xs transition ${
-                              checked
-                                ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
-                                : 'border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-500'
-                            }`}
-                          >
-                            {other.label} (δ {other.ppm.toFixed(1)})
-                          </button>
-                        );
-                      })}
-                    {detail.spectrum.signals.length === 1 && (
-                      <span className="text-[11px] text-slate-500 py-1">全谱仅 1 组信号，无其他偶合对象</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <SplittingTreeVisualizer signal={selectedSignal} />
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex items-center gap-1.5">
-                  {signals.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => selectSignalAt(signalIndex - 1)}
-                        disabled={signalIndex <= 0}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-35"
-                      >
-                        <ChevronLeft className="w-3.5 h-3.5" />
-                        上一峰
+                        候选结构
                       </button>
                       <button
                         type="button"
-                        onClick={() => selectSignalAt(signalIndex + 1)}
-                        disabled={signalIndex >= signals.length - 1}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-35"
-                      >
-                        下一峰
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    </>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500/20 border border-cyan-500/40 px-4 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30 transition"
-                >
-                  下一步：片段与 IHD 拼图
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 2: Fragment Inference & IHD Atom Budget */}
-          {step === 2 && (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
-              <MolecularBudgetTool
-                formula={detail.formula}
-                ihd={detail.degree_of_unsaturation}
-                selectedFragments={selectedFragments}
-              />
-
-              <div>
-                <h3 className="text-sm font-semibold text-white mb-2">
-                  勾选推断出的结构片段（可多选，上方自动扣除原子数）
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {detail.available_fragments.map((frag) => {
-                    const active = selectedFragments.includes(frag);
-                    return (
-                      <button
-                        key={frag}
-                        type="button"
-                        onClick={() => toggleFragment(frag)}
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-mono transition ${
-                          active
-                            ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                            : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
+                        onClick={() => {
+                          setSubmitMode('sketcher');
+                          setSelectedOptionId('');
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition ${
+                          submitMode === 'sketcher'
+                            ? 'bg-emerald-500/20 text-emerald-200 font-semibold'
+                            : 'text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        <ChemText text={frag} />
+                        <EyeOff className="w-3 h-3" />
+                        手绘盲解
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-2">
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="rounded-xl border border-slate-700 px-3.5 py-2 text-xs text-slate-300 hover:bg-slate-800"
-                >
-                  ← 返回逐峰分析
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStep(3)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500/20 border border-cyan-500/40 px-4 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30 transition"
-                >
-                  下一步：选择/提交最终分子结构
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 3: Candidate Structure Selection, 2D Sketcher, Custom SMILES & Submit */}
-          {step === 3 && (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <h3 className="text-sm font-semibold text-white">
-                    提交分子结构（由 RDKit 化学规则引擎确定性验证）
-                  </h3>
-                  <div className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setSubmitMode('cards')}
-                      className={`rounded-md px-2.5 py-1 transition ${
-                        submitMode === 'cards'
-                          ? 'bg-cyan-500/20 text-cyan-200 font-semibold'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      候选结构选择
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSubmitMode('sketcher');
-                        setSelectedOptionId('');
-                      }}
-                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition ${
-                        submitMode === 'sketcher'
-                          ? 'bg-emerald-500/20 text-emerald-200 font-semibold'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      <EyeOff className="w-3 h-3" />
-                      高阶盲解（手绘 2D）
-                    </button>
+                    </div>
                   </div>
-                </div>
 
                 {submitMode === 'sketcher' ? (
                   <div className="space-y-2.5">
@@ -875,10 +830,10 @@ export const CaseSolverPage: React.FC<Props> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setStep(2)}
-                  className="rounded-xl border border-slate-700 px-3.5 py-2 text-xs text-slate-300 hover:bg-slate-800"
+                  onClick={() => openHelper('signals')}
+                  className="rounded-xl border border-slate-700 px-3 py-2 text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800"
                 >
-                  ← 返回片段拼图
+                  打开辅助笔记
                 </button>
                 <button
                   type="button"
@@ -887,11 +842,11 @@ export const CaseSolverPage: React.FC<Props> = ({
                   className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40 transition shadow-lg shadow-cyan-500/20"
                 >
                   <Send className="w-4 h-4" />
-                  {submitting ? 'RDKit 验证与 AI 诊断中...' : '提交解谱并获取 AI 过程诊断'}
+                  {submitting ? 'RDKit 验证中...' : '确认提交结构'}
                 </button>
               </div>
             </div>
-          )}
+            )}
 
           {/* Post-Submission Diagnostic Result */}
           {result && (
@@ -1025,6 +980,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                   selectedSignalLabel={selectedSignal?.label || null}
                   onSelectSignal={setSelectedSignal}
                   experimental={detail.spectrum.data_source_type === 'experimental_nmrexp'}
+                  theme={theme}
                 />
               )}
 
@@ -1059,83 +1015,55 @@ export const CaseSolverPage: React.FC<Props> = ({
               )}
             </div>
           )}
-        </div>
-
-        {/* Right Column: AI Personal Tutor & 4-Tier Hint Ladder. Below xl the same panel
-            (kept mounted, so its chat survives) becomes a bottom sheet. */}
-        {tutorOpen && (
-          <div
-            className="xl:hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm"
-            onClick={() => setTutorOpen(false)}
-            aria-hidden
-          />
-        )}
-        <div
-          data-tour="tutor"
-          role={tutorOpen ? 'dialog' : undefined}
-          aria-label={tutorOpen ? 'AI 导师' : undefined}
-          className={`xl:col-span-5 xl:sticky xl:top-28 xl:block ${
-            tutorOpen
-              ? 'cr-sheet bg-slate-900 fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto rounded-t-2xl shadow-2xl xl:static xl:max-h-none xl:overflow-visible xl:rounded-none xl:shadow-none xl:z-auto'
-              : 'hidden'
-          }`}
-        >
-          <TutorPanel
-            onClose={tutorOpen ? () => setTutorOpen(false) : undefined}
-            studentId={studentId}
-            caseId={detail.id}
-            currentAnalysis={drafts}
-            reasoningText={reasoningText}
-            onHintUsed={(lvl) => {
-              setHintsUsed((c) => c + 1);
-              setMaxHintLevel((m) => Math.max(m, lvl));
-              logEvent('hint_request', { level: lvl });
-            }}
-          />
+          </div>
         </div>
       </div>
 
-      {/* Phone/tablet bottom bar: the three steps and the tutor stay one tap away
-          wherever the page is scrolled. */}
+      {/* Phone/tablet bottom quick switcher */}
       <nav
-        aria-label="解谱步骤"
+        aria-label="解谱快捷栏"
         data-tour="workflow-mobile"
-        className="xl:hidden fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/90 backdrop-blur px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/90 backdrop-blur px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
       >
-        <div className="max-w-3xl mx-auto grid grid-cols-4 gap-1">
-          {([
-            { n: 1 as WorkflowStep, label: '逐峰分析', icon: ListChecks, badge: `${analyzedLabels.length}/${signals.length}` },
-            { n: 2 as WorkflowStep, label: '片段拼图', icon: Puzzle, badge: selectedFragments.length ? String(selectedFragments.length) : '' },
-            { n: 3 as WorkflowStep, label: '提交结构', icon: Send, badge: result ? (result.is_correct ? '✓' : '!') : '' },
-          ]).map(({ n, label, icon: Icon, badge }) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => goStep(n)}
-              aria-current={step === n ? 'step' : undefined}
-              className={`relative flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
-                step === n ? 'bg-cyan-500/15 text-cyan-200' : 'text-slate-400'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{label}</span>
-              {badge && (
-                <span className="absolute top-0.5 right-1 rounded-full bg-slate-800 px-1 text-[9px] font-mono text-slate-300">
-                  {badge}
-                </span>
-              )}
-            </button>
-          ))}
+        <div className="max-w-3xl mx-auto grid grid-cols-3 gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setRightTab('solve');
+              workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
+              rightTab === 'solve' ? 'bg-cyan-500/15 text-cyan-200' : 'text-slate-400'
+            }`}
+          >
+            <Send className="w-4 h-4" />
+            <span>{result?.is_correct ? '解谱复盘' : '提交结构'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openHelper('signals')}
+            className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
+              helperOpen ? 'bg-cyan-500/15 text-cyan-200' : 'text-slate-400'
+            }`}
+          >
+            <Wrench className="w-4 h-4" />
+            <span>辅助工具</span>
+          </button>
           <button
             type="button"
             data-tour="tutor-mobile"
-            onClick={() => setTutorOpen(true)}
-            className="relative flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium text-amber-200 bg-amber-500/10"
+            onClick={() => {
+              setRightTab('tutor');
+              workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            className={`relative flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
+              rightTab === 'tutor' ? 'bg-amber-500/20 text-amber-200' : 'text-amber-200/80 bg-amber-500/10'
+            }`}
           >
             <Bot className="w-4 h-4" />
             <span>AI 导师</span>
             {hintsUsed > 0 && (
-              <span className="absolute top-0.5 right-1 rounded-full bg-amber-500/25 px-1 text-[9px] font-mono">
+              <span className="absolute top-0.5 right-2 rounded-full bg-amber-500/25 px-1 text-[9px] font-mono">
                 {hintsUsed}
               </span>
             )}

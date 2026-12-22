@@ -2,16 +2,20 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Droplets,
+  Eye,
+  EyeOff,
   Layers,
   Maximize2,
   Minimize2,
   RotateCcw,
+  Search,
   TrendingUp,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import type { Signal, Spectrum } from '../types/nmr';
 import { ChemText } from '../utils/chemFormat';
+import { solveQuantumSpinSystem } from '../utils/quantumNmr';
 
 function isExchangeableSignal(sig: Signal): boolean {
   // Server-side flag: the graded shift category itself is withheld until the case is solved
@@ -32,8 +36,23 @@ interface Props {
   selectedSignalLabel: string | null;
   analyzedLabels?: string[];
   theme?: 'dark' | 'light';
+  /** Whether the case has been solved/revealed (controls realistic m-folding & spoiler labels). */
+  revealed?: boolean;
   onSelectSignal: (signal: Signal) => void;
   onLogEvent?: (eventType: string, payload: Record<string, unknown>) => void;
+}
+
+const COMPLEX_MULT_TO_M = new Set(['quint', 'sext', 'sept', 'oct', 'nonet', 'dt', 'td', 'ddd', 'dq', 'qd', 'm']);
+
+/**
+ * Realistic experimental ¹H NMR convention:
+ * Quadruplet-and-above complex/unresolvable multiplets (quint, sext, sept, ddd, etc.)
+ * are labeled `m` by default during solving; s/d/t/q/dd/br keep their clean symbols.
+ */
+export function formatDisplayMultiplicity(mult: string, revealed = false): string {
+  const m = (mult || '').toLowerCase().trim();
+  if (!revealed && COMPLEX_MULT_TO_M.has(m)) return 'm';
+  return mult;
 }
 
 const PASCAL_WEIGHTS: Record<string, number[]> = {
@@ -56,24 +75,133 @@ const SHIFT_REFERENCE_BANDS = [
   { label: '饱和烷烃', low: 0.8, high: 1.8, darkBg: 'rgba(56, 189, 248, 0.10)', lightBg: 'rgba(56, 189, 248, 0.08)', darkText: '#7dd3fc', lightText: '#0369a1' },
 ];
 
-function expandMultipletLines(signal: Signal, freqMhz: number): Array<{ ppm: number; weight: number }> {
+function expandMultipletLines(
+  signal: Signal,
+  freqMhz: number,
+  allSignals: Signal[] = []
+): Array<{ ppm: number; weight: number }> {
   const mult = signal.multiplicity.toLowerCase();
   const freq = Math.max(freqMhz, 60);
 
+  // Try exact Quantum Spin-Hamiltonian solver for 2-spin (d <-> d) and 3-spin (dd <-> 2 partners)
+  const partners = (signal.coupled_to || [])
+    .map((lbl) => allSignals.find((s) => s.label === lbl))
+    .filter((s): s is Signal => Boolean(s));
+
+  // 2-spin AB / AX exact Hamiltonian for doublets coupled to another signal
+  if (mult === 'd' && partners.length === 1) {
+    const partner = partners[0];
+    const jHz = signal.j_values_hz?.[0] ?? 7.5;
+    const deltaHz = (partner.ppm - signal.ppm) * freq;
+    if (Math.abs(deltaHz) > 0.5 && Math.abs(deltaHz) < 2500) {
+      const transitions = solveQuantumSpinSystem([0, deltaHz], [
+        [0, jHz],
+        [jHz, 0],
+      ]);
+      // Keep transitions belonging to this spin (near 0 Hz)
+      const local = transitions.filter((tr) => Math.abs(tr.freqHz) < Math.max(Math.abs(deltaHz) * 0.45, jHz * 2.5));
+      const sumI = local.reduce((acc, tr) => acc + tr.intensity, 0);
+      if (local.length >= 2 && sumI > 1e-6) {
+        return local.map((tr) => ({
+          ppm: signal.ppm + tr.freqHz / freq,
+          weight: (tr.intensity / sumI) * signal.integration,
+        }));
+      }
+    }
+  }
+
+  // 3-spin ABX exact Hamiltonian for dd signals with 2 known J values & partners
   if (mult === 'dd') {
-    const j1 = (signal.j_values_hz?.[0] ?? 15.0) / freq;
-    const j2 = (signal.j_values_hz?.[1] ?? 7.5) / freq;
-    const offsets = [(j1 + j2) / 2, (j1 - j2) / 2, (-j1 + j2) / 2, (-j1 - j2) / 2];
+    const j1 = signal.j_values_hz?.[0] ?? 15.0;
+    const j2 = signal.j_values_hz?.[1] ?? 7.5;
+    if (partners.length >= 2) {
+      const d1 = (partners[0].ppm - signal.ppm) * freq;
+      const d2 = (partners[1].ppm - signal.ppm) * freq;
+      const maxD = Math.max(Math.abs(d1), Math.abs(d2));
+      if (maxD > 1 && maxD < 2500) {
+        const j12 = partners[0].j_values_hz?.find((jv) =>
+          (partners[1].j_values_hz || []).some((pv) => Math.abs(pv - jv) < 0.6)
+        ) ?? 0;
+        const transitions = solveQuantumSpinSystem([0, d1, d2], [
+          [0, j1, j2],
+          [j1, 0, j12],
+          [j2, j12, 0],
+        ]);
+        const windowHz = Math.max(Math.min(Math.abs(d1), Math.abs(d2)) * 0.42, (j1 + j2) * 1.4);
+        const local = transitions.filter((tr) => Math.abs(tr.freqHz) <= windowHz);
+        const sumI = local.reduce((acc, tr) => acc + tr.intensity, 0);
+        if (local.length >= 3 && sumI > 1e-6) {
+          return local.map((tr) => ({
+            ppm: signal.ppm + tr.freqHz / freq,
+            weight: (tr.intensity / sumI) * signal.integration,
+          }));
+        }
+      }
+    }
+    const j1p = j1 / freq;
+    const j2p = j2 / freq;
+    const offsets = [(j1p + j2p) / 2, (j1p - j2p) / 2, (-j1p + j2p) / 2, (-j1p - j2p) / 2];
     return offsets.map((off) => ({ ppm: signal.ppm + off, weight: signal.integration / 4 }));
+  }
+
+  if (mult === 'ddd') {
+    const j1 = (signal.j_values_hz?.[0] ?? 14.0) / freq;
+    const j2 = (signal.j_values_hz?.[1] ?? 8.0) / freq;
+    const j3 = (signal.j_values_hz?.[2] ?? 3.5) / freq;
+    const offsets: number[] = [];
+    for (const s1 of [-0.5, 0.5]) {
+      for (const s2 of [-0.5, 0.5]) {
+        for (const s3 of [-0.5, 0.5]) {
+          offsets.push(s1 * j1 + s2 * j2 + s3 * j3);
+        }
+      }
+    }
+    return offsets.map((off) => ({ ppm: signal.ppm + off, weight: signal.integration / 8 }));
+  }
+
+  if (mult === 'dt' || mult === 'td') {
+    const j1 = (signal.j_values_hz?.[0] ?? 12.0) / freq;
+    const j2 = (signal.j_values_hz?.[1] ?? 6.5) / freq;
+    const dOffsets = [-0.5, 0.5];
+    const tOffsets = [-1, 0, 1];
+    const tWeights = [1, 2, 1];
+    const lines: Array<{ ppm: number; weight: number }> = [];
+    const jD = mult === 'dt' ? j1 : j2;
+    const jT = mult === 'dt' ? j2 : j1;
+    for (const dOff of dOffsets) {
+      tOffsets.forEach((tOff, idx) => {
+        lines.push({
+          ppm: signal.ppm + dOff * jD + tOff * jT,
+          weight: (tWeights[idx] / 8) * signal.integration,
+        });
+      });
+    }
+    return lines;
   }
 
   const weights = PASCAL_WEIGHTS[mult] || [1];
   const jHz = signal.j_values_hz && signal.j_values_hz.length > 0 ? signal.j_values_hz[0] : 7.0;
   const jPpm = jHz / freq;
-  const sumW = weights.reduce((a, b) => a + b, 0);
   const centerIdx = (weights.length - 1) / 2;
 
-  return weights.map((w, i) => ({
+  // Apply realistic second-order roofing (leaning toward the primary coupled partner)
+  let roofSlope = 0;
+  if (partners.length > 0 && weights.length > 1) {
+    const deltaHz = (partners[0].ppm - signal.ppm) * freq;
+    if (Math.abs(deltaHz) > 1) {
+      // Positive deltaHz means partner is downfield (higher ppm -> left side of multiplet)
+      const ratio = Math.min(0.28, (jHz / Math.max(Math.abs(deltaHz), 15)) * 1.15);
+      roofSlope = deltaHz > 0 ? ratio : -ratio;
+    }
+  }
+
+  const tilted = weights.map((w, i) => {
+    const rel = centerIdx > 0 ? (centerIdx - i) / centerIdx : 0; // +1 on left (high ppm), -1 on right
+    return Math.max(0.15, w * (1 + roofSlope * rel));
+  });
+  const sumW = tilted.reduce((a, b) => a + b, 0);
+
+  return tilted.map((w, i) => ({
     ppm: signal.ppm + (centerIdx - i) * jPpm,
     weight: (w / sumW) * signal.integration,
   }));
@@ -128,6 +256,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   selectedSignalLabel,
   analyzedLabels = [],
   theme = 'dark',
+  revealed = false,
   onSelectSignal,
   onLogEvent,
 }) => {
@@ -135,6 +264,8 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   const [showIntegration, setShowIntegration] = useState(true);
   const [showIntegralCurve, setShowIntegralCurve] = useState(true);
   const [showShiftBands, setShowShiftBands] = useState(false);
+  const [showPeakSpecs, setShowPeakSpecs] = useState(false);
+  const [showInsetZoom, setShowInsetZoom] = useState(true);
   const [d2oShake, setD2oShake] = useState(false);
   const [compact, setCompact] = useState(false);
 
@@ -348,16 +479,16 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
     }
   };
 
-  const { tracePath, integralCurvePath, signalPeaks } = useMemo(() => {
-    const samples = 780;
+  const { tracePath, integralCurvePath, signalPeaks, allLines } = useMemo(() => {
+    const samples = 1100;
     const span = Math.max(ppmLeft - ppmRight, 0.05);
-    const gamma = Math.max(0.0026, Math.min(0.0115, span * 0.00135));
+    const gamma = Math.max(0.0018, Math.min(0.0068, span * 0.00085));
 
-    const allLines: Array<{ ppm: number; weight: number; signalLabel: string }> = [];
+    const linesAcc: Array<{ ppm: number; weight: number; signalLabel: string }> = [];
     for (const sig of spectrum.signals) {
       if (d2oShake && isExchangeableSignal(sig)) continue;
-      const lines = expandMultipletLines(sig, spectrum.frequency_mhz);
-      for (const ln of lines) allLines.push({ ...ln, signalLabel: sig.label });
+      const lines = expandMultipletLines(sig, spectrum.frequency_mhz, spectrum.signals);
+      for (const ln of lines) linesAcc.push({ ...ln, signalLabel: sig.label });
     }
 
     const xs: number[] = [];
@@ -367,7 +498,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
     for (let i = 0; i <= samples; i++) {
       const ppm = ppmLeft - (i / samples) * span;
       let y = 0;
-      for (const ln of allLines) {
+      for (const ln of linesAcc) {
         const d = ppm - ln.ppm;
         y += (ln.weight * gamma * gamma) / (d * d + gamma * gamma);
       }
@@ -396,11 +527,11 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
     });
 
     const peaks = spectrum.signals.map((sig) => {
-      const lines = expandMultipletLines(sig, spectrum.frequency_mhz);
+      const lines = expandMultipletLines(sig, spectrum.frequency_mhz, spectrum.signals);
       let peakMax = 0;
       for (const ln of lines) {
         let y = 0;
-        for (const other of allLines) {
+        for (const other of linesAcc) {
           const d = ln.ppm - other.ppm;
           y += (other.weight * gamma * gamma) / (d * d + gamma * gamma);
         }
@@ -414,8 +545,57 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
       tracePath: points.join(' '),
       integralCurvePath: intPoints.join(' '),
       signalPeaks: peaks,
+      allLines: linesAcc,
     };
   }, [spectrum, ppmLeft, ppmRight, d2oShake, plotH, plotW, baselineY]);
+
+  // High-resolution local multiplet inset magnifier for the currently selected signal
+  const insetZoomData = useMemo(() => {
+    const sig = spectrum.signals.find((s) => s.label === selectedSignalLabel);
+    if (!sig || (d2oShake && isExchangeableSignal(sig))) return null;
+    const insetW = 280;
+    const insetH = 84;
+    const padX = 14;
+    const padTopI = 10;
+    const baseYI = insetH - 18;
+    const sigLines = allLines.filter((l) => l.signalLabel === sig.label);
+    const minL = sigLines.length ? Math.min(...sigLines.map((l) => l.ppm)) : sig.ppm;
+    const maxL = sigLines.length ? Math.max(...sigLines.map((l) => l.ppm)) : sig.ppm;
+    const halfSpan = Math.max(0.055, (maxL - minL) * 0.95 + 0.028);
+    const leftP = sig.ppm + halfSpan;
+    const rightP = sig.ppm - halfSpan;
+    const spanI = leftP - rightP;
+    const gammaI = Math.max(0.0009, Math.min(0.0022, spanI * 0.011));
+    const samplesI = 240;
+    const ysI: number[] = [];
+    let maxYI = 0.0001;
+    for (let i = 0; i <= samplesI; i++) {
+      const p = leftP - (i / samplesI) * spanI;
+      let y = 0;
+      for (const ln of allLines) {
+        const d = p - ln.ppm;
+        if (Math.abs(d) > spanI * 1.5) continue;
+        y += (ln.weight * gammaI * gammaI) / (d * d + gammaI * gammaI);
+      }
+      ysI.push(y);
+      if (y > maxYI) maxYI = y;
+    }
+    const pts = ysI.map((y, i) => {
+      const x = padX + (i / samplesI) * (insetW - padX * 2);
+      const py = baseYI - (y / maxYI) * (baseYI - padTopI);
+      return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${py.toFixed(1)}`;
+    });
+    return {
+      signal: sig,
+      path: pts.join(' '),
+      leftP,
+      rightP,
+      insetW,
+      insetH,
+      baseYI,
+      padX,
+    };
+  }, [spectrum.signals, selectedSignalLabel, allLines, d2oShake]);
 
   // Badge positions: peaks closer than one badge width are spread apart (and joined to
   // their peak by a leader line) so labels of nearby signals never overlap.
@@ -558,6 +738,32 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
           >
             <TrendingUp className="w-3.5 h-3.5" />
             积分线
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowInsetZoom((v) => !v)}
+            className={`inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border transition ${
+              showInsetZoom
+                ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200'
+                : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+            }`}
+            title="选中峰时自动显示高分辨局部裂分放大窗"
+          >
+            <Search className="w-3 h-3" />
+            裂分镜
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPeakSpecs((v) => !v)}
+            className={`inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border transition ${
+              showPeakSpecs || revealed
+                ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
+                : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+            }`}
+            title="默认隐藏文字裂分与 J 值避免剧透；点击可切换显示（4 重及以上统一标 m）"
+          >
+            {showPeakSpecs || revealed ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+            {showPeakSpecs || revealed ? '显示 J 值' : '实战盲看'}
           </button>
           <button
             type="button"
@@ -865,12 +1071,96 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
         </svg>
       </div>
 
+      {/* High-Resolution Multiplet Zoom Inset (Hamiltonian + Roofing) */}
+      {showInsetZoom && insetZoomData && (
+        <div className="border-t border-slate-800/90 bg-slate-950/75 px-3.5 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="rounded bg-cyan-500/20 border border-cyan-500/40 px-1.5 py-0.5 font-mono font-bold text-cyan-200">
+                {insetZoomData.signal.label} 局部裂分放大
+              </span>
+              <span className="font-mono text-slate-200">
+                δ {insetZoomData.signal.ppm.toFixed(2)} ppm
+              </span>
+              <span className="font-semibold text-emerald-300">
+                {insetZoomData.signal.integration}H
+              </span>
+              {(showPeakSpecs || revealed) && (
+                <>
+                  <span className="font-mono text-amber-300">
+                    {formatDisplayMultiplicity(insetZoomData.signal.multiplicity, revealed)}
+                  </span>
+                  {insetZoomData.signal.j_values_hz.length > 0 && (
+                    <span className="font-mono text-slate-400">
+                      J = {insetZoomData.signal.j_values_hz.join(', ')} Hz
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-400">
+              量子哈密顿精细裂分窗（δ {insetZoomData.leftP.toFixed(2)} → {insetZoomData.rightP.toFixed(2)} ppm）
+              {!revealed && !showPeakSpecs ? ' · 实战盲看模式：请直接观察峰形裂分，或点右上角「实战盲看」显示 J 值' : ''}
+            </p>
+          </div>
+          <svg
+            viewBox={`0 0 ${insetZoomData.insetW} ${insetZoomData.insetH}`}
+            className="w-full sm:w-[270px] h-[74px] shrink-0 rounded-lg border border-slate-800"
+            style={{ backgroundColor: canvasBg }}
+            aria-label={`${insetZoomData.signal.label} high-resolution multiplet inset`}
+          >
+            <line
+              x1={insetZoomData.padX}
+              y1={insetZoomData.baseYI}
+              x2={insetZoomData.insetW - insetZoomData.padX}
+              y2={insetZoomData.baseYI}
+              stroke={axisLineColor}
+              strokeWidth={1}
+            />
+            <path d={insetZoomData.path} fill="none" stroke={traceColor} strokeWidth={1.7} strokeLinejoin="round" />
+            <text
+              x={insetZoomData.padX}
+              y={insetZoomData.insetH - 4}
+              fill={tickTextColor}
+              fontSize={9}
+              fontFamily="ui-monospace, monospace"
+            >
+              {insetZoomData.leftP.toFixed(2)}
+            </text>
+            <text
+              x={insetZoomData.insetW / 2}
+              y={insetZoomData.insetH - 4}
+              textAnchor="middle"
+              fill={traceColor}
+              fontSize={9}
+              fontFamily="ui-monospace, monospace"
+            >
+              {insetZoomData.signal.ppm.toFixed(2)} ppm
+            </text>
+            <text
+              x={insetZoomData.insetW - insetZoomData.padX}
+              y={insetZoomData.insetH - 4}
+              textAnchor="end"
+              fill={tickTextColor}
+              fontSize={9}
+              fontFamily="ui-monospace, monospace"
+            >
+              {insetZoomData.rightP.toFixed(2)}
+            </text>
+          </svg>
+        </div>
+      )}
+
       {/* Quick Signal Strip with Analyzed Completion Dots */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 bg-slate-950/60 px-4 py-2.5">
-        <span className="text-xs text-slate-400 mr-1">点击选峰 / 双击放大：</span>
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-800 bg-slate-950/60 px-3.5 py-2">
+        <span className="text-[11px] text-slate-400 mr-0.5">选峰 / 双击放大：</span>
         {spectrum.signals.map((sig) => {
           const active = sig.label === selectedSignalLabel;
           const done = analyzedLabels.includes(sig.label);
+          const displayMult = formatDisplayMultiplicity(sig.multiplicity, revealed);
+          const isZoomedOnSignal =
+            ppmLeft - ppmRight <= 1.2 && sig.ppm <= ppmLeft && sig.ppm >= ppmRight;
+          const revealChipMult = revealed || showPeakSpecs || isZoomedOnSignal;
           return (
             <button
               key={sig.id}
@@ -880,7 +1170,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
                 onLogEvent?.('signal_chip_click', { label: sig.label });
               }}
               onDoubleClick={() => zoomAround(sig.ppm, 0.32)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition ${
                 active
                   ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200 shadow-sm'
                   : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
@@ -890,9 +1180,13 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
               <span className="font-semibold text-cyan-300">{sig.label}</span>
               <span className="font-mono text-slate-200">δ {sig.ppm.toFixed(2)}</span>
               <span className="text-emerald-300">{sig.integration}H</span>
-              <span className="text-amber-300 font-mono">{sig.multiplicity}</span>
-              {sig.j_values_hz.length > 0 && (
-                <span className="text-slate-400 font-mono">J={sig.j_values_hz.join(', ')}Hz</span>
+              {revealChipMult && (
+                <>
+                  <span className="text-amber-300 font-mono">{displayMult}</span>
+                  {sig.j_values_hz.length > 0 && displayMult !== 'm' && (
+                    <span className="text-slate-400 font-mono">J={sig.j_values_hz.join(', ')}Hz</span>
+                  )}
+                </>
               )}
             </button>
           );

@@ -3,6 +3,7 @@ import {
   Activity,
   BookOpen,
   Bot,
+  ChevronDown,
   Compass,
   Check,
   Copy,
@@ -14,6 +15,7 @@ import {
   Lock,
   LayoutDashboard,
   Moon,
+  Sparkles,
   Sun,
   UserCircle2,
   UserPlus,
@@ -70,6 +72,7 @@ export function App() {
   const [loggingIn, setLoggingIn] = useState(false);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       return localStorage.getItem('chemreverse_theme') === 'light' ? 'light' : 'dark';
@@ -289,16 +292,20 @@ export function App() {
     setActiveTab('case');
   };
 
-  const navItems: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
+  const primaryNavItems: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
     { key: 'dashboard', label: '学习主页', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { key: 'path', label: '知识体系', icon: <Compass className="w-4 h-4" /> },
     { key: 'case', label: 'CASE 解谱', icon: <FlaskConical className="w-4 h-4" /> },
-    { key: 'blitz', label: '闪电战', icon: <Zap className="w-4 h-4" /> },
-    { key: 'spinlab', label: '量子模拟', icon: <Waves className="w-4 h-4" /> },
+    { key: 'path', label: '知识体系', icon: <Compass className="w-4 h-4" /> },
     { key: 'tutor', label: 'AI 导师', icon: <Bot className="w-4 h-4" /> },
     { key: 'profile', label: '知识画像', icon: <UserCircle2 className="w-4 h-4" /> },
-    { key: 'teacher', label: '教师端', icon: <GraduationCap className="w-4 h-4" /> },
   ];
+
+  const moreNavItems: Array<{ key: TabKey; label: string; desc: string; icon: React.ReactNode }> = [
+    { key: 'blitz', label: '闪电战', desc: '60秒位移与裂分速答', icon: <Zap className="w-4 h-4 text-amber-400" /> },
+    { key: 'spinlab', label: '量子模拟', desc: '精确自旋哈密顿实验室', icon: <Waves className="w-4 h-4 text-cyan-400" /> },
+    { key: 'teacher', label: '教师端', desc: '班级学情与薄弱点统计', icon: <GraduationCap className="w-4 h-4 text-indigo-400" /> },
+  ];
+  const isMoreActive = moreNavItems.some((m) => m.key === activeTab);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
@@ -408,41 +415,109 @@ export function App() {
             </span>
           </div>
         </div>
-        {/* Tabs get their own full-width row: seven tabs never fit beside the brand and
-            controls, and a clipped first/last tab is easy to miss. Scrolls on phones. */}
+        {/* Consolidated 5-tab primary navigation + collapsible Lab/More menu */}
         <nav
           aria-label="主导航"
           data-tour="nav"
-          className="max-w-7xl mx-auto px-2 sm:px-6 flex items-end gap-0.5 sm:gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="max-w-7xl mx-auto px-2 sm:px-6 flex items-end gap-0.5 sm:gap-1"
         >
-          {navItems.map((item) => {
-            const active = activeTab === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                data-tour={`tab-${item.key}`}
-                onClick={() => setActiveTab(item.key)}
-                aria-current={active ? 'page' : undefined}
-                ref={active ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
-                className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm font-medium transition shrink-0 rounded-t-lg ${
-                  active ? 'text-cyan-300' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
-                }`}
-              >
-                {item.icon}
-                {item.label}
-                <span
+          <div className="flex items-end gap-0.5 sm:gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {primaryNavItems.map((item) => {
+              const active = activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  data-tour={`tab-${item.key}`}
+                  onClick={() => {
+                    setActiveTab(item.key);
+                    setMoreMenuOpen(false);
+                  }}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm font-medium transition shrink-0 rounded-t-lg ${
+                    active ? 'text-cyan-300' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
+                  }`}
+                >
+                  {item.icon}
+                  {item.label}
+                  <span
+                    aria-hidden
+                    className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full transition ${active ? 'bg-cyan-400' : 'bg-transparent'}`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative ml-auto shrink-0">
+            <button
+              type="button"
+              data-tour="tab-blitz"
+              onClick={() => setMoreMenuOpen((v) => !v)}
+              className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm font-medium transition rounded-t-lg ${
+                isMoreActive || moreMenuOpen
+                  ? 'text-cyan-300'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
+              }`}
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>
+                {isMoreActive
+                  ? moreNavItems.find((m) => m.key === activeTab)?.label
+                  : '实验室'}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5" />
+              <span
+                aria-hidden
+                className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full transition ${isMoreActive ? 'bg-cyan-400' : 'bg-transparent'}`}
+              />
+            </button>
+
+            {moreMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-30"
+                  onClick={() => setMoreMenuOpen(false)}
                   aria-hidden
-                  className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full transition ${active ? 'bg-cyan-400' : 'bg-transparent'}`}
                 />
-              </button>
-            );
-          })}
+                <div className="absolute right-0 mt-1 w-56 rounded-xl border border-slate-800 bg-slate-900/95 p-1.5 shadow-2xl z-40 backdrop-blur">
+                  {moreNavItems.map((m) => {
+                    const active = activeTab === m.key;
+                    return (
+                      <button
+                        key={m.key}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(m.key);
+                          setMoreMenuOpen(false);
+                        }}
+                        className={`w-full text-left flex items-start gap-2.5 rounded-lg px-3 py-2 transition ${
+                          active
+                            ? 'bg-cyan-500/15 text-cyan-200'
+                            : 'text-slate-200 hover:bg-slate-800/80'
+                        }`}
+                      >
+                        <span className="mt-0.5 shrink-0">{m.icon}</span>
+                        <div>
+                          <div className="text-xs font-semibold">{m.label}</div>
+                          <div className="text-[11px] text-slate-400">{m.desc}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
         </nav>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+      <main
+        className={`flex-1 w-full mx-auto px-4 sm:px-6 py-5 ${
+          activeTab === 'case' ? 'max-w-[1440px]' : 'max-w-7xl'
+        }`}
+      >
         {activeTab === 'dashboard' && (
           <DashboardPage
             studentId={studentId}

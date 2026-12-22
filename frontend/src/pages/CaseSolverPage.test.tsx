@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { AttemptResult, CaseDetail } from '../types/nmr';
 
 // The SVG spectrum and the sketcher are exercised in the browser; here they are stubs
@@ -47,6 +47,7 @@ vi.mock('../api/client', () => ({
     getCaseDetail: vi.fn(async () => DETAIL),
     inspectSmiles: vi.fn(async () => null),
     getSmilesSvgUrl: () => 'data:image/svg+xml,',
+    getInteractiveMoleculeMap: vi.fn(async () => null),
     getTutorHistory: vi.fn(async () => ({ messages: [] })),
     submitCaseAttempt: (id: number, p: unknown) => submit(id, p),
   },
@@ -57,23 +58,23 @@ import { CaseSolverPage } from './CaseSolverPage';
 describe('CaseSolverPage', () => {
   beforeEach(() => submit.mockClear());
 
-  it('analyses peaks with the navigator, submits, and shows the named result', async () => {
+  it('allows direct structure submission and optional collapsible peak helper', async () => {
     render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
     await screen.findByText('乙酸乙酯');
 
-    // Peak navigator: starts on H-a, "下一峰" moves to H-b.
+    // Direct structure submission is immediately visible without navigating mandatory stages.
+    expect(screen.getByAltText('候选结构 A')).toBeInTheDocument();
+
+    // Open optional collapsible scaffolding drawer to log a peak analysis.
+    fireEvent.click(screen.getByRole('button', { name: /辅助解谱工具箱/ }));
     expect(screen.getByText(/当前选中/).textContent).toContain('H-a');
     fireEvent.click(screen.getByRole('button', { name: /下一峰/ }));
     expect(screen.getByText(/当前选中/).textContent).toContain('H-b');
     fireEvent.change(screen.getByPlaceholderText('例如 3'), { target: { value: '3' } });
 
-    // Bottom bar (below xl): progress shows 1 of 3 peaks analysed; go to step 3.
-    const bar = screen.getByRole('navigation', { name: '解谱步骤' });
-    expect(within(bar).getByText('1/3')).toBeInTheDocument();
-    fireEvent.click(within(bar).getByRole('button', { name: /提交结构/ }));
-
+    // Select candidate A and submit directly from the right pane.
     fireEvent.click(screen.getByAltText('候选结构 A').closest('button')!);
-    fireEvent.click(screen.getByRole('button', { name: /提交解谱/ }));
+    fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
 
     await screen.findByText(/解谱成功！目标分子：ethyl acetate/);
     const payload = submit.mock.calls[0][1] as { submitted_option_id: string; signal_analyses: Array<{ signal_label: string; integration_guess: number }> };
@@ -87,15 +88,11 @@ describe('CaseSolverPage', () => {
     expect(screen.getByText('乙基').tagName).toBe('STRONG');
   });
 
-  it('opens the tutor as a bottom sheet and closes it with Escape', async () => {
+  it('switches cleanly between Submit and AI Tutor tabs in the right workspace', async () => {
     render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
     await screen.findByText('乙酸乙酯');
-    expect(screen.queryByRole('dialog', { name: 'AI 导师' })).toBeNull();
-    fireEvent.click(within(screen.getByRole('navigation', { name: '解谱步骤' })).getByRole('button', { name: /AI 导师/ }));
-    expect(screen.getByRole('dialog', { name: 'AI 导师' })).toBeInTheDocument();
-    expect(document.body.style.overflow).toBe('hidden');
-    fireEvent.keyDown(window, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'AI 导师' })).toBeNull());
-    expect(document.body.style.overflow).toBe('');
+    const bar = screen.getByRole('navigation', { name: '解谱快捷栏' });
+    fireEvent.click(within(bar).getByRole('button', { name: /AI 导师/ }));
+    expect(screen.getByText(/AI 氢谱私人导师/)).toBeInTheDocument();
   });
 });

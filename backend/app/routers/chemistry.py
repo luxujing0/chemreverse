@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from ..chemistry.validator import (
     RDKIT_AVAILABLE,
+    build_interactive_molecule_map,
     calculate_ihd,
     canonicalize_smiles,
     get_molecular_formula,
@@ -77,3 +78,28 @@ def inspect_smiles(smiles: str = Query(..., min_length=1)):
         "svg": svg,
         "message": f"合法分子结构：{formula}（IHD = {ihd}）",
     }
+
+
+class MoleculeMapRequest(BaseModel):
+    smiles: str
+    signals: list[dict[str, Any]] = []
+    width: int = 440
+    height: int = 280
+    theme: str = "dark"
+
+
+@router.post("/molecule-map")
+def get_interactive_molecule_map(req: MoleculeMapRequest):
+    w = max(200, min(720, req.width))
+    h = max(160, min(520, req.height))
+    theme = "light" if req.theme == "light" else "dark"
+    data = build_interactive_molecule_map(
+        smiles=req.smiles,
+        signals=req.signals,
+        width=w,
+        height=h,
+        theme=theme,
+    )
+    if not data:
+        raise HTTPException(status_code=400, detail="无法生成可交互分子原子坐标图")
+    return data

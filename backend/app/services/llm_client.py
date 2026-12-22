@@ -62,9 +62,25 @@ class CallBudget:
 
 
 class LLMClient:
-    def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None):
+    def __init__(
+        self,
+        api_key: Optional[str] = None,
+        model: Optional[str] = None,
+        openai_api_key: Optional[str] = None,
+        openai_base_url: Optional[str] = None,
+        openai_model: Optional[str] = None,
+    ):
         self.api_key = (api_key if api_key is not None else settings.GEMINI_API_KEY).strip()
         self.model = (model if model is not None else settings.GEMINI_MODEL).strip()
+        self.openai_api_key = (
+            openai_api_key if openai_api_key is not None else settings.OPENAI_API_KEY
+        ).strip()
+        self.openai_base_url = (
+            openai_base_url if openai_base_url is not None else settings.OPENAI_BASE_URL
+        ).strip().rstrip("/")
+        self.openai_model = (
+            openai_model if openai_model is not None else settings.OPENAI_MODEL
+        ).strip()
         self.budget = CallBudget(
             per_key_per_minute=settings.LLM_PER_STUDENT_PER_MINUTE,
             global_per_minute=settings.LLM_GLOBAL_PER_MINUTE,
@@ -73,7 +89,38 @@ class LLMClient:
 
     @property
     def is_configured(self) -> bool:
-        return bool(self.api_key)
+        return bool(self.api_key or self.openai_api_key)
+
+    def _call_openai_compat(self, system_prompt: str, user_prompt: str) -> Optional[tuple[str, str]]:
+        if not self.openai_api_key:
+            return None
+        url = f"{self.openai_base_url}/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {self.openai_api_key}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "model": self.openai_model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": 0.4,
+            "max_tokens": 900,
+        }
+        try:
+            with httpx.Client(timeout=22.0) as client:
+                resp = client.post(url, json=payload, headers=headers)
+                resp.raise_for_status()
+                data = resp.json()
+                choices = data.get("choices", [])
+                if choices:
+                    text = (choices[0].get("message", {}).get("content") or "").strip()
+                    if text:
+                        return text, self.openai_model
+        except Exception:
+            pass
+        return None
 
     def generate(
         self,
@@ -84,40 +131,47 @@ class LLMClient:
     ) -> tuple[str, str]:
         """
         Returns (response_text, model_used).
-        Falls back cleanly to fallback_text when API key is missing, the call budget is
-        exhausted, or the Gemini call fails.
+        Uses Gemini if GEMINI_API_KEY is set, otherwise OpenAI-compatible endpoint
+        (DeepSeek / Qwen / OpenAI) if OPENAI_API_KEY is set. Falls back cleanly on
+        missing key, exhausted budget, or API error.
         """
         if not self.is_configured:
             return fallback_text, "pedagogical_rule_engine"
         if not self.budget.try_acquire(rate_key):
             return fallback_text, "pedagogical_rule_engine_rate_limited"
 
-        # The key goes in a header, not the query string, so it never appears in URLs
-        # that proxies, error messages or access logs may record.
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
-        headers = {"x-goog-api-key": self.api_key}
-        payload = {
-            "system_instruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": {
-                "temperature": 0.4,
-                "maxOutputTokens": 900,
-            },
-        }
-        try:
-            with httpx.Client(timeout=18.0) as client:
-                resp = client.post(url, json=payload, headers=headers)
-                resp.raise_for_status()
-                data = resp.json()
-                candidates = data.get("candidates", [])
-                if candidates:
-                    parts = candidates[0].get("content", {}).get("parts", [])
-                    text = "".join(p.get("text", "") for p in parts).strip()
-                    if text:
-                        return text, self.model
-        except Exception:
-            # Never crash the learning flow on external API failure
-            pass
+        if self.api_key:
+            # The key goes in a header, not the query string, so it never appears in URLs
+            # that proxies, error messages or access logs may record.
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+            headers = {"x-goog-api-key": self.api_key}
+            payload = {
+                "system_instruction": {"parts": [{"text": system_prompt}]},
+                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+                "generationConfig": {
+                    "temperature": 0.4,
+                    "maxOutputTokens": 900,
+                },
+            }
+            try:
+                with httpx.Client(timeout=18.0) as client:
+                    resp = client.post(url, json=payload, headers=headers)
+                    resp.raise_for_status()
+                    data = resp.json()
+                    candidates = data.get("candidates", [])
+                    if candidates:
+                        parts = candidates[0].get("content", {}).get("parts", [])
+                        text = "".join(p.get("text", "") for p in parts).strip()
+                        if text:
+                            return text, self.model
+            except Exception:
+                # Fall through to OpenAI-compatible or rule-based fallback
+                pass
+
+        if self.openai_api_key:
+            res = self._call_openai_compat(system_prompt, user_prompt)
+            if res is not None:
+                return res
 
         return fallback_text, "pedagogical_rule_engine_fallback"
 

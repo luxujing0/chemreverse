@@ -173,6 +173,37 @@ export const api = {
   getSmilesSvgUrl: (smiles: string, w = 220, h = 120) =>
     `${API_BASE}/chemistry/svg?smiles=${encodeURIComponent(smiles)}&w=${w}&h=${h}`,
 
+  getInteractiveMoleculeMap: (
+    smiles: string,
+    signals: Array<{
+      label: string;
+      ppm: number;
+      integration: number;
+      coupled_to: string[];
+    }>,
+    width = 440,
+    height = 280,
+    theme: 'dark' | 'light' = 'dark'
+  ) =>
+    request<{
+      svg: string;
+      width: number;
+      height: number;
+      atoms: Array<{
+        atom_idx: number;
+        symbol: string;
+        x: number;
+        y: number;
+        num_h: number;
+        signal_label: string | null;
+      }>;
+      signal_atom_map: Record<string, number[]>;
+      coupled_atom_map: Record<string, number[]>;
+    }>('/chemistry/molecule-map', {
+      method: 'POST',
+      body: JSON.stringify({ smiles, signals, width, height, theme }),
+    }),
+
   getDashboard: (studentId = 1) =>
     request<DashboardData>(`/students/${studentId}/dashboard`),
 
