@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from ..models import Attempt, Case, Spectrum, Student
 from ..retired_cases import RETIRED_CODES
-from .provenance import redact_source_ids
+from .provenance import practice_title
 
 # Students are in China: days roll over at Beijing midnight, not UTC midnight.
 LOCAL_TZ = timezone(timedelta(hours=8))
@@ -119,8 +119,8 @@ class Achievement:
 
 ACHIEVEMENTS: list[Achievement] = [
     Achievement("first_solve", "🧪", "初见氢谱", "第一次解出一张谱图"),
-    Achievement("no_hint", "🕵️", "独立侦探", "不看提示，按本题的评分要求通过一次练习"),
-    Achievement("sketcher", "✍️", "自主构建", "不选候选卡，手绘或输入 SMILES 通过一次练习"),
+    Achievement("no_hint", "🕵️", "独立侦探", "首次解出一道题，且此前未看过本题提示"),
+    Achievement("sketcher", "✍️", "自主构建", "未看完整讲解，用手绘或 SMILES 首次解出一道题"),
     Achievement("persistent", "💪", "百折不挠", "在同一题答错两次以上后最终解出"),
     Achievement("daily", "📅", "每日一谱", "当天解出每日挑战题"),
     Achievement("experimental_5", "🔬", "真实世界", "解出 5 张真实实验谱", 5),
@@ -134,7 +134,7 @@ ACHIEVEMENTS: list[Achievement] = [
 
 def _progress(db: Session, student_id: int) -> dict[str, int]:
     attempts = (
-        db.query(Attempt.case_id, Attempt.is_correct, Attempt.hints_used, Attempt.submitted_option_id,
+        db.query(Attempt.case_id, Attempt.is_correct, Attempt.hints_used, Attempt.max_hint_level, Attempt.submitted_option_id,
                  Attempt.created_at, Case.difficulty, Spectrum.data_source_type)
         .outerjoin(Case, Case.id == Attempt.case_id)
         .outerjoin(Spectrum, Spectrum.case_id == Case.id)
@@ -155,15 +155,16 @@ def _progress(db: Session, student_id: int) -> dict[str, int]:
         if not a.is_correct:
             wrong_before[a.case_id] = wrong_before.get(a.case_id, 0) + 1
             continue
-        if a.difficulty is not None:
+        # Hint counts reset after a solve, when the answer is already visible.
+        if a.difficulty is not None and a.case_id not in solved:
             solved.add(a.case_id)
             levels.add(a.difficulty)
             if a.data_source_type == "experimental_nmrexp":
                 experimental.add(a.case_id)
-        if a.hints_used == 0:
-            p["no_hint"] = 1
-        if not a.submitted_option_id:
-            p["sketcher"] = 1
+            if a.hints_used == 0 and a.max_hint_level == 0:
+                p["no_hint"] = 1
+            if not a.submitted_option_id and a.max_hint_level < 4:
+                p["sketcher"] = 1
         if wrong_before.get(a.case_id, 0) >= 2:
             p["persistent"] = 1
         if not p["daily"] and _daily_id(daily_ids, day) == a.case_id:
@@ -219,7 +220,7 @@ def daily_challenge(db: Session, student_id: int) -> dict | None:
         "date": today.isoformat(),
         "case_id": case.id,
         "case_code": case.code,
-        "title": redact_source_ids(case.title),
+        "title": practice_title(case.code, case.title),
         "difficulty": case.difficulty,
         "bonus_xp": XP_DAILY_BONUS,
         "solved_today": solved_today,

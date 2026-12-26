@@ -27,7 +27,7 @@ from ..services.adaptive_engine import (
 from ..services import gamification, ratelimit
 from ..services.micro_lessons import get_micro_lesson
 from ..retired_cases import RETIRED_CODES
-from ..services.provenance import redact_source_ids
+from ..services.provenance import practice_title
 from ..services.stereo_grading import assessed_topics, discard_retries
 from ..services.access import (
     DEMO_USERNAMES,
@@ -305,10 +305,20 @@ def _build_mastery_list(db: Session, student_id: int) -> list[dict]:
 
 
 def _recent_attempts(db: Session, student_id: int, limit: int, *, include_hint_level: bool = False) -> list[dict]:
+    def public_assessment(saved) -> dict:
+        # Legacy attempts have no evidence snapshot. Never infer one from their score.
+        if not isinstance(saved, dict) or not isinstance(saved.get("counted"), list):
+            return {}
+        kind = saved.get("kind")
+        if kind not in ("first", "assisted", "retry", "correction", "walkthrough", "review"):
+            return {}
+        return {"assessment": {"kind": kind, "count": len(saved["counted"])}}
+
     # Keep withdrawn attempts in history but never reveal the paper identifier.
     rows = (
         db.query(Attempt.id, Attempt.case_id, Attempt.is_correct, Attempt.score, Attempt.hints_used,
-                 Attempt.max_hint_level, Attempt.created_at, Case.code, Case.title)
+                 Attempt.max_hint_level, Attempt.created_at, Case.code, Case.title,
+                 Attempt.diagnosis_summary["assessment"].label("assessment"))
         .outerjoin(Case, Case.id == Attempt.case_id)
         .filter(Attempt.student_id == student_id)
         .order_by(Attempt.created_at.desc(), Attempt.id.desc())
@@ -319,11 +329,12 @@ def _recent_attempts(db: Session, student_id: int, limit: int, *, include_hint_l
             "id": a.id,
             "case_id": a.case_id,
             "case_code": a.code or "",
-            "case_title": redact_source_ids(a.title) or "",
+            "case_title": practice_title(a.code, a.title) or "",
             "retired": a.code is None or a.code in RETIRED_CODES,
             "is_correct": a.is_correct,
             "score": a.score,
             "hints_used": a.hints_used,
+            **public_assessment(a.assessment),
             **({"max_hint_level": a.max_hint_level} if include_hint_level else {}),
             "created_at": a.created_at,
         }
@@ -435,7 +446,7 @@ def get_learning_path(
             {
                 "id": c.id,
                 "code": c.code,
-                "title": redact_source_ids(c.title),
+                "title": practice_title(c.code, c.title),
                 "difficulty": c.difficulty,
                 "formula": c.formula,
                 "solved": c.id in solved_ids,
@@ -547,7 +558,7 @@ def get_error_notebook(
                     "id": err.id,
                     "case_id": err.case_id,
                     "case_code": case_code or "",
-                    "case_title": redact_source_ids(case_title) or "",
+                    "case_title": practice_title(case_code, case_title) or "",
                     "retired": case_code is None or case_code in RETIRED_CODES,
                     "error_type": err.error_type,
                     "severity": err.severity,

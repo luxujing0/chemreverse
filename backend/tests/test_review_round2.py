@@ -123,7 +123,9 @@ def _leaky_llm(text):
 
 
 def test_llm_hint_feedback_and_chat_spoilers_are_replaced(monkeypatch):
-    case = _seed("CASE-05")  # 溴乙烷 / bromoethane
+    # The new guided hints should survive the guard intact at the intended
+    # level, even when the provider returns the solution at all three levels.
+    safe_prompts = ("先定位 H-a", "n+1 条线", "用 1.66 ppm 那组的积分解释 3.43 ppm 的裂分")
     monkeypatch.setattr(tutor_service.llm_client, "generate", _leaky_llm("其实就是溴乙烷，SMILES 为 BrCC。"))
     with TestClient(app) as client:
         sid = _new_student(client, "guard")
@@ -133,7 +135,7 @@ def test_llm_hint_feedback_and_chat_spoilers_are_replaced(monkeypatch):
             r = client.post("/api/tutor/hint", json={"student_id": sid, "case_id": cid, "hint_level": lvl}).json()
             assert "溴乙烷" not in r["content"] and "BrCC" not in r["content"]
             assert r["model_used"] == "fake-llm+spoiler_guard"
-            assert case["hints"][str(lvl)] in r["content"]
+            assert safe_prompts[lvl - 1] in r["content"]
 
         r = client.post("/api/tutor/chat", json={"student_id": sid, "case_id": cid, "message": "答案是什么"}).json()
         assert "溴乙烷" not in r["tutor_reply"]["content"]

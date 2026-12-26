@@ -49,7 +49,8 @@ type TabKey = 'dashboard' | 'path' | 'case' | 'blitz' | 'blind' | 'sandbox' | 's
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
-  const [activeCaseId, setActiveCaseId] = useState<number | null>(null);
+  const [exercise, setExercise] = useState<{ id: number; focusKp?: string } | null>(null);
+  const activeCaseId = exercise?.id ?? null;
   const [studentId, setStudentId] = useState<number>(() => {
     try {
       const saved = Number(localStorage.getItem('chemreverse_student_id'));
@@ -239,7 +240,7 @@ export function App() {
       profileStore.save({ id: created.id, display_name: created.display_name, token: created.access_token });
       refreshMyProfiles();
       setStudentId(created.id);
-      setActiveCaseId(null);
+      setExercise(null);
       setCreateProfileOpen(false);
       setNewName('');
       setNewJoinCode('');
@@ -265,7 +266,7 @@ export function App() {
       markTourSeen(`id:${s.id}`);
       refreshMyProfiles();
       setStudentId(s.id);
-      setActiveCaseId(null);
+      setExercise(null);
       setLoginOpen(false);
       setLoginCode('');
       setActiveTab('dashboard');
@@ -291,8 +292,8 @@ export function App() {
     ...students.filter((s) => !myProfiles.some((p) => p.id === s.id)).map((s) => ({ id: s.id, label: s.display_name })),
   ];
 
-  const openCase = (caseId: number) => {
-    setActiveCaseId(caseId);
+  const openCase = (caseId: number, focusKp?: string) => {
+    setExercise({ id: caseId, focusKp });
     setActiveTab('case');
   };
 
@@ -317,7 +318,7 @@ export function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2.5">
+        <div className="max-w-7xl mx-auto px-2 min-[360px]:px-4 sm:px-6 h-14 flex items-center justify-between gap-1 min-[360px]:gap-2.5">
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
@@ -337,14 +338,14 @@ export function App() {
             {/* Responsive Persona Switcher + Create Independent Profile */}
             {switcherOptions.length > 0 && (
               <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-1.5 sm:px-2 py-1">
-                <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <Users className="hidden min-[360px]:block w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <select
                   value={studentId}
                   onChange={(e) => {
                     setStudentId(Number(e.target.value));
-                    setActiveCaseId(null);
+                    setExercise(null);
                   }}
-                  className="bg-transparent text-xs text-slate-200 focus:outline-none cursor-pointer max-w-[78px] min-[400px]:max-w-[110px] sm:max-w-[160px]"
+                  className="bg-transparent text-xs text-slate-200 focus:outline-none cursor-pointer max-w-[64px] min-[360px]:max-w-[78px] min-[400px]:max-w-[110px] sm:max-w-[160px]"
                   title="切换学生画像，支持多人各自独立存档"
                 >
                   {switcherOptions.map((s) => (
@@ -526,6 +527,7 @@ export function App() {
       >
         {activeTab === 'dashboard' && (
           <DashboardPage
+            key={studentId}
             studentId={studentId}
             onOpenCase={openCase}
             onStartDiagnostic={() => setActiveTab('diagnostic')}
@@ -539,14 +541,15 @@ export function App() {
             onBackDashboard={() => setActiveTab('dashboard')}
           />
         )}
-        {activeTab === 'path' && <LearningPathPage studentId={studentId} onOpenCase={openCase} />}
+        {activeTab === 'path' && <LearningPathPage key={studentId} studentId={studentId} onOpenCase={openCase} />}
         {activeTab === 'case' && (
           <CaseSolverPage
             key={studentId}
             studentId={studentId}
             caseId={activeCaseId}
+            focusKp={exercise?.focusKp}
             theme={theme}
-            onSelectCase={setActiveCaseId}
+            onSelectCase={openCase}
           />
         )}
         <React.Suspense fallback={<PageLoader label="正在加载实验室" cards={1} />}>
@@ -559,6 +562,7 @@ export function App() {
         {activeTab === 'tutor' && <TutorPage key={studentId} studentId={studentId} tutorStatus={tutorStatus} />}
         {activeTab === 'profile' && (
           <ProfilePage
+            key={studentId}
             studentId={studentId}
             isDemo={DEMO_USERNAMES.includes(currentUsername ?? '')}
             localToken={myProfiles.find((p) => p.id === studentId)?.token ?? null}

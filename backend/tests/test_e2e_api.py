@@ -58,6 +58,22 @@ def test_rdkit_canonical_matching():
     assert res_iso.formula_match is True
 
 
+@pytest.mark.parametrize("smiles", ["CCCl", "C[C@H](O)F", "C/C=C/C", "C/C=C\\C", "c1ccccc1"])
+def test_inspect_returns_editable_2d_structure_without_changing_identity(smiles):
+    from rdkit import Chem
+
+    # The editor reads coordinates and stereo bonds, without a second SMILES parser.
+    data = TestClient(app).get("/api/chemistry/inspect", params={"smiles": smiles}).json()
+    restored = Chem.MolFromMolBlock(data["mol_block"])
+    assert restored is not None and not restored.GetConformer().Is3D()
+    assert Chem.MolToSmiles(restored) == Chem.MolToSmiles(Chem.MolFromSmiles(smiles))
+
+
+def test_invalid_sketch_cannot_restore_a_previous_preview():
+    data = TestClient(app).get("/api/chemistry/inspect", params={"smiles": "C("}).json()
+    assert not data["valid"] and data["mol_block"] is None
+
+
 def test_full_adaptive_learning_loop():
     with TestClient(app) as client:
         # 1. Health check

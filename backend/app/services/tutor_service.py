@@ -17,7 +17,9 @@ from .llm_client import llm_client
 from .micro_lessons import FIRST_ORDER_RULE, get_micro_lesson
 from .carbon_spectra import carbon_spectrum
 from .nmrexp_parser import FOLDED_MULTIPLETS, fold_peak_text
-from .provenance import redact_source_ids
+from .provenance import practice_title
+from .reading_checks import reading_check
+from .reading_hints import reading_hint
 from .spoiler_guard import guard_reply
 from .stereo_grading import review_note
 
@@ -73,6 +75,7 @@ def served_hint_stats(db: Session, student_id: int, case_id: int) -> tuple[int, 
     q = db.query(func.count(TutorConversation.id), func.max(TutorConversation.hint_level)).filter(
         TutorConversation.student_id == student_id,
         TutorConversation.case_id == case_id,
+        TutorConversation.role == "tutor",
         TutorConversation.message_type == "hint",
     )
     if last_solved is not None:
@@ -142,8 +145,13 @@ def generate_progressive_hint(
             )
 
     if hint_level < 4:
+        if check := reading_check(case):
+            base_hint = reading_hint(case.code, check, hint_level)
         base_hint = fold_peak_text(base_hint)
-        spoiler_rule = "不得透露目标分子名称、SMILES、文献 DOI 或指定信号间的偶合配对。只按指定层级引导思考。"
+        spoiler_rule = (
+            "不得透露目标分子名称、SMILES、文献 DOI 或指定信号间的偶合配对。"
+            "只按指定层级引导思考，不要替学生完成读谱小题或说出复杂多重峰的精确裂分。"
+        )
     else:
         spoiler_rule = "现在学生请求第 4 级完整讲解，请清晰给出完整推导步骤、分子结构及每个信号的归属。"
         if note := review_note(case):
@@ -158,7 +166,7 @@ def generate_progressive_hint(
     )
     user_prompt = (
         f"【学生画像】{student_ctx}\n"
-        f"【当前案件】{case.code} {redact_source_ids(case.title)} | 分子式 {case.formula} | IHD={case.degree_of_unsaturation}\n"
+        f"【当前案件】{case.code} {practice_title(case.code, case.title)} | 分子式 {case.formula} | IHD={case.degree_of_unsaturation}\n"
         f"【谱图信号】{signal_desc}\n"
         f"【学生当前思路】{reasoning_text or '尚未填写'}\n"
         f"【请求层级】{level_title}\n"
@@ -203,7 +211,7 @@ def generate_attempt_feedback(
 ) -> tuple[str, str]:
     student_ctx = _student_context_summary(db, student.id)
 
-    correct_lines = "\n".join(f"- {c}" for c in diagnosis.correct_judgments) or "- 尚未提交分步信号分析"
+    correct_lines = "\n".join(f"- {c}" for c in diagnosis.correct_judgments) or "- 暂无可确认的判断"
     error_lines = (
         "\n".join(
             f"- [{e.knowledge_point_code} | {'持续薄弱点' if e.severity == 'recurring_gap' else '偶发失误'}] {e.detail}"
@@ -212,31 +220,32 @@ def generate_attempt_feedback(
         or "- 无明显错误"
     )
 
-    if is_correct:
-        if connectivity_only:
-            verdict = "连接方式通过，立体标注未评分。请对照参考图查看判分依据。"
-        elif stereo_note:
-            verdict = "解谱成功！结构判定通过。复盘展示参考结构和本题的立体判分依据。"
-        else:
-            verdict = f"解谱成功！你正确推断出 {case.target_name_zh} ({case.target_name_en})。"
-        fallback = (
-            f"{verdict}过程得分 {diagnosis.process_score} 分。\n\n"
-            f"做得好的地方：\n{correct_lines}\n\n"
-            f"复习建议：可以把每个信号的位移区间和裂分原因再口头复述一遍，巩固迁移能力。"
-        )
+    # Keep the offline tutor action-oriented. The verdict page already
+    # displays the complete, deterministic list of findings and changes.
+    if connectivity_only:
+        verdict = "连接方式通过，立体标注未评分。请对照参考图查看判分依据。"
+    elif is_correct and stereo_note:
+        verdict = "结构判定通过。对照参考结构，区分谱图能支持的构型和文献中的标注。"
+    elif is_correct:
+        verdict = "结构正确。"
     else:
-        recurring = [e for e in diagnosis.errors if e.severity == "recurring_gap"]
-        rec_note = (
-            f"\n\n⚠️ 导师特别提醒：系统注意到你在「{recurring[0].knowledge_point_code}」上连续出现同类错误，这属于持续性知识漏洞而非偶然笔误。建议先点击【提示 2】复习概念，再重新观察谱图。"
-            if recurring
-            else "\n\n下一步建议：不要急于看答案，先针对上述错误点点击谱图信号放大核对，或使用【提示 1 / 提示 2】逐步修正。"
-        )
-        fallback = (
-            f"本次提交尚未完全匹配目标结构（过程得分 {diagnosis.process_score} 分）。\n\n"
-            f"你判断正确的部分：\n{correct_lines}\n\n"
-            f"需要修正的诊断点：\n{error_lines}"
-            f"{rec_note}"
-        )
+        verdict = "结构还需要核对。"
+
+    peak_error = next((e for e in diagnosis.errors if e.signal_label), None)
+    if peak_error:
+        if peak_error.count_lines:
+            next_step = f"回看 {peak_error.signal_label} 的局部放大图，先逐条数线，再用一阶裂分规则检验邻氢数。"
+        else:
+            next_step = f"先回看 {peak_error.signal_label}，把实际读数和你的判断逐项对照。"
+    elif diagnosis.errors:
+        next_step = diagnosis.errors[0].detail
+    elif not diagnosis.kp_outcomes:
+        next_step = "试着挑一组最能区分候选结构的峰，说明它排除了哪种连接方式。下题可以用逐峰笔记记录判断。"
+    else:
+        next_step = "换一张谱，试着先读出最有辨识度的一组信号，再用其他峰检验你的判断。"
+    if any(e.severity == "recurring_gap" for e in diagnosis.errors):
+        next_step += "最近有同类失误，可以先做一次专项微课。"
+    fallback = verdict + next_step
 
     spoiler_guard = (
         "学生已答对，可以完整总结目标分子的结构特征。"
@@ -253,12 +262,13 @@ def generate_attempt_feedback(
     )
     user_prompt = (
         f"【学生画像】{student_ctx}\n"
-        f"【案件】{case.code} {redact_source_ids(case.title)} ({case.formula}, IHD={case.degree_of_unsaturation})\n"
+        f"【案件】{case.code} {practice_title(case.code, case.title)} ({case.formula}, IHD={case.degree_of_unsaturation})\n"
         f"【判分结果】{'仅连接方式通过' if connectivity_only else '正确' if is_correct else '错误'} | 过程得分 {diagnosis.process_score}\n"
         f"【学生推理说明】{reasoning_text or '未填写'}\n"
         f"【正确判断】\n{correct_lines}\n"
         f"【诊断错误】\n{error_lines}\n"
-        "请分点输出：1) 肯定正确判断；2) 剖析错误原因与涉及知识点；3) 给出下一步改进建议（150-260字）。"
+        "给出一条可在谱图上执行的下一步建议。只评价学生实际提交的判断，"
+        "不要把结构正确解释为所有知识点已掌握。未解出时不要给出读谱小题答案。"
     )
 
     content, model_used = llm_client.generate(system_prompt, user_prompt, fallback, rate_key=f"student:{student.id}")
@@ -302,7 +312,7 @@ def chat_with_tutor(
     revealed = case is not None and case_answer_revealed(db, student.id, case.id)
     if case:
         sig_text = _signal_description(case, revealed=revealed)
-        case_ctx = f"{case.code} {redact_source_ids(case.title)} | 分子式 {case.formula} | IHD={case.degree_of_unsaturation} | 信号: {sig_text}"
+        case_ctx = f"{case.code} {practice_title(case.code, case.title)} | 分子式 {case.formula} | IHD={case.degree_of_unsaturation} | 信号: {sig_text}"
 
     # Smart deterministic pedagogical fallback based on question keywords
     q = message.lower()
@@ -316,13 +326,21 @@ def chat_with_tutor(
         )
     elif any(k in q for k in ["裂分", "n+1", "多重", "四重", "三重", "七重", "multiplicity"]):
         fallback = (
-            "关于【峰裂分与 n+1 规则】：\n"
-            f"1. {FIRST_ORDER_RULE}\n"
-            "2. 经典例子：乙基 `-CH2-CH3` 中，`-CH2-` 自身是 2H，但邻碳有 3 个氢，所以裂分为 3+1=4 重峰 (q)；`-CH3` 自身是 3H，邻碳有 2 个氢，所以裂分为 2+1=3 重峰 (t)。\n"
-            "3. 相近的 J 值不能单独证明偶合，还要核对积分、裂分和结构。"
+            FIRST_ORDER_RULE + "先放大峰组，把谱线数和积分氢数分两行写下。"
+            "再判断能否用同一组等价邻氢解释这些谱线。相近的 J 值不能单独证明偶合。"
         )
+    elif any(k in q for k in ["等价", "对称", "equivalence"]):
+        fallback = get_micro_lesson("chemical_equivalence")["core_rule"]
+    elif any(k in q for k in ["交换", "重水", "d2o", "d₂o", "exchange"]):
+        fallback = get_micro_lesson("exchangeable_protons")["core_rule"]
+    elif any(k in q for k in ["换算", "mhz", "线距", "频率差", "场强"]):
+        fallback = get_micro_lesson("coupling_constant")["core_rule"]
     elif any(k in q for k in ["偶合", "耦合", "j 值", "j值", "coupling"]):
         fallback = get_micro_lesson("spin_coupling")["core_rule"]
+    elif any(k in q for k in ["积分", "integration", "几个氢", "面积"]):
+        fallback = get_micro_lesson("integration")["core_rule"]
+    elif any(k in q for k in ["芳香", "苯环", "对位", "邻位", "间位", "aromatic"]):
+        fallback = get_micro_lesson("aromatic_substitution")["core_rule"]
     elif any(k in q for k in ["位移", "ppm", "去屏蔽", "屏蔽", "shift"]):
         fallback = (
             "关于【化学位移 δ (ppm) 速记框架】：\n"
@@ -331,18 +349,6 @@ def chat_with_tutor(
             "• 3.2–4.4 ppm：直接连在强电负性原子 (O, Br, Cl) 上的 α-氢，如 `-OCH3`、`-OCH2-`\n"
             "• 6.5–8.5 ppm：芳香环氢 (Ar-H)，吸电子基邻位向低场移动 (~7.8-8.0)，给电子基邻位向高场移动 (~6.8-7.1)\n"
             "• 9.5–10.2 ppm：醛基氢 (`-CHO`)。"
-        )
-    elif any(k in q for k in ["积分", "integration", "几个氢", "面积"]):
-        fallback = (
-            "关于【积分 (Integration)】：\n"
-            "谱图中各组信号的峰面积之比等于对应化学等价氢原子的数量比。\n"
-            "实战步骤：先将最简整数比相加，再与分子式中的总氢原子数对照（必要时同乘整数倍）。例如 C5H12O 中 1:3 的积分比即对应 3H 与 9H。"
-        )
-    elif any(k in q for k in ["芳香", "苯环", "对位", "邻位", "间位", "aromatic"]):
-        fallback = (
-            "关于【芳香环取代模式】：\n"
-            "• 对位双取代 (para，两个不同取代基)：分子具有对称面，4 个芳香氢分成两组各 2H 的清晰二重峰 (J ≈ 8–9 Hz)，非常对称。\n"
-            "• 单取代苯环：芳香区总积分 5H；若连强吸电子羰基 (Ph-C=O)，邻位 2H 常单独去屏蔽至 ~7.9–8.0 ppm。"
         )
     else:
         fallback = (

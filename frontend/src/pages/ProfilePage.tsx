@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, BookMarked, CheckCircle2, GraduationCap, History, Sparkles, UserCheck } from 'lucide-react';
 import { api } from '../api/client';
+import { practiceSummary } from '../utils/practice';
 import { PageLoader } from '../components/PageLoader';
 import { MasteryBadge, MasteryBar } from '../components/MasteryBadge';
 import { MasteryRadar } from '../components/MasteryRadar';
@@ -28,6 +29,7 @@ const ERROR_TYPE_LABELS: Record<string, string> = {
   equivalence_error: '等价氢/对称性判断错误',
   fragment_error: '结构片段识别错误',
   structure_error: '最终结构推断错误',
+  reading_error: '读谱小题判断错误',
   concept_error: '核心概念理解错误',
 };
 
@@ -231,6 +233,7 @@ export const ProfilePage: React.FC<Props> = ({
                       <div className="text-xs font-medium text-slate-100 truncate">
                         {a.case_code} · {a.case_title}
                       </div>
+                      <div className="text-[11px] text-slate-300">{practiceSummary(a.assessment)}</div>
                       <div className="text-[11px] text-slate-500">
                         过程分 {a.score} · 提示 {a.hints_used} 次 (最高 L{a.max_hint_level})
                       </div>

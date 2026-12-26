@@ -8,6 +8,7 @@ from ..chemistry.validator import (
     build_interactive_molecule_map,
     calculate_ihd,
     canonicalize_smiles,
+    editable_mol_block,
     get_molecular_formula,
     render_smiles_svg,
 )
@@ -61,6 +62,7 @@ def inspect_smiles(smiles: str = Query(..., min_length=1)):
             "valid": False,
             "rdkit_available": RDKIT_AVAILABLE,
             "canonical_smiles": None,
+            "mol_block": None,
             "formula": None,
             "ihd": None,
             "svg": None,
@@ -73,6 +75,7 @@ def inspect_smiles(smiles: str = Query(..., min_length=1)):
         "valid": True,
         "rdkit_available": RDKIT_AVAILABLE,
         "canonical_smiles": canon,
+        "mol_block": editable_mol_block(canon),
         "formula": formula,
         "ihd": ihd,
         "svg": svg,

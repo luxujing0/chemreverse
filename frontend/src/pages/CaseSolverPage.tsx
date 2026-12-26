@@ -32,6 +32,7 @@ import { MolecularBudgetTool } from '../components/MolecularBudgetTool';
 import { MoleculeSketcher } from '../components/MoleculeSketcher';
 import { tutorLabel } from '../utils/tutorLabel';
 import { NmrSpectrumViewer } from '../components/NmrSpectrumViewer';
+import { AssessmentSummary, ReadingPractice } from '../components/ReadingPractice';
 import { SignalAssignmentReview } from '../components/SignalAssignmentReview';
 import { SplittingTreeVisualizer } from '../components/SplittingTreeVisualizer';
 import { TutorPanel } from '../components/TutorPanel';
@@ -49,12 +50,14 @@ import { kpNameZh } from '../utils/kpLabels';
 interface Props {
   studentId: number;
   caseId: number | null;
+  focusKp?: string;
   theme?: 'dark' | 'light';
-  onSelectCase: (caseId: number) => void;
+  onSelectCase: (caseId: number, focusKp?: string) => void;
 }
 
 type RightPaneTab = 'solve' | 'tutor';
 type HelperToolTab = 'signals' | 'fragments';
+type ReviewField = AttemptResult['errors'][number]['review_field'];
 
 const SHIFT_CATEGORIES = [
   { value: '', label: '请选择化学位移环境（区间为典型值，多种去屏蔽因素叠加时会更低场）' },
@@ -114,26 +117,33 @@ const TargetSource: React.FC<{ label?: string | null }> = ({ label }) => {
 export const CaseSolverPage: React.FC<Props> = ({
   studentId,
   caseId,
+  focusKp,
   theme = 'dark',
   onSelectCase,
 }) => {
   const [casesList, setCasesList] = useState<CaseSummary[]>([]);
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [selectedSignal, setSelectedSignal] = useState<Signal | null>(null);
+  const [readingChoice, setReadingChoice] = useState<number | null>(null);
+  const [readingOpen, setReadingOpen] = useState(false);
+  const [focusRequest, setFocusRequest] = useState<{
+    label: string; sequence: number; spectrumId: number; countLines: boolean;
+    destination: 'reading' | 'notes' | 'result'; prompt?: string;
+    field?: ReviewField;
+  } | null>(null);
   const [rightTab, setRightTab] = useState<RightPaneTab>('solve');
   const [helperOpen, setHelperOpen] = useState(false);
   const [helperTab, setHelperTab] = useState<HelperToolTab>('signals');
   const [drafts, setDrafts] = useState<Record<string, SignalAnalysisDraft>>({});
   const [selectedFragments, setSelectedFragments] = useState<string[]>([]);
   const [selectedOptionId, setSelectedOptionId] = useState<string>('');
-  const [customSmiles, setCustomSmiles] = useState<string>('');
-  const [smilesPreview, setSmilesPreview] = useState<{
-    valid: boolean;
-    formula: string | null;
-    ihd: number | null;
-    svg: string | null;
-    message: string;
+  const [structure, setStructure] = useState<{ smiles: string; molBlock?: string }>({ smiles: '' });
+  const customSmiles = structure.smiles;
+  const [inspection, setInspection] = useState<{
+    input: string; preview: Awaited<ReturnType<typeof api.inspectSmiles>> | null;
   } | null>(null);
+  const inspected = inspection?.input === customSmiles.trim();
+  const smilesPreview = inspected ? inspection.preview : null;
   const [reasoningText, setReasoningText] = useState<string>('');
   const [hintsUsed, setHintsUsed] = useState(0);
   const [maxHintLevel, setMaxHintLevel] = useState(0);
@@ -152,6 +162,7 @@ export const CaseSolverPage: React.FC<Props> = ({
   });
   const [spectraView, setSpectraView] = useState<'proton' | 'carbon' | 'both'>('proton');
   const [showSavedReview, setShowSavedReview] = useState(false);
+  const [reviewLoadFailed, setReviewLoadFailed] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [paused, setPaused] = useState<(StereoReview & { smiles: string; optionId: string }) | null>(null);
@@ -164,6 +175,28 @@ export const CaseSolverPage: React.FC<Props> = ({
   activeId.current = caseId;
   const workspaceRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+  const readingRef = useRef<HTMLDivElement>(null);
+  const focusRef = useRef<HTMLDivElement>(null);
+  const notesRef = useRef<HTMLDivElement>(null);
+  const session = useRef(0);
+  const [returnTo, setReturnTo] = useState<{
+    destination: 'reading' | 'notes' | 'result'; field?: ReviewField;
+  } | null>(null);
+
+  // The requested pane may be collapsed, or hidden by the tutor. Focus after React
+  // has rendered it again so the same action works with touch and keyboard.
+  useEffect(() => {
+    if (!returnTo) return;
+    const ref = { reading: readingRef, notes: notesRef, result: resultRef }[returnTo.destination];
+    const target = ref.current?.querySelector<HTMLElement>(`[data-field="${returnTo.field}"]`) ?? ref.current;
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target?.focus({ preventScroll: true });
+    setReturnTo(null);
+  }, [returnTo]);
+
+  useEffect(() => {
+    if (focusRequest) focusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [focusRequest]);
 
   // A fresh verdict appears in the right column; bring it into view on phones.
   useEffect(() => {
@@ -188,13 +221,16 @@ export const CaseSolverPage: React.FC<Props> = ({
   useEffect(() => {
     const trimmed = customSmiles.trim();
     if (!trimmed) {
-      setSmilesPreview(null);
+      setInspection(null);
       return;
     }
+    let cancelled = false;
     const timer = setTimeout(() => {
-      api.inspectSmiles(trimmed).then(setSmilesPreview).catch(() => setSmilesPreview(null));
+      api.inspectSmiles(trimmed)
+        .then(preview => { if (!cancelled) setInspection({ input: trimmed, preview }); })
+        .catch(() => { if (!cancelled) setInspection({ input: trimmed, preview: null }); });
     }, 320);
-    return () => clearTimeout(timer);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [customSmiles]);
 
   useEffect(() => {
@@ -207,13 +243,18 @@ export const CaseSolverPage: React.FC<Props> = ({
     setSubmitting(false);
     setSpectraView('proton');
     setShowSavedReview(false);
+    setReviewLoadFailed(false);
+    setReadingOpen(false);
+    setReadingChoice(null);
+    setFocusRequest(null);
+    setMicroQuizKp(null);
     setResult(null);
     setRightTab('solve');
     setHelperOpen(false);
     setSelectedFragments([]);
     setSelectedOptionId('');
-    setCustomSmiles('');
-    setSmilesPreview(null);
+    setStructure({ smiles: '' });
+    setInspection(null);
     setReasoningText('');
     setHintsUsed(0);
     setMaxHintLevel(0);
@@ -221,12 +262,14 @@ export const CaseSolverPage: React.FC<Props> = ({
     startTimeRef.current = Date.now();
 
     api
-      .getCaseDetail(caseId, studentId)
+      .getCaseDetail(caseId, studentId, focusKp)
       .then((d) => {
         if (cancelled) return;
         setDetail(d);
         if (!d.candidate_options.length) setSubmitMode('sketcher');
-        const firstSig = d.spectrum.signals[0] || null;
+        const drill = focusKp && d.reading_check?.knowledge_point_code === focusKp ? d.reading_check : null;
+        setReadingOpen(Boolean(drill));
+        const firstSig = d.spectrum.signals.find(s => s.label === drill?.signal_label) ?? d.spectrum.signals[0] ?? null;
         setSelectedSignal(firstSig);
         const initDrafts: Record<string, SignalAnalysisDraft> = {};
         for (const s of d.spectrum.signals) {
@@ -242,8 +285,8 @@ export const CaseSolverPage: React.FC<Props> = ({
       })
       .catch(() => { if (!cancelled) setLoadError('谱图暂时无法加载，请重试或选择其他题目。'); })
       .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [caseId, studentId, reload]);
+    return () => { cancelled = true; session.current += 1; };
+  }, [caseId, studentId, focusKp, reload]);
 
   const analyzedLabels = useMemo(() => {
     return Object.values(drafts)
@@ -252,7 +295,7 @@ export const CaseSolverPage: React.FC<Props> = ({
           Boolean(d.shift_category) ||
           d.integration_guess !== '' ||
           Boolean(d.multiplicity_guess) ||
-          d.coupled_to_guess.length > 0
+          d.coupled_to_guess.length > 0 || d.no_resolved_partner
       )
       .map((d) => d.signal_label);
   }, [drafts]);
@@ -281,7 +324,7 @@ export const CaseSolverPage: React.FC<Props> = ({
   const toggleCoupledPartner = (label: string, partner: string) => {
     const cur = drafts[label]?.coupled_to_guess || [];
     const next = cur.includes(partner) ? cur.filter((x) => x !== partner) : [...cur, partner];
-    updateDraft(label, { coupled_to_guess: next });
+    updateDraft(label, { coupled_to_guess: next, no_resolved_partner: false });
   };
 
   const toggleFragment = (frag: string) => {
@@ -295,28 +338,40 @@ export const CaseSolverPage: React.FC<Props> = ({
     setHelperOpen(true);
   };
 
+  const returnFromPeak = (destination: 'reading' | 'notes' | 'result', field?: ReviewField) => {
+    setRightTab('solve');
+    if (destination === 'notes') openHelper('signals');
+    if (destination === 'reading') setReadingOpen(true);
+    setReturnTo({ destination, field });
+  };
+
+  const updateStructure = (smiles: string, molBlock?: string) => {
+    if (submitting) return;
+    setStructure({ smiles, molBlock });
+    if (smiles.trim()) setSelectedOptionId('');
+  };
+
   // Only the server decides whether the source and review may now be shown.
   const refreshReview = (id: number) => {
+    const current = session.current;
+    setReviewLoadFailed(false);
     api.getCaseDetail(id, studentId).then(d => {
-      if (activeId.current === id) setDetail(d);
-    }).catch(() => { /* The verdict or full hint is already available. */ });
+      if (activeId.current === id && current === session.current) setDetail(d);
+    }).catch(() => {
+      if (activeId.current === id && current === session.current) setReviewLoadFailed(true);
+    });
   };
 
   const handleSubmit = async (connectivityOnly = false) => {
     if (!detail || submitting || (connectivityOnly && !pendingReview?.connectivity_retry)) return;
     if (!selectedOptionId && !customSmiles.trim()) return;
+    const current = session.current;
+    const stillActive = () => activeId.current === detail.id && current === session.current;
     setSubmitError('');
     setPaused(null);
     setSubmitting(true);
     try {
-      const signalAnalyses = Object.values(drafts)
-        .filter(
-          (d) =>
-            d.shift_category ||
-            d.integration_guess !== '' ||
-            d.multiplicity_guess ||
-            d.coupled_to_guess.length > 0
-        )
+      const signalAnalyses = analyzedLabels.map(label => drafts[label])
         .map((d) => ({
           signal_label: d.signal_label,
           shift_category: d.shift_category || undefined,
@@ -324,12 +379,15 @@ export const CaseSolverPage: React.FC<Props> = ({
             d.integration_guess !== '' ? Number(d.integration_guess) : undefined,
           multiplicity_guess: d.multiplicity_guess || undefined,
           coupled_to_guess: d.coupled_to_guess,
+          no_resolved_partner: d.no_resolved_partner || undefined,
         }));
 
       const res = await api.submitCaseAttempt(detail.id, {
         student_id: studentId,
         submitted_option_id: selectedOptionId || undefined,
         submitted_smiles: customSmiles.trim() || undefined,
+        reading_answer: detail.reading_check && readingChoice != null
+          ? { code: detail.reading_check.code, choice: readingChoice } : undefined,
         connectivity_retry: connectivityOnly ? pendingReview?.connectivity_retry ?? undefined : undefined,
         signal_analyses: signalAnalyses,
         selected_fragments: selectedFragments,
@@ -339,7 +397,8 @@ export const CaseSolverPage: React.FC<Props> = ({
         duration_seconds: Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000)),
         events,
       });
-      if (activeId.current !== detail.id) return;
+      if (!stillActive()) return;
+      setFocusRequest(null);
       if ('status' in res) {
         setResult(null);
         setPaused({ ...res, smiles: customSmiles.trim(), optionId: selectedOptionId });
@@ -351,9 +410,9 @@ export const CaseSolverPage: React.FC<Props> = ({
         : c));
       if (res.is_correct && !detail.solved) refreshReview(detail.id);
     } catch (e) {
-      if (activeId.current === detail.id) setSubmitError(e instanceof Error ? e.message : '提交失败，请重试。');
+      if (stillActive()) setSubmitError(e instanceof Error ? e.message : '提交失败，请重试。');
     } finally {
-      if (activeId.current === detail.id) setSubmitting(false);
+      if (stillActive()) setSubmitting(false);
     }
   };
 
@@ -370,6 +429,24 @@ export const CaseSolverPage: React.FC<Props> = ({
   }
 
   const activeDraft = selectedSignal ? drafts[selectedSignal.label] : null;
+  const check = detail.reading_check;
+  const reading = result?.reading_feedback?.code === check?.code ? result?.reading_feedback : null;
+  const readingMessage = detail.review?.reading_solution?.explanation ?? reading?.message;
+  const missedPeak = result?.errors.find(e => e.signal_label && e.review_field);
+  const remainingErrors = result?.errors.filter(e => !reading || e.error_type !== 'reading_error') ?? [];
+  const focusPeak = (label: string, destination: 'reading' | 'notes' | 'result', countLines = false,
+    prompt?: string, field?: ReviewField) => {
+    const peak = detail.spectrum.signals.find(signal => signal.label === label);
+    if (!peak) return;
+    setSpectraView('proton');
+    setSelectedSignal(peak);
+    if (destination === 'notes') openHelper('signals');
+    if (destination === 'reading') setReadingOpen(true);
+    setFocusRequest(prev => ({
+      spectrumId: detail.spectrum.id, label, countLines, destination, prompt, field, sequence: (prev?.sequence ?? 0) + 1,
+    }));
+    logEvent('focus_peak', { label, destination });
+  };
   const carbon = result?.carbon_spectrum ?? detail.carbon_spectrum;
   const review = result?.target_smiles ? result : detail.review;
   const acceptedVariant = result
@@ -379,6 +456,13 @@ export const CaseSolverPage: React.FC<Props> = ({
     ?? (result?.structure_verification.match_kind === 'connectivity');
   const reviewPanel = review && (
     <>
+      {check && !reading && detail.review?.reading_solution && (
+        <details className="rounded-xl border border-teal-500/30 bg-slate-950/60 p-3 text-xs leading-relaxed text-slate-200">
+          <summary className="cursor-pointer font-semibold text-teal-200">读谱小题解析 · {check.signal_label}</summary>
+          <p className="my-2">{check.prompt}</p>
+          <p>{detail.review.reading_solution.explanation}</p>
+        </details>
+      )}
       {review.stereo_note && (
         <aside className="space-y-1.5 rounded-xl border border-teal-500/30 bg-teal-500/5 p-4 text-xs leading-relaxed text-slate-200">
           <h4 className="font-semibold text-teal-300">立体化学判分依据</h4>
@@ -427,11 +511,13 @@ export const CaseSolverPage: React.FC<Props> = ({
     setSelectedSignal(sig);
     logEvent('select_signal', { label: sig.label, via: 'peak_navigator' });
   };
-  const zeroHintSuccess = Boolean(result?.is_correct && (result.hints_used ?? hintsUsed) === 0);
-  const blindSolved = Boolean(result?.is_correct && submitMode === 'sketcher' && !selectedOptionId);
+  const freshSolve = result?.is_correct && !['review', 'walkthrough'].includes(result.assessment?.kind ?? '');
+  const zeroHintSuccess = freshSolve && (!result.assessment || result.assessment.kind === 'first')
+    && (result.hints_used ?? hintsUsed) === 0;
+  const blindSolved = freshSolve && submitMode === 'sketcher' && !selectedOptionId;
 
   return (
-    <div className="space-y-4 pb-20 xl:pb-0">
+    <div className="space-y-4 pb-20 xl:pb-0 [&_:is(button,input,select,textarea)]:scroll-mt-28 max-lg:[&_:is(button,input,select,textarea)]:scroll-mb-20">
       {/* Dismissible First-Time Onboarding Tip Bar */}
       {showOnboarding && (
         <div className="rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-200">
@@ -439,7 +525,7 @@ export const CaseSolverPage: React.FC<Props> = ({
             <span className="font-semibold text-cyan-300">🧪 实验室操作指南：</span>
             <span>① 谱图支持<strong>滚轮缩放 / 框选放大 / 双击复位</strong>（触屏：横向拖动框选、双指缩放）</span>
             <span>② 支持模拟的题目可按 <strong>D</strong> 观察 <strong>D₂O 交换示意</strong>，实际交换程度因条件而异</span>
-            <span>③ <span className="hidden xl:inline">右侧的</span><span className="xl:hidden">底部栏的</span> <strong>AI 导师</strong> 提供 4 级渐进提示，绝不直接剧透</span>
+            <span>③ <strong>AI 导师</strong> 前三级引导思考，第四级会公开答案</span>
           </div>
           <button
             type="button"
@@ -500,7 +586,7 @@ export const CaseSolverPage: React.FC<Props> = ({
       {/* Main Left-Spectrum / Right-Problem Split Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* LEFT COLUMN: Sticky Interactive ¹H NMR Spectrum + Optional Collapsible Scaffolding Tools */}
-        <div className="lg:col-span-7 lg:sticky lg:top-20 space-y-3">
+        <div className="lg:col-span-7 lg:sticky lg:top-28 space-y-3">
           {/* Known Clues Strip */}
           <div className="rounded-xl border border-slate-800/90 bg-slate-900/50 px-3.5 py-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
             <span className="font-semibold text-cyan-300 inline-flex items-center gap-1">
@@ -533,6 +619,7 @@ export const CaseSolverPage: React.FC<Props> = ({
           <div data-tour="spectrum" hidden={Boolean(carbon && spectraView === 'carbon')}>
             <NmrSpectrumViewer
               spectrum={detail.spectrum}
+              focusRequest={focusRequest}
               selectedSignalLabel={selectedSignal?.label || null}
               analyzedLabels={analyzedLabels}
               theme={theme}
@@ -540,6 +627,18 @@ export const CaseSolverPage: React.FC<Props> = ({
               onSelectSignal={(sig) => setSelectedSignal(sig)}
               onLogEvent={logEvent}
             />
+            {focusRequest && focusRequest.label === selectedSignal?.label && (
+              <div ref={focusRef} className="mt-2 flex scroll-mb-24 flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-500/30 bg-slate-900 px-3 py-2.5 text-xs leading-relaxed lg:scroll-mb-5">
+                <div className="min-w-0 flex-1 basis-48 text-slate-200">
+                  <strong className="mr-2 text-teal-200">{focusRequest.label}</strong>
+                  {focusRequest.prompt ?? '对照放大图，检查这组峰的读数。'}
+                </div>
+                <button type="button" className="rounded-lg border border-teal-500/40 px-3 py-2 text-teal-200"
+                  onClick={() => returnFromPeak(focusRequest.destination, focusRequest.field)}>
+                  {{ reading: '返回小题', notes: '查看笔记', result: '返回复盘' }[focusRequest.destination]}
+                </button>
+              </div>
+            )}
           </div>
 
           {carbon && spectraView !== 'proton' && (
@@ -570,7 +669,7 @@ export const CaseSolverPage: React.FC<Props> = ({
             </button>
 
             {helperOpen && (
-              <div className="border-t border-slate-800 p-4 space-y-4">
+              <fieldset disabled={submitting} className="min-w-0 border-t border-slate-800 p-4 space-y-4">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -600,7 +699,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                 </div>
 
                 {helperTab === 'signals' && selectedSignal && activeDraft && (
-                  <div className="space-y-3">
+                  <div ref={notesRef} tabIndex={-1} className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-white">
                         当前选中 <span className="text-cyan-300">{selectedSignal.label}</span> (δ{' '}
@@ -629,9 +728,16 @@ export const CaseSolverPage: React.FC<Props> = ({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {detail.spectrum.data_source_type === 'experimental_nmrexp' && (
+                        <p className="text-xs leading-relaxed text-slate-300 sm:col-span-2">
+                          实验谱的位移归属和偶合对象只作笔记。积分与多重性可按文献读数核对。
+                        </p>
+                      )}
                       <div>
                         <label className="block text-[11px] text-slate-400 mb-1">1. 化学位移环境</label>
                         <select
+                          aria-label="化学位移环境"
+                          data-field="shift_category"
                           value={activeDraft.shift_category}
                           onChange={(e) =>
                             updateDraft(selectedSignal.label, { shift_category: e.target.value })
@@ -649,9 +755,11 @@ export const CaseSolverPage: React.FC<Props> = ({
                         <label className="block text-[11px] text-slate-400 mb-1">2. 积分氢数</label>
                         <input
                           type="number"
+                          aria-label="积分氢数"
+                          data-field="integration_guess"
                           min={1}
                           max={18}
-                          placeholder={`例如 ${selectedSignal.integration}`}
+                          placeholder="填入氢数"
                           value={activeDraft.integration_guess}
                           onChange={(e) =>
                             updateDraft(selectedSignal.label, { integration_guess: e.target.value })
@@ -662,6 +770,8 @@ export const CaseSolverPage: React.FC<Props> = ({
                       <div>
                         <label className="block text-[11px] text-slate-400 mb-1">3. 峰裂分多重性</label>
                         <select
+                          aria-label="峰裂分多重性"
+                          data-field="multiplicity_guess"
                           value={activeDraft.multiplicity_guess}
                           onChange={(e) =>
                             updateDraft(selectedSignal.label, { multiplicity_guess: e.target.value })
@@ -677,7 +787,18 @@ export const CaseSolverPage: React.FC<Props> = ({
                       </div>
                       <div>
                         <label className="block text-[11px] text-slate-400 mb-1">4. 自旋偶合对象</label>
-                        <div className="flex flex-wrap gap-1 pt-0.5">
+                        <div role="group" aria-label="自旋偶合对象" tabIndex={-1} data-field="coupled_to_guess"
+                          className="flex flex-wrap gap-1 rounded pt-0.5 focus:outline focus:outline-cyan-500">
+                          {detail.spectrum.data_source_type === 'simulated_pedagogical' && signals.length > 1 && (
+                            <button type="button" aria-pressed={Boolean(activeDraft.no_resolved_partner)}
+                              onClick={() => updateDraft(selectedSignal.label, {
+                                coupled_to_guess: [], no_resolved_partner: !activeDraft.no_resolved_partner,
+                              })}
+                              className="rounded-md border border-slate-700 px-2 py-1 text-[11px] text-slate-300 aria-pressed:border-cyan-400 aria-pressed:bg-cyan-500/20 aria-pressed:text-cyan-200">
+                              未分辨出偶合伙伴
+                            </button>
+                          )}
+                          {signals.length === 1 && <span className="text-xs text-slate-400">本题只有一组信号，无需配对。</span>}
                           {detail.spectrum.signals
                             .filter((s) => s.label !== selectedSignal.label)
                             .map((other) => {
@@ -686,6 +807,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                                 <button
                                   key={other.label}
                                   type="button"
+                                  aria-pressed={checked}
                                   onClick={() => toggleCoupledPartner(selectedSignal.label, other.label)}
                                   className={`rounded-md border px-2 py-0.5 text-[11px] transition ${
                                     checked
@@ -738,7 +860,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                     </div>
                   </div>
                 )}
-              </div>
+              </fieldset>
             )}
           </div>
         </div>
@@ -789,6 +911,12 @@ export const CaseSolverPage: React.FC<Props> = ({
               caseId={detail.id}
               currentAnalysis={drafts}
               reasoningText={reasoningText}
+              onHintsRestored={levels => {
+                if (activeId.current !== detail.id) return;
+                setHintsUsed(levels.length);
+                setMaxHintLevel(Math.max(0, ...levels));
+                if (levels.includes(4) && !detail.review) refreshReview(detail.id);
+              }}
               onHintUsed={(lvl) => {
                 if (activeId.current !== detail.id) return;
                 setHintsUsed((c) => c + 1);
@@ -801,8 +929,22 @@ export const CaseSolverPage: React.FC<Props> = ({
 
           {/* Direct Structure Submission Pane */}
           <div className={rightTab === 'solve' ? 'space-y-4' : 'hidden'}>
+            {reviewLoadFailed && (
+              <p role="alert" className="text-sm text-amber-200">
+                复盘暂时未能同步。已保留本次作答。
+                <button type="button" className="ml-2 underline" onClick={() => refreshReview(detail.id)}>重新加载复盘</button>
+              </p>
+            )}
+            {result && !result.is_correct && detail.review && !detail.solved && result.assessment?.kind !== 'walkthrough' && (
+              <p className="text-xs leading-relaxed text-slate-300">
+                已解锁四级讲解。下方是上一次作答的反馈，继续练习不会再改变本题的掌握度。
+              </p>
+            )}
             {!result && detail.review && (
               <div className="space-y-3">
+                <p className="text-xs leading-relaxed text-slate-300">
+                  {detail.solved ? '已通过这道题' : '已查看四级讲解'}，再次作答可以获得反馈，掌握度保持不变。
+                </p>
                 <button type="button" className="text-sm font-semibold text-teal-300 hover:underline"
                   aria-expanded={showSavedReview} onClick={() => setShowSavedReview(!showSavedReview)}>
                   {showSavedReview ? '收起复盘' : '查看已解锁的复盘'}
@@ -811,7 +953,20 @@ export const CaseSolverPage: React.FC<Props> = ({
               </div>
             )}
             {!result?.is_correct && (
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3.5">
+              <fieldset disabled={submitting} aria-busy={submitting} className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3.5">
+                {focusKp && detail.practice_action && (
+                  <aside className="space-y-1 rounded-xl border border-teal-500/30 bg-teal-500/5 p-3 text-xs leading-relaxed">
+                    <strong className="text-teal-200">专项练习 · {kpNameZh(focusKp)}</strong>
+                    <p className="text-slate-200">{detail.practice_action}</p>
+                  </aside>
+                )}
+                {check && (
+                  <div ref={readingRef} tabIndex={-1}>
+                    <ReadingPractice check={check} choice={readingChoice} onChoose={setReadingChoice}
+                      expanded={readingOpen} setExpanded={setReadingOpen} disabled={submitting}
+                      onLocate={() => focusPeak(check.signal_label, 'reading', false, check.prompt)} />
+                  </div>
+                )}
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <h3 className="text-sm font-semibold text-white">
@@ -857,12 +1012,13 @@ export const CaseSolverPage: React.FC<Props> = ({
                         所有候选答案已隐藏！请直接根据谱图与分子式在下方画板绘制 2D 分子结构（或输入 SMILES），由 RDKit 校验。
                       </span>
                     </div>
-                    <MoleculeSketcher
-                      onSmilesChange={(smi) => {
-                        setCustomSmiles(smi);
-                        if (smi) setSelectedOptionId('');
-                      }}
-                    />
+                    <div inert={submitting}>
+                      <MoleculeSketcher
+                        initialSmiles={customSmiles}
+                        molBlock={structure.molBlock ?? (inspected ? smilesPreview?.mol_block ?? null : undefined)}
+                        onSmilesChange={updateStructure}
+                      />
+                    </div>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -875,7 +1031,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                           type="button"
                           onClick={() => {
                             setSelectedOptionId(opt.id);
-                            setCustomSmiles('');
+                            setStructure({ smiles: '' });
                           }}
                           className={`text-left rounded-xl border p-3 transition flex flex-col justify-between ${
                             selected
@@ -908,10 +1064,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                   <input
                     type="text"
                     value={customSmiles}
-                    onChange={(e) => {
-                      setCustomSmiles(e.target.value);
-                      if (e.target.value.trim()) setSelectedOptionId('');
-                    }}
+                    onChange={(e) => updateStructure(e.target.value)}
                     aria-label="自定义 SMILES"
                     placeholder="输入你推断的 SMILES"
                     className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-mono text-slate-100 placeholder-slate-600 focus:border-cyan-500 focus:outline-none"
@@ -926,7 +1079,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                   </details>
                   {smilesPreview && (
                     <div
-                      className={`rounded-xl border p-3 flex items-center gap-3 ${
+                      className={`rounded-xl border p-3 flex flex-wrap items-center gap-3 ${
                         smilesPreview.valid
                           ? 'border-emerald-500/35 bg-emerald-500/10'
                           : 'border-rose-500/35 bg-rose-500/10'
@@ -934,11 +1087,11 @@ export const CaseSolverPage: React.FC<Props> = ({
                     >
                       {smilesPreview.valid && smilesPreview.svg && (
                         <div
-                          className="rounded-lg bg-[#0b1220] border border-slate-800 p-1 shrink-0"
+                          className="max-w-full rounded-lg bg-[#0b1220] border border-slate-800 p-1 [&_svg]:max-w-full [&_svg]:h-auto"
                           dangerouslySetInnerHTML={{ __html: smilesPreview.svg }}
                         />
                       )}
-                      <div className="text-xs space-y-1">
+                      <div className="min-w-0 flex-1 basis-36 text-xs space-y-1 [overflow-wrap:anywhere]">
                         <div className={smilesPreview.valid ? 'text-emerald-300 font-semibold' : 'text-rose-300 font-semibold'}>
                           {smilesPreview.message}
                         </div>
@@ -955,7 +1108,7 @@ export const CaseSolverPage: React.FC<Props> = ({
 
               <div>
                 <label className="block text-[11px] text-slate-400 mb-1">
-                  简述你的推理过程（选填，AI 导师将据此分析你的推理漏洞）：
+                  简述你的推理过程（选填，供导师反馈参考）
                 </label>
                 <textarea
                   rows={2}
@@ -990,7 +1143,7 @@ export const CaseSolverPage: React.FC<Props> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => openHelper('signals')}
+                  onClick={() => returnFromPeak('notes')}
                   className="rounded-xl border border-slate-700 px-3 py-2 text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800"
                 >
                   打开辅助笔记
@@ -1005,7 +1158,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                   {submitting ? 'RDKit 验证中...' : '确认提交结构'}
                 </button>
               </div>
-            </div>
+            </fieldset>
             )}
 
           {/* Post-Submission Diagnostic Result */}
@@ -1013,6 +1166,7 @@ export const CaseSolverPage: React.FC<Props> = ({
             <div
               key={result.attempt_id}
               ref={resultRef}
+              tabIndex={-1}
               className={`scroll-mt-28 rounded-2xl border p-5 space-y-4 ${
                 result.is_correct
                   ? 'border-emerald-500/40 bg-emerald-500/10'
@@ -1034,7 +1188,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                         <TargetSource label={result.target_name_en} />
                       </>
                     ) : (
-                      '结构尚未完全匹配 · 请查看 AI 过程诊断'
+                      '结构尚未完全匹配'
                     )}
                   </h3>
                   {zeroHintSuccess && !connectivityPassed && (
@@ -1046,7 +1200,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                   {blindSolved && !connectivityPassed && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200">
                       <PenTool className="w-3.5 h-3.5" />
-                      高阶盲解手绘大师 ✓
+                      自主构建 ✓
                     </span>
                   )}
                 </div>
@@ -1055,6 +1209,52 @@ export const CaseSolverPage: React.FC<Props> = ({
                 </span>
               </div>
 
+              {result.assessment && <AssessmentSummary assessment={result.assessment} />}
+              {result.is_correct && detail.review && missedPeak?.signal_label && (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <button type="button" className="rounded-lg border border-teal-400/40 px-3 py-2 font-semibold text-teal-200 hover:bg-teal-400/10"
+                    onClick={() => {
+                      setResult(null);
+                      setShowSavedReview(false);
+                      const isReading = missedPeak.review_field === 'reading_answer';
+                      focusPeak(missedPeak.signal_label!, isReading ? 'reading' : 'notes', missedPeak.count_lines,
+                        isReading ? check?.prompt : missedPeak.detail, missedPeak.review_field);
+                    }}>保留结构，订正读谱</button>
+                  <span className="text-slate-300">订正会保留反馈，掌握度不变。</span>
+                </div>
+              )}
+              {result.correct_judgments.length > 0 && (
+                <details className="text-xs leading-relaxed text-slate-300">
+                  <summary className="cursor-pointer text-teal-200">查看已核对的判断</summary>
+                  <ul className="mt-2 list-disc space-y-1 pl-4">
+                    {result.correct_judgments.map((line, index) => <li key={index}>{line}</li>)}
+                  </ul>
+                </details>
+              )}
+              {result.observation_notes?.map((note, index) => (
+                <p key={index} className="text-xs leading-relaxed text-slate-300">{note}</p>
+              ))}
+              {check && reading && (
+                <div className="space-y-1 rounded-xl border border-slate-700 bg-slate-950/60 p-3 text-xs leading-relaxed text-slate-200">
+                  <strong className={reading.passed ? 'text-emerald-300' : 'text-amber-200'}>
+                    {reading.passed ? '读谱判断正确' : '读谱需要再核对'} · {check.signal_label}
+                  </strong>
+                  <p>{check.prompt}</p>
+                  <p className="text-slate-400">你的选择 · {check.options[reading.choice]}</p>
+                  <p>{readingMessage}</p>
+                  {!reading.passed && (
+                    <div className="flex flex-wrap items-center gap-3 pt-2">
+                      <button type="button" className="rounded-lg border border-teal-400/40 px-3 py-2 font-semibold text-teal-200 hover:bg-teal-400/10"
+                        onClick={() => focusPeak(check.signal_label, result.is_correct ? 'result' : 'reading',
+                          reading.count_lines, readingMessage)}>
+                        回看 {check.signal_label}{reading.count_lines ? ' · 数谱线' : ' · 放大核对'}
+                      </button>
+                      <button type="button" className="py-2 text-cyan-300 hover:underline"
+                        onClick={() => setMicroQuizKp(check.knowledge_point_code)}>1 分钟专项微课</button>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">
                 <div className="flex items-center gap-1.5 text-cyan-300 font-semibold mb-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
@@ -1063,20 +1263,10 @@ export const CaseSolverPage: React.FC<Props> = ({
                 <RichText text={result.ai_feedback} />
               </div>
 
-              {result.errors.length > 0 && (
+              {remainingErrors.length > 0 && (
                 <div className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs font-semibold text-rose-300">诊断出的知识与推理偏差：</div>
-                    <button
-                      type="button"
-                      onClick={() => setMicroQuizKp(result.errors[0].knowledge_point_code)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/20 border border-amber-500/45 px-3 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-500/30 transition"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      1 分钟薄弱点微课特训
-                    </button>
-                  </div>
-                  {result.errors.map((err, i) => (
+                  <div className="text-xs font-semibold text-rose-300">需要再核对的地方</div>
+                  {remainingErrors.map((err, i) => (
                     <div
                       key={i}
                       className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-100"
@@ -1093,7 +1283,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                                 : 'bg-amber-500/25 text-amber-200'
                             }`}
                           >
-                            {err.severity === 'recurring_gap' ? '持续性知识漏洞' : '偶发失误'}
+                            {err.severity === 'recurring_gap' ? '近期重复出现' : '本次失误'}
                           </span>
                         </div>
                         <button
@@ -1101,10 +1291,18 @@ export const CaseSolverPage: React.FC<Props> = ({
                           onClick={() => setMicroQuizKp(err.knowledge_point_code)}
                           className="text-[11px] text-cyan-300 hover:underline"
                         >
-                          专项微课 →
+                          1 分钟微课
                         </button>
                       </div>
                       <p className="leading-relaxed">{err.detail}</p>
+                      {err.signal_label && (
+                        <button type="button" className="mt-2 rounded-lg border border-teal-400/40 px-3 py-2 font-semibold text-teal-200 hover:bg-teal-400/10"
+                          onClick={() => focusPeak(err.signal_label!,
+                            result.is_correct && !err.review_field ? 'result' : 'notes',
+                            err.count_lines, err.detail, err.review_field)}>
+                          回看 {err.signal_label}{err.count_lines ? ' · 数谱线' : ' · 放大核对'}
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1123,8 +1321,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                         {Math.round(m.old_score * 100)}% → {Math.round(m.new_score * 100)}%
                       </span>
                       <span className={m.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                        ({m.delta >= 0 ? '+' : ''}
-                        {Math.round(m.delta * 100)}%)
+                        ({m.delta >= 0 ? '+' : ''}{Number((m.delta * 100).toFixed(1))} 个百分点)
                       </span>
                     </span>
                   ))}
@@ -1138,13 +1335,23 @@ export const CaseSolverPage: React.FC<Props> = ({
                   <div className="text-xs text-slate-300">
                     <span className="text-cyan-300 font-semibold">自适应引擎下一题推荐：</span>
                     {result.recommended_next_case.case_code} · {result.recommended_next_case.title}
+                    {result.recommended_next_case.reason_mode === 'transfer' && (
+                      <p className="mt-1 leading-relaxed">{result.recommended_next_case.reason}</p>
+                    )}
                   </div>
                   <button
                     type="button"
-                    onClick={() => onSelectCase(result.recommended_next_case!.case_id)}
+                    onClick={() => {
+                      const next = result.recommended_next_case!;
+                      if (['transfer', 'spaced_review', 'user_selected'].includes(next.reason_mode) && next.target_knowledge_point) {
+                        onSelectCase(next.case_id, next.target_knowledge_point.code);
+                      } else {
+                        onSelectCase(next.case_id);
+                      }
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 transition"
                   >
-                    进入下一推荐案件
+                    {result.recommended_next_case.reason_mode === 'transfer' ? '换谱再练' : '进入下一推荐案件'}
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -1177,7 +1384,7 @@ export const CaseSolverPage: React.FC<Props> = ({
           </button>
           <button
             type="button"
-            onClick={() => openHelper('signals')}
+            onClick={() => returnFromPeak('notes')}
             className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
               helperOpen ? 'bg-cyan-500/15 text-cyan-200' : 'text-slate-400'
             }`}

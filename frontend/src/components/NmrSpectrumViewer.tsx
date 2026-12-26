@@ -32,6 +32,8 @@ interface Props {
   /** Whether the case has been solved/revealed (controls realistic m-folding & spoiler labels). */
   revealed?: boolean;
   blindOnly?: boolean;
+  /** A new sequence refocuses even the same peak after a manual zoom or reset. */
+  focusRequest?: { spectrumId: number; label: string; sequence: number; countLines?: boolean } | null;
   onSelectSignal: (signal: Signal) => void;
   onLogEvent?: (eventType: string, payload: Record<string, unknown>) => void;
 }
@@ -255,6 +257,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   theme = 'dark',
   revealed = false,
   blindOnly = false,
+  focusRequest,
   onSelectSignal,
   onLogEvent,
 }) => {
@@ -266,6 +269,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   const showPeakSpecs = !blindOnly && (revealed || peakReadout?.id === spectrum.id);
   const showMultipletJ = revealed || peakReadout?.includeMultiplets;
   const [showInsetZoom, setShowInsetZoom] = useState(true);
+  const [countedLabel, setCountedLabel] = useState<string | null>(null);
   const [shakeRequested, setD2oShake] = useState(false);
   const d2oAvailable = !blindOnly && spectrum.d2o_simulation_available === true;
   const d2oShake = d2oAvailable && shakeRequested;
@@ -304,6 +308,8 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
     setPeakReadout(null);
   }, [spectrum.id, spectrum.ppm_max, spectrum.ppm_min, blindOnly]);
 
+  useEffect(() => setCountedLabel(null), [selectedSignalLabel, spectrum.id, blindOnly]);
+
   // MestReNova-inspired keyboard shortcuts (R = reset, D = D2O shake, B = shift bands)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -313,6 +319,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
       const k = e.key.toLowerCase();
       if (k === 'r') {
         setViewRange([spectrum.ppm_max, spectrum.ppm_min]);
+        setCountedLabel(null);
       } else if (d2oAvailable && k === 'd') {
         setD2oShake((v) => !v);
       } else if (!blindOnly && k === 'b') {
@@ -555,6 +562,8 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   }, [spectrum.signals, drawMHz, ppmLeft, ppmRight, visibleSignals, plotH, plotW, baselineY]);
 
   // High-resolution local multiplet inset magnifier for the currently selected signal
+  const showLineGuide = !blindOnly && focusRequest?.countLines && focusRequest.spectrumId === spectrum.id &&
+    focusRequest.label === selectedSignalLabel && countedLabel === selectedSignalLabel;
   const insetZoomData = useMemo(() => {
     const sig = visibleSignals.find((s) => s.label === selectedSignalLabel);
     if (!sig) return null;
@@ -589,14 +598,32 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
       ysI.push(y);
       if (y > maxYI) maxYI = y;
     }
+    // Number actual resolved maxima on a single first-order teaching trace.
+    // A folded envelope, another peak in the inset, or an AB calculation
+    // invalidates the one-to-one correspondence with the schematic lines.
+    const j = sig.j_values_hz[0];
+    const expected = PASCAL_WEIGHTS[sig.multiplicity.toLowerCase()]?.length;
+    const countable = showLineGuide &&
+      spectrum.data_source_type === 'simulated_pedagogical' && spectrum.frequency_mhz != null &&
+      expected === sigLines.length && expected > 1 && !/宽|broad|\bbr\b/i.test(sig.multiplicity_zh) &&
+      sig.coupled_to.length <= 1 && sig.j_values_hz.length === 1 && Number.isFinite(j) && j > 0 &&
+      // Conservative weak-coupling guard even before the partner labels are unlocked.
+      spectrum.signals.every(other => other.label === sig.label || Math.abs(other.ppm - sig.ppm) * drawMHz >= 10 * j) &&
+      (j / drawMHz) * (insetW - 2 * padX) / spanI >= 14 &&
+      sigLines.every((line, i) => Math.abs(line.ppm - sig.ppm - ((expected - 1) / 2 - i) * j / drawMHz) < 1e-7) &&
+      !allLines.some(line => line.signalLabel !== sig.label &&
+        Math.abs(line.ppm - sig.ppm) <= halfSpan + (line.envelope ? 0.036 : gammaI * 2));
+    const maxima: { x: number; y: number }[] = [];
     const pts = ysI.map((y, i) => {
       const x = padX + (i / samplesI) * (insetW - padX * 2);
       const py = baseYI - (y / maxYI) * (baseYI - padTopI);
+      if (countable && y > ysI[i - 1] && y >= ysI[i + 1]) maxima.push({ x, y: py });
       return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${py.toFixed(1)}`;
     });
     return {
       signal: sig,
       path: pts.join(' '),
+      markers: maxima.length === expected ? maxima : [],
       leftP,
       rightP,
       insetW,
@@ -604,7 +631,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
       baseYI,
       padX,
     };
-  }, [visibleSignals, selectedSignalLabel, allLines, spectrum.data_source_type]);
+  }, [visibleSignals, selectedSignalLabel, allLines, spectrum.data_source_type, spectrum.frequency_mhz, spectrum.signals, drawMHz, showLineGuide]);
 
   // Badge positions: peaks closer than one badge width are spread apart (and joined to
   // their peak by a leader line) so labels of nearby signals never overlap.
@@ -645,6 +672,23 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
     onLogEvent?.('zoom', { centerPpm, range: [left, right] });
   };
 
+  // A request is an event. Selecting another peak, refreshing the same
+  // spectrum or reopening a previous case must not replay the last event.
+  useEffect(() => {
+    if (!focusRequest || blindOnly || focusRequest.spectrumId !== spectrum.id) {
+      setCountedLabel(null);
+      return;
+    }
+    const target = spectrum.signals.find(s => s.label === focusRequest.label);
+    if (!target) return;
+    if (d2oShake && isExchangeableSignal(target)) setD2oShake(false);
+    setShowInsetZoom(true);
+    setCountedLabel(focusRequest.countLines ? target.label : null);
+    setHoverX(null);
+    setHoverPpm(null);
+    zoomAround(target.ppm, 0.32);
+  }, [focusRequest?.spectrumId, focusRequest?.label, focusRequest?.sequence]);
+
   const handleZoomIn = () => {
     const center = (ppmLeft + ppmRight) / 2;
     const half = Math.max(0.18, (ppmLeft - ppmRight) * 0.3);
@@ -659,10 +703,12 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
 
   const handleReset = () => {
     setViewRange([spectrum.ppm_max, spectrum.ppm_min]);
+    setCountedLabel(null);
     onLogEvent?.('zoom_reset', {});
   };
 
   const selectedSignal = visibleSignals.find((s) => s.label === selectedSignalLabel) || null;
+  const numbered = Boolean(insetZoomData?.markers.length);
   const insetMult = insetZoomData && formatDisplayMultiplicity(
     insetZoomData.signal.multiplicity, revealed, insetZoomData.signal.multiplicity_zh
   );
@@ -754,6 +800,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setShowInsetZoom((v) => !v)}
+            aria-pressed={showInsetZoom}
             className={`inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border transition ${
               showInsetZoom
                 ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200'
@@ -1128,8 +1175,8 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
             </p>
           </div>
           <svg
-            viewBox={`0 0 ${insetZoomData.insetW} ${insetZoomData.insetH}`}
-            className="w-full sm:w-[270px] h-[74px] shrink-0 rounded-lg border border-slate-800"
+            viewBox={`0 ${numbered ? -16 : 0} ${insetZoomData.insetW} ${insetZoomData.insetH + (numbered ? 16 : 0)}`}
+            className={`w-full sm:w-[270px] ${numbered ? 'h-[98px]' : 'h-[74px]'} shrink-0 rounded-lg border border-slate-800`}
             style={{ backgroundColor: canvasBg }}
             aria-label={`${insetZoomData.signal.label} high-resolution multiplet inset`}
           >
@@ -1142,6 +1189,17 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
               strokeWidth={1}
             />
             <path d={insetZoomData.path} fill="none" stroke={traceColor} strokeWidth={1.7} strokeLinejoin="round" />
+            {numbered && (
+              <g role="img" aria-label={`${insetZoomData.signal.label} 可分辨谱线，共 ${insetZoomData.markers.length} 条`}
+                fill={isLight ? '#92400e' : '#fde68a'} fontSize={13} fontWeight={700} textAnchor="middle">
+                {insetZoomData.markers.map(({ x, y }, i) => (
+                  <g key={i}>
+                    <line x1={x} x2={x} y1={y - 10} y2={y - 4} stroke={isLight ? '#b45309' : '#fbbf24'} />
+                    <text x={x} y={y - 12}>{i + 1}</text>
+                  </g>
+                ))}
+              </g>
+            )}
             <text
               x={insetZoomData.padX}
               y={insetZoomData.insetH - 4}

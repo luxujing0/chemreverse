@@ -44,7 +44,7 @@ from ..services.access import (
     new_teacher_key,
     teacher_key_header,
 )
-from ..services.provenance import redact_source_ids
+from ..services.provenance import practice_title
 
 router = APIRouter(prefix="/classes", tags=["classes"])
 
@@ -309,7 +309,7 @@ def class_overview(
         {
             "case_id": cid,
             "code": case_map[cid].code,
-            "title": redact_source_ids(case_map[cid].title),
+            "title": practice_title(case_map[cid].code, case_map[cid].title),
             "difficulty": case_map[cid].difficulty,
             "attempts": case_stats[cid]["attempts"],
             "wrong": case_stats[cid]["wrong"],

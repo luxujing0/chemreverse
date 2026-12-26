@@ -190,6 +190,7 @@ export const api = {
       valid: boolean;
       rdkit_available: boolean;
       canonical_smiles: string | null;
+      mol_block: string | null;
       formula: string | null;
       ihd: number | null;
       svg: string | null;
@@ -308,8 +309,11 @@ export const api = {
     return request<RecommendedCase>(`/cases/recommend?${params.toString()}`);
   },
 
-  getCaseDetail: (caseId: number, studentId = 1) =>
-    request<CaseDetail>(`/cases/${caseId}?student_id=${studentId}`),
+  getCaseDetail: (caseId: number, studentId = 1, focusKp?: string) => {
+    const params = new URLSearchParams({ student_id: String(studentId) });
+    if (focusKp) params.set('focus_kp', focusKp);
+    return request<CaseDetail>(`/cases/${caseId}?${params.toString()}`);
+  },
 
   submitCaseAttempt: (
     caseId: number,
@@ -318,12 +322,14 @@ export const api = {
       submitted_smiles?: string;
       submitted_option_id?: string;
       connectivity_retry?: string;
+      reading_answer?: { code: string; choice: number };
       signal_analyses: Array<{
         signal_label: string;
         shift_category?: string;
         integration_guess?: number;
         multiplicity_guess?: string;
         coupled_to_guess?: string[];
+        no_resolved_partner?: boolean;
       }>;
       selected_fragments: string[];
       reasoning_text: string;
@@ -364,6 +370,6 @@ export const api = {
   getTutorHistory: (studentId = 1, caseId?: number) => {
     const params = new URLSearchParams({ student_id: String(studentId) });
     if (caseId !== undefined) params.set('case_id', String(caseId));
-    return request<{ messages: TutorMessage[] }>(`/tutor/history?${params.toString()}`);
+    return request<{ messages: TutorMessage[]; saved_hints?: TutorMessage[] }>(`/tutor/history?${params.toString()}`);
   },
 };

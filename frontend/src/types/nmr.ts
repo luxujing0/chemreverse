@@ -62,9 +62,27 @@ export interface CaseSummary {
   attempts_count?: number;
 }
 
+export interface ReadingCheck {
+  code: string;
+  signal_label: string;
+  knowledge_point_code: string;
+  prompt: string;
+  options: string[];
+}
+
+export interface PracticeAssessment {
+  kind: 'first' | 'assisted' | 'retry' | 'correction' | 'walkthrough' | 'review';
+  outcomes: Record<string, boolean>;
+  counted: string[];
+  corrected: string[];
+}
+
 export interface CaseDetail extends CaseSummary {
+  reading_check?: ReadingCheck | null;
+  practice_action?: string | null;
   carbon_spectrum?: CarbonSpectrum | null;
   review?: {
+    reading_solution?: { answer: number; explanation: string } | null;
     stereo_note?: string | null;
     previous_variant?: { submitted_canonical: string; message: string } | null;
     target_name_zh: string;
@@ -158,6 +176,7 @@ export interface DashboardData {
   weak_spots: MasteryItem[];
   recommended_next_case: RecommendedCase | null;
   recent_attempts: Array<{
+    assessment?: { kind: PracticeAssessment['kind']; count: number };
     id: number;
     case_id: number;
     case_code: string;
@@ -182,6 +201,7 @@ export interface ProfileAnalytics {
   }>;
   total_errors: number;
   attempt_history: Array<{
+    assessment?: { kind: PracticeAssessment['kind']; count: number };
     id: number;
     case_id: number;
     case_code: string;
@@ -202,6 +222,7 @@ export interface SignalAnalysisDraft {
   integration_guess: string;
   multiplicity_guess: string;
   coupled_to_guess: string[];
+  no_resolved_partner?: boolean;
 }
 
 export interface StereoReview {
@@ -211,6 +232,15 @@ export interface StereoReview {
 }
 
 export interface AttemptResult {
+  observation_notes?: string[];
+  assessment?: PracticeAssessment;
+  reading_feedback?: {
+    code: string;
+    choice: number;
+    passed: boolean;
+    message: string;
+    count_lines: boolean;
+  } | null;
   carbon_spectrum?: CarbonSpectrum | null;
   stereo_note?: string | null;
   attempt_id: number;
@@ -233,6 +263,9 @@ export interface AttemptResult {
   errors: Array<{
     knowledge_point_code: string;
     error_type: string;
+    signal_label?: string | null;
+    review_field?: Exclude<keyof SignalAnalysisDraft, 'signal_label' | 'no_resolved_partner'> | 'reading_answer' | null;
+    count_lines?: boolean;
     severity: 'slip' | 'recurring_gap';
     detail: string;
   }>;

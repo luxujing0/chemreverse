@@ -159,7 +159,7 @@ export const CaseExplorerModal: React.FC<Props> = ({
                 key={c.id}
                 type="button"
                 onClick={() => {
-                  onSelect(c.id);
+                  if (!isCurrent) onSelect(c.id);
                   onClose();
                 }}
                 className={`text-left rounded-xl border p-3.5 transition space-y-1.5 ${

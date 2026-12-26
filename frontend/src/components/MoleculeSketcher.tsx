@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Eraser, PenTool } from 'lucide-react';
 
 declare global {
@@ -11,59 +11,77 @@ declare global {
         options?: { options?: string }
       ) => {
         smiles: () => string;
-        readGenericMolecularInput?: (s: string) => void;
+        readMolFile: (mol: string) => void;
+        molFile: () => string;
+        setSize?: (w: string, h: string) => void;
         reset: () => void;
         setCallBack: (event: string, fn: (ev: { src: { smiles: () => string } }) => void) => void;
       };
     };
     jsmeOnLoad?: () => void;
-    __jsmeReadyCallbacks?: Array<() => void>;
   }
 }
 
 const JSME_SCRIPT_URL = 'https://jsme-editor.github.io/dist/jsme/jsme.nocache.js';
+const waitingEditors = new Set<() => void>();
 
 function loadJsmeScript(onReady: () => void, onError: () => void) {
   if (window.JSApplet?.JSME) {
     onReady();
     return;
   }
-  window.__jsmeReadyCallbacks = window.__jsmeReadyCallbacks || [];
-  window.__jsmeReadyCallbacks.push(onReady);
-
-  if (!window.jsmeOnLoad) {
-    window.jsmeOnLoad = () => {
-      const cbs = window.__jsmeReadyCallbacks || [];
-      window.__jsmeReadyCallbacks = [];
-      cbs.forEach((cb) => cb());
-    };
-  }
-
-  const existing = document.querySelector(`script[src="${JSME_SCRIPT_URL}"]`);
+  window.jsmeOnLoad ??= () => waitingEditors.forEach(ready => ready());
+  const existing = document.querySelector<HTMLScriptElement>(`script[src="${JSME_SCRIPT_URL}"]`);
+  const script = existing ?? document.createElement('script');
+  const detach = () => {
+    waitingEditors.delete(ready);
+    script.removeEventListener('error', failed);
+    window.clearTimeout(timeout);
+  };
+  const ready = () => {
+    detach();
+    onReady();
+  };
+  const failed = () => {
+    detach();
+    script.remove();
+    onError();
+  };
+  // The bootstrap can load successfully even if a deferred editor asset fails.
+  const timeout = window.setTimeout(failed, 20000);
+  waitingEditors.add(ready);
+  script.addEventListener('error', failed);
   if (!existing) {
-    const s = document.createElement('script');
-    s.src = JSME_SCRIPT_URL;
-    s.async = true;
-    s.onerror = onError;
-    document.head.appendChild(s);
+    script.src = JSME_SCRIPT_URL;
+    script.async = true;
+    document.head.appendChild(script);
   }
+  return detach;
 }
 
 interface Props {
   blind?: boolean;
-  onSmilesChange: (smiles: string) => void;
+  initialSmiles?: string;
+  // undefined while RDKit is drawing, null if no safe 2D export was available.
+  molBlock?: string | null;
+  onSmilesChange: (smiles: string, molBlock?: string) => void;
 }
 
-export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange, blind }) => {
+export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange, blind, initialSmiles, molBlock }) => {
   const rawId = useId();
   const containerId = `jsme_${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
-  const appletRef = useRef<{
-    smiles: () => string;
-    reset: () => void;
-    setSize?: (w: string, h: string) => void;
-  } | null>(null);
+  const appletRef = useRef<InstanceType<NonNullable<Window['JSApplet']>['JSME']> | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [retry, setRetry] = useState(0);
   const [drawnSmiles, setDrawnSmiles] = useState('');
+  const [restoreFailed, setRestoreFailed] = useState(false);
+  const restoring = useRef(false);
+  const lastDrawing = useRef('');
+  const lastInput = useRef('');
+  const latest = useRef(onSmilesChange);
+  useLayoutEffect(() => {
+    latest.current = onSmilesChange;
+  }, [onSmilesChange]);
 
   useEffect(() => {
     let mounted = true;
@@ -77,10 +95,19 @@ export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange, blind }) => 
           options: 'oldlook,star,nozoom',
         });
         appletRef.current = applet;
+        lastInput.current = lastDrawing.current = '';
         applet.setCallBack('AfterStructureModified', (ev) => {
+          if (!mounted || restoring.current) return;
           const smi = ev.src.smiles()?.trim() || '';
+          if (smi === lastDrawing.current) return;
+          lastInput.current = lastDrawing.current = smi;
+          setRestoreFailed(false);
           setDrawnSmiles(smi);
-          onSmilesChange(smi);
+          if (blind || !smi) return latest.current(smi);
+          // Keep the learner's own coordinates across corrections and tab switches.
+          let drawing: string | undefined;
+          try { drawing = applet.molFile() || undefined; } catch { /* RDKit can redraw it */ }
+          latest.current(smi, drawing);
         });
         setStatus('ready');
       } catch {
@@ -88,15 +115,41 @@ export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange, blind }) => 
       }
     };
 
-    loadJsmeScript(initEditor, () => {
+    const detach = loadJsmeScript(initEditor, () => {
       if (mounted) setStatus('error');
     });
 
     return () => {
       mounted = false;
+      detach?.();
       appletRef.current = null;
     };
-  }, [containerId]);
+  }, [containerId, blind, retry]);
+
+  useLayoutEffect(() => {
+    const applet = appletRef.current;
+    if (!applet || status !== 'ready' || initialSmiles === undefined) return;
+    const draft = initialSmiles.trim();
+    if (draft === lastInput.current || (draft && molBlock === undefined)) return;
+    // Unlike SMILES import, readMolFile is synchronous. Never let a normalized
+    // editor export silently replace a student's typed stereochemistry.
+    restoring.current = true;
+    try {
+      if (draft && molBlock) applet.readMolFile(molBlock);
+      else applet.reset();
+      lastDrawing.current = applet.smiles()?.trim() || '';
+      setRestoreFailed(Boolean(draft && !lastDrawing.current));
+      setDrawnSmiles(lastDrawing.current ? draft : '');
+    } catch {
+      applet.reset();
+      lastDrawing.current = '';
+      setDrawnSmiles('');
+      setRestoreFailed(true);
+    } finally {
+      lastInput.current = draft;
+      restoring.current = false;
+    }
+  }, [initialSmiles, molBlock, status]);
 
   // JSME lays itself out once at init; re-size it when the container changes
   // (phone rotation, iPad split view, sidebar collapse) so the canvas never overflows.
@@ -119,7 +172,9 @@ export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange, blind }) => 
   }, [containerId, status]);
 
   const handleClear = () => {
+    lastInput.current = lastDrawing.current = '';
     appletRef.current?.reset();
+    setRestoreFailed(false);
     setDrawnSmiles('');
     onSmilesChange('');
   };
@@ -140,6 +195,7 @@ export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange, blind }) => 
           <button
             type="button"
             onClick={handleClear}
+            disabled={status !== 'ready'}
             className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300 hover:border-rose-500/50 hover:text-rose-200 transition"
           >
             <Eraser className="w-3 h-3" />
@@ -148,6 +204,11 @@ export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange, blind }) => 
         </div>
       </div>
 
+      {restoreFailed && (
+        <p role="status" className="px-3 py-2 text-xs text-amber-300">
+          画板未能恢复原结构，已保留原 SMILES。重新绘制或清空画板会替换它。
+        </p>
+      )}
       <div className="relative bg-white min-h-[310px]">
         {status === 'loading' && (
           <div className="absolute inset-0 flex items-center justify-center bg-slate-950/90 text-xs text-slate-300 z-10">
@@ -158,6 +219,8 @@ export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange, blind }) => 
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/95 p-4 text-center text-xs text-amber-300 z-10">
             <div>画板资源加载失败（可能受当前网络环境限制）。</div>
             <div className="text-slate-400 mt-1">{blind ? '请切换到 SMILES 输入。' : '你可以直接使用下方 SMILES 输入框或上方候选分子卡片提交。'}</div>
+            <button type="button" className="mt-3 rounded-lg border border-amber-300/50 px-3 py-2"
+              onClick={() => { setStatus('loading'); setRetry(n => n + 1); }}>重试加载画板</button>
           </div>
         )}
         <div id={containerId} className="w-full h-[310px]" />
