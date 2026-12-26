@@ -2,6 +2,25 @@
 
 FastAPI 在同一个端口提供 React 前端和 `/api` 后端。启动时从本地快照同步题库，无需在线下载实验数据。
 
+## 检查 Render 发布
+
+合并到 `main` 后，检查 [健康接口](https://chemreverse.onrender.com/api/health) 的 `revision` 是否与合并提交的前 12 位一致。确认 `status` 为 `ok`、`rdkit_available` 为真、`database_backend` 为 `postgresql`。健康检查不调用模型。未设置 Render 提交信息的本地环境会返回空版本号。
+
+服务首次启动会创建 `blind_streaks` 和 `spectrum_reports` 两张表。题库按题号同步，保留题目 ID 与学生历史。下架题会从学生入口和推荐中排除，旧库仍可保留对应历史记录。频率缺失时，既有非空整数字段以 0 存储，API 返回 `null`。
+
+有数据库读取权限的维护者可按题号和峰组汇总复盘反馈。同一学生重复点击同一题、同一峰组只计一次，空标签代表整题。
+
+```sql
+SELECT c.code, COALESCE(NULLIF(r.signal_label, ''), '整题') AS scope,
+       COUNT(*) AS reports, MAX(r.created_at) AS latest_utc
+FROM spectrum_reports AS r
+JOIN cases AS c ON c.id = r.case_id
+GROUP BY c.code, r.signal_label
+ORDER BY reports DESC, latest_utc DESC;
+```
+
+复核时先检查 DOI、文献读数和结构。旧题的教学原子编号保存在 `backend/app/data/review_atom_maps.json`，按原始 SMILES 的 RDKit 原子顺序记录。调整 SMILES 或峰组后须重新核对编号、积分和连线，不能用推断覆盖原始实验读数。
+
 ## Render 上的导师配置
 
 在服务的 **Environment** 页设置下表对应的后端环境变量，保存后重新部署。密钥只填在服务端密钥栏。本地开发可将 `.env.example` 复制为 `.env`，不要把真实密钥放入前端、提交记录、浏览器 URL 或截图。
