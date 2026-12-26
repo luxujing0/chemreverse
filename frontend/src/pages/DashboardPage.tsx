@@ -10,6 +10,7 @@ import {
   Target,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { practiceSummary } from '../utils/practice';
 import { PageLoader } from '../components/PageLoader';
 import { MasteryBadge, MasteryBar } from '../components/MasteryBadge';
 import { MasteryRadar } from '../components/MasteryRadar';
@@ -18,7 +19,7 @@ import type { DashboardData } from '../types/nmr';
 
 interface Props {
   studentId: number;
-  onOpenCase: (caseId: number) => void;
+  onOpenCase: (caseId: number, focusKp?: string) => void;
   onStartDiagnostic: () => void;
   onNavigate: (tab: 'path' | 'tutor' | 'profile') => void;
 }
@@ -160,7 +161,7 @@ export const DashboardPage: React.FC<Props> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => onOpenCase(rec.case_id)}
+                  onClick={() => onOpenCase(rec.case_id, rec.target_knowledge_point?.code)}
                   className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400 transition"
                 >
                   <FlaskConical className="w-4 h-4" />
@@ -291,6 +292,7 @@ export const DashboardPage: React.FC<Props> = ({
                       <div className="text-xs font-medium text-slate-200 truncate">
                         {a.case_code} · {a.case_title}
                       </div>
+                      <div className="text-[11px] text-slate-300">{practiceSummary(a.assessment)}</div>
                       <div className="text-[11px] text-slate-500">
                         过程分 {a.score} · 提示 {a.hints_used} 次
                       </div>

@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { AttemptResult, CaseDetail, StereoReview } from '../types/nmr';
 
 // The SVG spectrum and the sketcher are exercised in the browser; here they are stubs
 // so the test is about the page flow.
 vi.mock('../components/NmrSpectrumViewer', () => ({
-  NmrSpectrumViewer: () => <div data-testid="spectrum" />,
+  NmrSpectrumViewer: ({ focusRequest, selectedSignalLabel }: {
+    focusRequest?: { label: string; countLines?: boolean; sequence: number }; selectedSignalLabel: string;
+  }) => <div data-testid="spectrum" data-selected={selectedSignalLabel} data-zoom={focusRequest?.label}
+    data-count={focusRequest?.countLines} data-sequence={focusRequest?.sequence} />,
 }));
-vi.mock('../components/MoleculeSketcher', () => ({ MoleculeSketcher: () => <div /> }));
+vi.mock('../components/MoleculeSketcher', () => ({
+  MoleculeSketcher: ({ initialSmiles }: { initialSmiles?: string }) => <div data-testid="sketch">{initialSmiles}</div>,
+}));
 
 const sig = (id: number, label: string, ppm: number, integration: number, multiplicity: string) => ({
   id, label, ppm, integration, multiplicity, multiplicity_zh: multiplicity, j_values_hz: [],
@@ -50,6 +55,7 @@ vi.mock('../api/client', () => ({
     getInteractiveMoleculeMap: vi.fn(async () => null),
     reportSpectrum: vi.fn(async () => ({ reported: true })),
     getTutorHistory: vi.fn(async () => ({ messages: [] })),
+    requestHint: vi.fn(),
     submitCaseAttempt: (id: number, p: unknown) => submit(id, p),
   },
 }));
@@ -74,7 +80,7 @@ describe('CaseSolverPage', () => {
     expect(screen.getByText(/当前选中/).textContent).toContain('H-a');
     fireEvent.click(screen.getByRole('button', { name: /下一峰/ }));
     expect(screen.getByText(/当前选中/).textContent).toContain('H-b');
-    fireEvent.change(screen.getByPlaceholderText('例如 3'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('积分氢数'), { target: { value: '3' } });
 
     // Select candidate A and submit directly from the right pane.
     fireEvent.click(screen.getByAltText('候选结构 A').closest('button')!);
@@ -114,9 +120,10 @@ it('compares paired tables, navigates close carbon peaks and reveals the source 
   expect(screen.getByText(/150 MHz/)).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /原文/ })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '0.1 ppm' }));
-  expect(screen.getByRole('status')).toHaveTextContent('当前范围 2 峰');
+  const carbonPanel = within(screen.getByRole('region', { name: '¹³C 碳谱' }));
+  expect(carbonPanel.getByRole('status')).toHaveTextContent('当前范围 2 峰');
   fireEvent.click(screen.getByRole('button', { name: '下一个碳峰' }));
-  expect(screen.getByRole('status')).toHaveTextContent('131.43 ppm');
+  expect(carbonPanel.getByRole('status')).toHaveTextContent('131.43 ppm');
   fireEvent.click(screen.getByRole('button', { name: '上下对照' }));
   expect(screen.getByTestId('spectrum')).toBeVisible();
   fireEvent.click(screen.getByAltText('候选结构 A'));
@@ -331,4 +338,268 @@ it('offers a retry on failed detail loads without showing a stale spectrum', asy
   fireEvent.click(await screen.findByRole('button', { name: '重试' }));
   expect(await screen.findByTestId('spectrum')).toBeVisible();
   expect(screen.queryByRole('button', { name: '¹³C 碳谱' })).toBeNull();
+});
+
+const teaching: CaseDetail = {
+  ...DETAIL, spectrum: { ...DETAIL.spectrum, data_source_type: 'simulated_pedagogical' },
+  reading_check: {
+    code: 'read-07-v1', signal_label: 'H-c', knowledge_point_code: 'multiplicity',
+    prompt: '这组氢有几个等价邻氢？', options: ['1 个', '2 个', '3 个'],
+  },
+};
+const miss: AttemptResult = {
+  ...RESULT, is_correct: false, target_smiles: null, target_name_zh: null, target_name_en: null,
+  ai_feedback: '再核对一次',
+  assessment: { kind: 'first', outcomes: { multiplicity: false }, counted: ['multiplicity'], corrected: [] },
+  reading_feedback: { code: 'read-07-v1', choice: 0, passed: false, message: '能分辨出几条线？', count_lines: true },
+  errors: [{ error_type: 'reading_error', knowledge_point_code: 'multiplicity', detail: '能分辨出几条线？',
+    signal_label: 'H-c', review_field: 'reading_answer', count_lines: true, severity: 'slip' }],
+};
+
+it('keeps the reading check optional, sends zero-based answers, and links corrections to a new spectrum', async () => {
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce(teaching).mockResolvedValueOnce(teaching);
+  submit.mockClear().mockResolvedValueOnce(miss).mockResolvedValueOnce({
+    ...RESULT, assessment: { kind: 'correction', outcomes: { multiplicity: true }, counted: [], corrected: ['multiplicity'] },
+    reading_feedback: { ...miss.reading_feedback!, choice: 1, passed: true, message: '三条线对应两个邻氢。' },
+    recommended_next_case: { case_code: 'CASE-11', title: '下一组练习', case_id: 12, reason_mode: 'transfer',
+      target_knowledge_point: { code: 'multiplicity', name_zh: '多重性', name_en: 'Multiplicity', mastery_score: 0.3 },
+      reason: '换一张谱练习。先定位 H-c。', subtitle: '', difficulty: 2, formula: 'C4H8O' },
+  });
+  const next = vi.fn();
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={next} />);
+  fireEvent.click(await screen.findByAltText('候选结构 A'));
+  const send = screen.getByRole('button', { name: '确认提交结构' });
+  expect(send).toBeEnabled();
+  const open = screen.getByRole('button', { name: /读谱小题/ });
+  expect(open).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(open);
+  fireEvent.click(screen.getByRole('radio', { name: '1 个' }));
+  fireEvent.click(send);
+  await screen.findByText(/结构尚未完全匹配/);
+  expect(submit.mock.calls[0][1]).toMatchObject({ reading_answer: { code: 'read-07-v1', choice: 0 } });
+  const zoom = screen.getByRole('button', { name: /回看 H-c/ });
+  fireEvent.click(zoom);
+  const viewer = screen.getByTestId('spectrum');
+  expect(viewer).toHaveAttribute('data-selected', 'H-c');
+  expect(viewer).toHaveAttribute('data-zoom', 'H-c');
+  expect(viewer).toHaveAttribute('data-count', 'true');
+  const sequence = viewer.dataset.sequence;
+  fireEvent.click(zoom);
+  expect(viewer.dataset.sequence).not.toBe(sequence);
+  fireEvent.click(open);
+  fireEvent.click(within(screen.getByRole('navigation', { name: '解谱快捷栏' })).getByText('AI 导师'));
+  fireEvent.click(screen.getByRole('button', { name: '返回小题' }));
+  expect(open).toHaveAttribute('aria-expanded', 'true');
+  expect(open.closest('[tabindex="-1"]')).toHaveFocus();
+  expect(open.closest('.hidden')).toBeNull();
+  fireEvent.click(screen.getByRole('radio', { name: '2 个' }));
+  fireEvent.click(send);
+  expect(await screen.findByText('三条线对应两个邻氢。')).toBeVisible();
+  expect(screen.getByText(/已订正/)).toHaveTextContent(/多重性/);
+  expect(screen.getByText('换一张谱练习。先定位 H-c。')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: /换谱再练/ }));
+  expect(next).toHaveBeenCalledWith(12, 'multiplicity');
+});
+
+it('opens the targeted reading question on its peak, without carrying the drill into unrelated cases', async () => {
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce(teaching).mockResolvedValueOnce({ ...teaching, id: 12 });
+  const view = render(<CaseSolverPage studentId={3} caseId={11} focusKp="multiplicity" onSelectCase={() => {}} />);
+  expect(await screen.findByRole('radio', { name: '2 个' })).not.toBeChecked();
+  expect(screen.getByTestId('spectrum')).toHaveAttribute('data-selected', 'H-c');
+  view.rerender(<CaseSolverPage studentId={3} caseId={12} focusKp="integration" onSelectCase={() => {}} />);
+  expect(await screen.findByRole('button', { name: /读谱小题/ })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByTestId('spectrum')).toHaveAttribute('data-selected', 'H-a');
+});
+
+it('explains the graded action for a structure drill when there is no matching reading check', async () => {
+  const instruction = '请手绘结构或输入 SMILES，选择候选卡不能检验完整结构推断。';
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce({ ...DETAIL, practice_action: instruction });
+  render(<CaseSolverPage studentId={3} caseId={11} focusKp="full_structure_elucidation" onSelectCase={() => {}} />);
+  expect(await screen.findByText(instruction)).toBeInTheDocument();
+  expect(api.getCaseDetail).toHaveBeenCalledWith(11, 3, 'full_structure_elucidation');
+  expect(screen.getByText(/专项练习 · 完整分子结构推断/)).toBeVisible();
+});
+
+it('restores a saved walkthrough and replaces the earlier nudge without losing the student draft', async () => {
+  const messages = [1, 2, 3, 4].map(level => ({
+    id: level, role: 'tutor' as const, message_type: 'hint' as const, hint_level: level,
+    content: '观察建议 ' + level, model_used: 'rule', created_at: '2026-12-27T03:00:00Z',
+  }));
+  vi.mocked(api.getTutorHistory).mockResolvedValueOnce({ messages: messages.slice(0, 3) })
+    .mockResolvedValueOnce({ messages, saved_hints: messages });
+  vi.mocked(api.requestHint).mockRejectedValueOnce(new Error('响应丢失'));
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce(teaching).mockResolvedValueOnce({
+    ...teaching, review: { target_name_zh: '', target_name_en: '', target_smiles: '', step_by_step_solution: [],
+      reading_solution: { answer: 1, explanation: '三条线对应两个邻氢。' } },
+  });
+  submit.mockResolvedValueOnce(miss);
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByRole('button', { name: /读谱小题/ }));
+  fireEvent.click(screen.getByRole('radio', { name: '1 个' }));
+  fireEvent.change(screen.getByLabelText('自定义 SMILES'), { target: { value: 'CCC' } });
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  await screen.findByText('能分辨出几条线？');
+  const bar = within(screen.getByRole('navigation', { name: '解谱快捷栏' }));
+  fireEvent.click(bar.getByRole('button', { name: /AI 导师 3/ }));
+  fireEvent.click(screen.getByRole('button', { name: /提示 4/ }));
+  fireEvent.click(await screen.findByRole('button', { name: '重试同步' }));
+  await bar.findByRole('button', { name: /AI 导师 4/ });
+  fireEvent.click(bar.getByRole('button', { name: '提交结构' }));
+  expect(await screen.findByText('三条线对应两个邻氢。')).toBeVisible();
+  expect(screen.queryByText('能分辨出几条线？')).toBeNull();
+  expect(screen.getByLabelText('自定义 SMILES')).toHaveValue('CCC');
+  expect(api.requestHint).toHaveBeenCalledTimes(1);
+});
+
+it('can clear the optional choice and never claims a review as independent', async () => {
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce({ ...teaching, solved: true });
+  submit.mockClear().mockResolvedValueOnce({ ...RESULT,
+    assessment: { kind: 'review', counted: [], outcomes: {}, corrected: [] } });
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByRole('button', { name: /读谱小题/ }));
+  fireEvent.click(screen.getByRole('radio', { name: '2 个' }));
+  fireEvent.click(screen.getByRole('button', { name: '清除选择' }));
+  fireEvent.change(screen.getByLabelText('自定义 SMILES'), { target: { value: 'COC' } });
+  fireEvent.click(screen.getByRole('button', { name: '手绘盲解' }));
+  expect(screen.getByTestId('sketch')).toHaveTextContent('COC');
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  await screen.findByText(/解谱成功！/);
+  expect(submit.mock.calls[0][1]).not.toMatchObject({ reading_answer: expect.anything() });
+  expect(screen.queryByText(/零提示独立解谱|手绘大师/)).toBeNull();
+  expect(screen.getByText(/本题已解过/)).toBeVisible();
+});
+
+it('lets a learner correct a missed reading after a successful structure without losing the answer', async () => {
+  const solution = { answer: 1, explanation: '三条线对应两个邻氢。' };
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce(teaching).mockRejectedValueOnce(new Error('断网')).mockResolvedValueOnce({
+    ...teaching, solved: true, review: { target_name_zh: '', target_name_en: '', target_smiles: '',
+      step_by_step_solution: [], reading_solution: solution },
+  });
+  submit.mockClear().mockResolvedValueOnce({
+    ...RESULT, errors: miss.errors, assessment: miss.assessment, reading_feedback: miss.reading_feedback,
+  }).mockResolvedValueOnce({
+    ...RESULT, assessment: { kind: 'review', counted: [], outcomes: { multiplicity: true }, corrected: ['multiplicity'] },
+    reading_feedback: { ...miss.reading_feedback!, choice: 1, passed: true, message: solution.explanation },
+  });
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByRole('button', { name: /读谱小题/ }));
+  fireEvent.click(screen.getByRole('radio', { name: '1 个' }));
+  fireEvent.change(screen.getByLabelText('自定义 SMILES'), { target: { value: 'CCOC(C)=O' } });
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  fireEvent.click(await screen.findByRole('button', { name: '重新加载复盘' }));
+  fireEvent.click(await screen.findByRole('button', { name: '保留结构，订正读谱' }));
+  fireEvent.click(screen.getByRole('button', { name: '返回小题' }));
+  expect(screen.getByLabelText('自定义 SMILES')).toHaveValue('CCOC(C)=O');
+  expect(screen.getByRole('radio', { name: '1 个' })).toBeChecked();
+  fireEvent.click(screen.getByRole('radio', { name: '2 个' }));
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  expect(await screen.findByText(/本题已解过/)).toBeVisible();
+  expect(screen.getByText(/已订正/)).toHaveTextContent(/多重性/);
+  expect(submit.mock.calls[1][1]).toMatchObject({ submitted_smiles: 'CCOC(C)=O', reading_answer: { choice: 1 } });
+});
+
+it('returns from carbon to the exact proton note without discarding the current structure', async () => {
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce({ ...DETAIL, carbon_spectrum: {
+    nucleus: '13C', data_source_type: 'experimental_nmrexp', solvent: 'CDCl3', frequency_mhz: 100, shifts_ppm: [11, 100],
+  } });
+  submit.mockResolvedValueOnce({ ...miss, reading_feedback: null, errors: [
+    { ...miss.errors[0], error_type: 'multiplicity_error', count_lines: false },
+  ] });
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByRole('button', { name: '¹³C 碳谱' }));
+  fireEvent.change(screen.getByLabelText('自定义 SMILES'), { target: { value: 'COC' } });
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  fireEvent.click(await screen.findByRole('button', { name: /回看 H-c/ }));
+  expect(screen.getByTestId('spectrum')).toBeVisible();
+  expect(screen.getByTestId('spectrum')).toHaveAttribute('data-count', 'false');
+  expect(screen.getByText(/当前选中/)).toHaveTextContent('H-c');
+  expect(screen.getByLabelText('自定义 SMILES')).toHaveValue('COC');
+});
+
+it.each([
+  ['shift_category', '化学位移环境', 'shift_error'],
+  ['integration_guess', '积分氢数', 'integration_error'],
+  ['multiplicity_guess', '峰裂分多重性', 'multiplicity_error'],
+  ['coupled_to_guess', '自旋偶合对象', 'coupling_error'],
+] as const)('returns to the requested %s field and keeps other peak notes', async (field, label, errorType) => {
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce(teaching);
+  submit.mockResolvedValueOnce({ ...miss, reading_feedback: null, errors: [
+    { ...miss.errors[0], error_type: errorType, review_field: field, count_lines: false },
+  ] });
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByRole('button', { name: /辅助解谱工具箱/ }));
+  fireEvent.change(screen.getByLabelText('积分氢数'), { target: { value: '2' } });
+  fireEvent.click(screen.getByAltText('候选结构 B'));
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  fireEvent.click(await screen.findByRole('button', { name: /回看 H-c/ }));
+  fireEvent.click(screen.getByRole('button', { name: /辅助解谱工具箱/ }));
+  fireEvent.click(screen.getByRole('button', { name: '查看笔记' }));
+  expect(screen.getByLabelText(label)).toHaveFocus();
+  expect(screen.getByTestId('spectrum')).toHaveAttribute('data-selected', 'H-c');
+  fireEvent.click(screen.getByRole('button', { name: '上一峰' }));
+  fireEvent.click(screen.getByRole('button', { name: '上一峰' }));
+  expect(screen.getByLabelText('积分氢数')).toHaveValue(2);
+  expect(screen.getByRole('button', { name: '确认提交结构' })).toBeEnabled();
+});
+
+it('ignores a late solve after switching to another student on the same case', async () => {
+  let finish!: (value: AttemptResult) => void;
+  submit.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const view = render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByAltText('候选结构 A'));
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  view.rerender(<CaseSolverPage studentId={4} caseId={11} onSelectCase={() => {}} />);
+  await screen.findByAltText('候选结构 A');
+  await act(async () => { finish(RESULT); });
+  expect(screen.queryByText(/解谱成功！/)).toBeNull();
+});
+
+it('locks the submitted draft until grading finishes, including its peak notes', async () => {
+  let finish!: (value: AttemptResult) => void;
+  submit.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByAltText('候选结构 A'));
+  fireEvent.click(screen.getByRole('button', { name: '打开辅助笔记' }));
+  expect(screen.getByText(/当前选中/).closest('[tabindex="-1"]')).toHaveFocus();
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  expect(screen.getByAltText('候选结构 B').closest('button')).toBeDisabled();
+  expect(screen.getByRole('button', { name: '手绘盲解' })).toBeDisabled();
+  expect(screen.getByLabelText('自定义 SMILES')).toBeDisabled();
+  expect(screen.getByLabelText('积分氢数')).toBeDisabled();
+  await act(async () => { finish(miss); });
+  expect(screen.getByLabelText('自定义 SMILES')).toBeEnabled();
+});
+
+it('reselecting the current drill in the library only closes the dialog', async () => {
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce(teaching);
+  const select = vi.fn();
+  render(<CaseSolverPage studentId={3} caseId={11} focusKp="multiplicity" onSelectCase={select} />);
+  fireEvent.click(await screen.findByRole('radio', { name: '1 个' }));
+  fireEvent.click(screen.getByRole('button', { name: /浏览 .*题库/ }));
+  fireEvent.click(screen.getByRole('button', { name: /CASE-07.*待挑战/ }));
+  expect(select).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: /CASE-07.*待挑战/ })).toBeNull();
+  expect(screen.getByRole('radio', { name: '1 个' })).toBeChecked();
+});
+
+it('distinguishes an explicit absence of resolved partners from skipping the question', async () => {
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce(teaching);
+  submit.mockClear().mockResolvedValueOnce(miss);
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByAltText('候选结构 A'));
+  fireEvent.click(screen.getByRole('button', { name: '打开辅助笔记' }));
+  const group = within(screen.getByRole('group', { name: '自旋偶合对象' }));
+  const none = group.getByRole('button', { name: '未分辨出偶合伙伴' });
+  const partner = group.getByRole('button', { name: 'H-b' });
+  expect(none).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(none);
+  fireEvent.click(partner);
+  expect(none).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(none);
+  expect(partner).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  await screen.findByText(/结构尚未完全匹配/);
+  expect(submit.mock.calls[0][1]).toMatchObject({ signal_analyses: [
+    { signal_label: 'H-a', no_resolved_partner: true, coupled_to_guess: [] },
+  ] });
 });

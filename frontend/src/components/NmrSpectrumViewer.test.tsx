@@ -177,3 +177,103 @@ it('does not infer exchange from broad lines or claim a negative test excludes l
   expect(screen.getByText(/本次模拟未隐藏信号/)).toBeInTheDocument();
   expect(screen.queryByText(/不含可快速交换|模拟隐藏/)).toBeNull();
 });
+
+const quartet = { ...peak, ppm: 3.43, integration: 2, multiplicity: 'q', multiplicity_zh: '四重峰', j_values_hz: [7.3] };
+const triplet = { ...peak, id: 2, label: 'H-b', ppm: 1.66, integration: 3, multiplicity: 't', multiplicity_zh: '三重峰', j_values_hz: [7.3] };
+const simulated = { ...data, frequency_mhz: 400, data_source_type: 'simulated_pedagogical', signals: [quartet, triplet] };
+const focus = { spectrumId: simulated.id, label: quartet.label, sequence: 1, countLines: true };
+
+it('focuses a correction once, reopens the inset and preserves manual zoom until a fresh request', () => {
+  const props = { spectrum: simulated, selectedSignalLabel: quartet.label, onSelectSignal: vi.fn() };
+  const { rerender } = render(<NmrSpectrumViewer {...props} />);
+  const range = () => screen.getByText(/视野:/).textContent;
+  const initial = range();
+  fireEvent.click(screen.getByRole('button', { name: '裂分镜' }));
+  expect(screen.queryByLabelText(/multiplet inset/)).toBeNull();
+  rerender(<NmrSpectrumViewer {...props} focusRequest={focus} />);
+  const focused = range();
+  expect(focused).not.toEqual(initial);
+  const trace = screen.getByLabelText('H-a high-resolution multiplet inset').querySelector('path')!.getAttribute('d');
+  const guide = screen.getByLabelText('H-a 可分辨谱线，共 4 条');
+  expect([...guide.querySelectorAll('text')].map(t => t.textContent)).toEqual(['1', '2', '3', '4']);
+  expect(screen.queryByText(/四重峰|J\s*=|^q$/)).toBeNull();
+  expect(props.onSelectSignal).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTitle('放大'));
+  const manual = range();
+  expect(manual).not.toEqual(focused);
+  rerender(<NmrSpectrumViewer {...props} focusRequest={{ ...focus }} theme="light" />);
+  expect(range()).toEqual(manual);
+  fireEvent.click(screen.getByRole('button', { name: /全谱/ }));
+  expect(range()).toEqual(initial);
+  expect(screen.queryByLabelText(/可分辨谱线/)).toBeNull();
+  expect(screen.getByLabelText(/multiplet inset/).querySelector('path')!.getAttribute('d')).toBe(trace);
+  rerender(<NmrSpectrumViewer {...props} focusRequest={{ ...focus, sequence: 2 }} />);
+  expect(range()).toEqual(focused);
+  expect(screen.getByLabelText(/共 4 条/)).toBeInTheDocument();
+  fireEvent.keyDown(window, { key: 'r' });
+  expect(range()).toEqual(initial);
+  expect(screen.queryByLabelText(/可分辨谱线/)).toBeNull();
+});
+
+it('restores a hidden exchange peak only when requested and never counts a broad peak', () => {
+  const spectrum = { ...simulated, d2o_simulation_available: true,
+    signals: [{ ...quartet, multiplicity: 's', multiplicity_zh: '宽单峰', d2o_exchangeable: true, j_values_hz: [] }, triplet] };
+  const props = { spectrum, selectedSignalLabel: 'H-a', onSelectSignal: vi.fn() };
+  const { rerender } = render(<NmrSpectrumViewer {...props} />);
+  fireEvent.keyDown(window, { key: 'd' });
+  expect(screen.queryByLabelText(/multiplet inset/)).toBeNull();
+  rerender(<NmrSpectrumViewer {...props} selectedSignalLabel="H-b" focusRequest={{ ...focus, label: 'H-b' }} />);
+  expect(screen.getByText(/模拟 D₂O 已振摇/)).toBeInTheDocument();
+  rerender(<NmrSpectrumViewer {...props} focusRequest={{ ...focus, sequence: 2 }} />);
+  expect(screen.queryByText(/已振摇/)).toBeNull();
+  expect(screen.getByLabelText('H-a high-resolution multiplet inset')).toBeInTheDocument();
+  expect(screen.queryByLabelText(/可分辨谱线/)).toBeNull();
+});
+
+it('never replays a correction on other signals, across case switches, or in a blind challenge', () => {
+  const props = { spectrum: simulated, selectedSignalLabel: 'H-a', onSelectSignal: vi.fn(), focusRequest: focus };
+  const { rerender } = render(<NmrSpectrumViewer {...props} />);
+  expect(screen.getByLabelText(/共 4 条/)).toBeInTheDocument();
+  rerender(<NmrSpectrumViewer {...props} selectedSignalLabel="H-b" />);
+  expect(screen.queryByLabelText(/可分辨谱线/)).toBeNull();
+  rerender(<NmrSpectrumViewer {...props} spectrum={{ ...simulated, id: 6 }} />);
+  rerender(<NmrSpectrumViewer {...props} />);
+  expect(screen.getByText(/视野: δ 9.00 → 0.00 ppm/)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/可分辨谱线/)).toBeNull();
+  rerender(<NmrSpectrumViewer {...props} focusRequest={{ ...focus, label: 'missing', sequence: 2 }} />);
+  expect(screen.getByText(/视野: δ 9.00 → 0.00 ppm/)).toBeInTheDocument();
+  rerender(<NmrSpectrumViewer {...props} blindOnly focusRequest={{ ...focus, sequence: 3 }} />);
+  expect(screen.getByText(/视野: δ 9.00 → 0.00 ppm/)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/可分辨谱线/)).toBeNull();
+});
+
+it('numbers only resolved teaching lines, including the CASE-06 septet and doublet', () => {
+  const septet = { ...peak, ppm: 4.28, multiplicity: 'sept', multiplicity_zh: '七重峰', j_values_hz: [6.7] };
+  const doublet = { ...peak, id: 2, label: 'H-b', ppm: 1.71, integration: 6, j_values_hz: [6.7] };
+  const props = { spectrum: { ...simulated, signals: [septet, doublet] }, selectedSignalLabel: 'H-a', onSelectSignal: vi.fn() };
+  const { rerender } = render(<NmrSpectrumViewer {...props} focusRequest={{ ...focus, countLines: false }} />);
+  expect(screen.queryByLabelText(/可分辨谱线/)).toBeNull();
+  rerender(<NmrSpectrumViewer {...props} focusRequest={{ ...focus, sequence: 2 }} />);
+  expect(screen.getByLabelText(/共 7 条/)).toBeInTheDocument();
+  expect(screen.queryByText(/七重峰|J\s*=|^sept$/)).toBeNull();
+  rerender(<NmrSpectrumViewer {...props} selectedSignalLabel="H-b" focusRequest={{ ...focus, label: 'H-b', sequence: 3 }} />);
+  expect(screen.getByLabelText(/共 2 条/)).toBeInTheDocument();
+  const other = { ...peak, id: 3, label: 'H-c', ppm: 3.44 };
+  const complex = { ...peak, multiplicity: 'dd', j_values_hz: [12, 3] };
+  for (const [i, spectrum] of [
+    { ...simulated, data_source_type: 'experimental_nmrexp' },
+    { ...simulated, signals: [quartet, other] },
+    // Even outside the inset, nearby signals can invalidate the weak-coupling approximation.
+    { ...simulated, signals: [quartet, { ...other, ppm: 3.56 }] },
+    { ...simulated, signals: [{ ...quartet, coupled_to: ['H-b', 'H-c'] }] },
+    { ...simulated, signals: [{ ...quartet, multiplicity: 'm' }] },
+    { ...simulated, signals: [{ ...quartet, multiplicity_zh: '宽四重峰' }] },
+    { ...simulated, signals: [{ ...quartet, j_values_hz: [] }] },
+    { ...simulated, signals: [{ ...quartet, j_values_hz: [0.1] }] },
+    { ...simulated, signals: [complex] },
+    { ...simulated, signals: [{ ...peak, coupled_to: ['H-c'] }, { ...other, ppm: 6.75, coupled_to: ['H-a'] }] },
+  ].entries()) {
+    rerender(<NmrSpectrumViewer {...props} spectrum={spectrum} focusRequest={{ ...focus, sequence: i + 4 }} />);
+    expect(screen.queryByLabelText(/可分辨谱线/)).toBeNull();
+  }
+});

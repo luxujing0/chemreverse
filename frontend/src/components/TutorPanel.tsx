@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Lightbulb, Send, Sparkles, User, X } from 'lucide-react';
 import { api } from '../api/client';
 import { tutorLabel } from '../utils/tutorLabel';
@@ -11,6 +11,7 @@ interface Props {
   currentAnalysis: Record<string, unknown>;
   reasoningText: string;
   onHintUsed: (level: number) => void;
+  onHintsRestored?: (levels: number[]) => void;
   /** Given when the panel is shown as a bottom sheet: renders a close button. */
   onClose?: () => void;
 }
@@ -22,30 +23,72 @@ const HINT_STEPS = [
   { level: 4, title: '提示 4', desc: '完整讲解' },
 ];
 
-export const TutorPanel: React.FC<Props> = ({
+function hintIndex(messages: TutorMessage[]) {
+  const hints = new Map<number, number>();
+  for (const m of messages) {
+    if (m.role === 'tutor' && m.message_type === 'hint' && m.hint_level &&
+        HINT_STEPS.some(h => h.level === m.hint_level)) hints.set(m.hint_level, m.id);
+  }
+  return hints;
+}
+
+export const TutorPanel: React.FC<Props> = props => (
+  <TutorSession key={`${props.studentId}:${props.caseId}`} {...props} />
+);
+
+const TutorSession: React.FC<Props> = ({
   studentId,
   caseId,
   currentAnalysis,
   reasoningText,
   onHintUsed,
+  onHintsRestored,
   onClose,
 }) => {
   const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [unlockedHint, setUnlockedHint] = useState(0);
+  const [history, setHistory] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const mounted = useRef(false);
+  const feed = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const busy = loading || history !== 'ready';
+  const hints = hintIndex(messages);
+  const unlockedHint = Math.max(0, ...hints.keys());
 
   useEffect(() => {
-    setUnlockedHint(0);
-    setError(null);
-    api
-      .getTutorHistory(studentId, caseId)
-      .then((res) => setMessages(res.messages))
-      .catch(() => setMessages([]));
-  }, [studentId, caseId]);
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  useEffect(() => {
+    if (history !== 'loading') return;
+    let active = true;
+    api.getTutorHistory(studentId, caseId).then(res => {
+      if (!active) return;
+      const combined = [...(res.saved_hints ?? []), ...res.messages];
+      const restored = [...new Map(combined.map(m => [m.id, m])).values()].sort((a, b) => a.id - b.id);
+      setMessages(restored);
+      onHintsRestored?.([...hintIndex(restored).keys()]);
+      setHistory('ready');
+    }).catch(() => {
+      if (active) setHistory('failed');
+    });
+    return () => { active = false; };
+  }, [studentId, caseId, history]);
+
+  useEffect(() => {
+    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+  }, [messages, error, loading, history]);
 
   const handleRequestHint = async (level: number) => {
+    if (busy) return;
+    if (hints.has(level)) {
+      const item = feed.current?.querySelector<HTMLElement>(`[data-message="${hints.get(level)}"]`);
+      item?.focus({ preventScroll: true });
+      item?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -56,10 +99,12 @@ export const TutorPanel: React.FC<Props> = ({
         current_analysis: currentAnalysis,
         reasoning_text: reasoningText,
       });
+      if (!mounted.current) return;
       setMessages((prev) => [...prev, msg]);
-      setUnlockedHint((prev) => Math.max(prev, level));
       onHintUsed(level);
     } catch (e) {
+      // The server may have saved the hint before the connection dropped.
+      setHistory('failed');
       setError(e instanceof Error ? e.message : '获取提示失败');
     } finally {
       setLoading(false);
@@ -69,10 +114,9 @@ export const TutorPanel: React.FC<Props> = ({
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = input.trim();
-    if (!trimmed || loading) return;
+    if (!trimmed || busy) return;
     setLoading(true);
     setError(null);
-    setInput('');
     try {
       const res = await api.chatTutor({
         student_id: studentId,
@@ -81,6 +125,7 @@ export const TutorPanel: React.FC<Props> = ({
         current_analysis: currentAnalysis,
       });
       setMessages((prev) => [...prev, res.user_message, res.tutor_reply]);
+      setInput(current => current === input ? '' : current);
     } catch (e) {
       setError(e instanceof Error ? e.message : '发送失败');
     } finally {
@@ -121,17 +166,17 @@ export const TutorPanel: React.FC<Props> = ({
       <div className="border-b border-slate-800 bg-slate-950/50 p-3">
         <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-2">
           <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-          <span>卡住了？按阶梯申请提示（优先自己思考）：</span>
+          <span>前三级引导思考。第四级会公开答案，此后本题不再更新掌握度。</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
           {HINT_STEPS.map((h) => {
             const canClick = h.level <= unlockedHint + 1;
-            const used = h.level <= unlockedHint;
+            const used = hints.has(h.level);
             return (
               <button
                 key={h.level}
                 type="button"
-                disabled={loading || !canClick}
+                disabled={busy || !canClick}
                 onClick={() => handleRequestHint(h.level)}
                 className={`rounded-lg border px-2 py-1.5 text-left transition ${
                   used
@@ -142,7 +187,7 @@ export const TutorPanel: React.FC<Props> = ({
                 }`}
               >
                 <div className="text-xs font-semibold">{h.title}</div>
-                <div className="text-[10px] opacity-80">{h.desc}</div>
+                <div className="text-[10px] opacity-80">{used && '回看 · '}{h.desc}</div>
               </button>
             );
           })}
@@ -150,7 +195,7 @@ export const TutorPanel: React.FC<Props> = ({
       </div>
 
       {/* Messages Feed */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-3 max-h-[380px]">
+      <div ref={feed} className="flex-1 overflow-y-auto p-3.5 space-y-3 max-h-[380px]">
         {messages.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-800 bg-slate-950/40 p-4 text-xs text-slate-400 leading-relaxed">
             我是你的 ¹H NMR 私人导师。你可以点击上方阶梯提示，或直接向我提问你的推理困惑，例如：
@@ -164,6 +209,8 @@ export const TutorPanel: React.FC<Props> = ({
           messages.map((m) => (
             <div
               key={m.id}
+              data-message={m.id}
+              tabIndex={-1}
               className={`flex gap-2.5 ${m.role === 'student' ? 'flex-row-reverse' : ''}`}
             >
               <div
@@ -196,6 +243,16 @@ export const TutorPanel: React.FC<Props> = ({
           <div className="text-xs text-cyan-300 animate-pulse pl-8">AI 导师正在分析你的解谱思路...</div>
         )}
         {error && <div className="text-xs text-rose-400">{error}</div>}
+        {history === 'loading' && <p role="status" className="text-xs text-slate-400">正在恢复本题提示…</p>}
+        {history === 'failed' && (
+          <div role="alert" className="text-xs text-amber-300">
+            暂时无法确认已用提示。
+            <button type="button" className="underline" onClick={() => {
+              setError(null);
+              setHistory('loading');
+            }}>重试同步</button>
+          </div>
+        )}
       </div>
 
       {/* Chat Input */}
@@ -210,7 +267,7 @@ export const TutorPanel: React.FC<Props> = ({
         />
         <button
           type="submit"
-          disabled={loading || !input.trim()}
+          disabled={busy || !input.trim()}
           className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-2 text-xs font-medium text-white hover:bg-cyan-500 disabled:opacity-40 transition"
         >
           <Send className="w-3.5 h-3.5" />
