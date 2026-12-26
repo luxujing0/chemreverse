@@ -8,6 +8,11 @@ against the original source.
 """
 
 RETIRED_CASES: dict[str, str] = {
+    # NMRexp ml_ready/train, zero-based source rows. Preserve the verbatim snapshot.
+    "ADV-010": "Row 8033: 2.00 (q, J = 18.7, 11.8 Hz, 4H). Ambiguous quartet.",
+    "ADV-107": "Row 8571: 7.69 (dd, J = 9.0 Hz, 1H). Missing second J in source.",
+    "ADV-519": "INT: 1/1/1/1/1/1/2/3/2/2/1/6 cannot be partitioned into the structure's H groups.",
+    "ADV-675": "Row 15188: 7.08 (td, J = 8.9, 8.5, 3.3 Hz, 2H). Ambiguous multiplicity.",
     # 2026-12-14 review, AUDIT_nmrexp_2026-12-14.md (check INT).
     "EXP-15": (
         "Stored structure CC(C)(C)CCC(=O)OC(C)(C)C has no O-CH2 and no CH(CH3)2, but the "
@@ -49,26 +54,6 @@ RETIRED_CASES: dict[str, str] = {
     "NMR-096": (
         "Same untraceable source as NMR-074 (DOI 10.1021/acs.orglett.1028404 does not resolve). "
         "The data look chemically consistent; withdrawn only because the source cannot be verified."
-    ),
-    # 2026-12-22 automated chemistry audit (audit_nmrexp_assignments.py) on ADV-001..ADV-750.
-    "ADV-519": (
-        "audit_case INT mismatch: integrations 1/1/1/1/1/1/2/3/2/2/1/6 cannot be partitioned "
-        "from the molecule's symmetry-equivalent H groups (structure vs. spectrum mismatch)."
-    ),
-    "ADV-010": (
-        "audit_case J mismatch: H-i (δ 2.00, q) lists 2 J values instead of 1; withdrawn pending source check."
-    ),
-    "ADV-107": (
-        "audit_case J mismatch: H-e (δ 7.69, dd) lists only 1 J value instead of 2; withdrawn pending source check."
-    ),
-    "ADV-178": (
-        "audit_case J mismatch: H-h (δ 6.72, d) lists 0 J values; withdrawn pending source check."
-    ),
-    "ADV-675": (
-        "audit_case J mismatch: H-h (δ 7.08, td) lists 3 J values instead of 2; withdrawn pending source check."
-    ),
-    "ADV-719": (
-        "audit_case J mismatch: H-c (δ 7.58, dt) lists 3 J values instead of 2; withdrawn pending source check."
     ),
 }
 

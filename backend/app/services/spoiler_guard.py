@@ -29,6 +29,13 @@ _GENERIC_NAMES = {"", "候选结构", "未知化合物", "unknown", "target"}
 _SMILES_TOKEN = re.compile(r"[A-Za-z0-9@+\-\[\]\(\)=#$/\\%.:]{2,}")
 # A token must contain at least one organic-subset atom symbol or a bracket atom.
 _HAS_ATOM = re.compile(r"(Cl|Br|[BCNOSPFI]|[cnops]|\[)")
+# Match the inline markup rendered by frontend/src/utils/richText.tsx.
+_INLINE = re.compile(r"\*\*([^*\n]+)\*\*|`([^`\n]+)`")
+_SMILES_LABEL = re.compile(r"(?<![A-Za-z])SMILES\s*[:=：]\s*", re.I)
+_PAIR_ARROW = re.compile(r"[↔⇄⇆⇋⇌⇔⟷⟺]|<\s*[-=]+\s*>")
+_SIGNAL = re.compile(r"(?<![a-z])H\s*[-‐‑–−]\s*([a-z]+)(?![a-z])", re.I)
+_COUPLING = re.compile(r"[偶耦]合(?!\s*常数)|\bcoupl(?:e[sd]?|ing(?!\s+constants?))\b", re.I)
+SAFE_GUIDANCE = "请先核对分子式和总积分，再比较不同氢环境的化学位移与裂分。"
 
 
 # Placeholder names of experimental cases ("实验分子 C5H10OS (fairnmr500_051)") and
@@ -66,16 +73,22 @@ def _contains_name(text: str, name: str) -> bool:
 
 
 def _smiles_tokens(text: str) -> Iterable[str]:
-    for m in _SMILES_TOKEN.finditer(text):
+    for m in _SMILES_TOKEN.finditer(_SMILES_LABEL.sub("", text)):
         tok = m.group(0).strip(".:-")
         if len(tok) >= 2 and _HAS_ATOM.search(tok):
             yield tok
+            # Preserve branches inside the SMILES, e.g. (O=C(C)OCC).
+            if tok.startswith("(") and tok.endswith(")"):
+                yield tok[1:-1]
 
 
 def find_spoilers(text: str, target_smiles: str, names: Iterable[Optional[str]]) -> list[str]:
     """Return the reasons ``text`` would reveal the target (empty list if clean)."""
     if not text:
         return []
+    visible = _INLINE.sub(r"\1\2", text)
+    if visible != text:
+        text += "\n" + visible
     reasons: list[str] = []
     for raw in names:
         for variant in _name_variants(raw or ""):
@@ -98,8 +111,29 @@ def case_spoilers(text: str, case) -> list[str]:
     return find_spoilers(text, case.target_smiles, [case.target_name_zh, case.target_name_en])
 
 
+def _reveals_pair(text: str) -> bool:
+    # A list of observations and general advice about J are safe. Do not name
+    # two signals as partners in the same sentence, even without an arrow.
+    if _PAIR_ARROW.search(text):
+        return True
+    for sentence in re.split(r"[。！？!?；;\n]|\.(?!\d)", text):
+        if _COUPLING.search(sentence) and len(set(_SIGNAL.findall(sentence.lower()))) >= 2:
+            return True
+    return False
+
+
 def guard_reply(text: str, case, fallback: str, model_used: str) -> tuple[str, str]:
     """Return (text, model_used); replace a spoiling reply with ``fallback``."""
-    if case is None or not case_spoilers(text, case):
+    if case is None:
         return text, model_used
-    return fallback, f"{model_used}+spoiler_guard"
+
+    def unsafe(value: str) -> bool:
+        visible = _INLINE.sub(r"\1\2", value)
+        return bool(_reveals_pair(visible) or re.search(r"10\.\d{4,9}/|fairnmr\d*_\d+", visible, re.I)
+                    or case_spoilers(value, case))
+
+    if not unsafe(text):
+        return text, model_used
+    if unsafe(fallback):
+        fallback = SAFE_GUIDANCE
+    return fallback, model_used.removesuffix("+spoiler_guard") + "+spoiler_guard"

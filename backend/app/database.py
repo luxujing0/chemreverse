@@ -28,8 +28,14 @@ engine = create_engine(NORMALIZED_DATABASE_URL, **engine_kwargs)
 if not IS_SQLITE:
     @event.listens_for(engine, "connect")
     def _set_pg_utc(dbapi_conn, _connection_record):
-        with dbapi_conn.cursor() as cur:
-            cur.execute("SET TIME ZONE 'UTC'")
+        # A rollback of the first request would also undo a transactional SET.
+        previous_autocommit = dbapi_conn.autocommit
+        try:
+            dbapi_conn.autocommit = True
+            with dbapi_conn.cursor() as cur:
+                cur.execute("SET TIME ZONE 'UTC'")
+        finally:
+            dbapi_conn.autocommit = previous_autocommit
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, future=True)
 Base = declarative_base()

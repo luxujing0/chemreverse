@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Bot, Lightbulb, Send, Sparkles, User, X } from 'lucide-react';
 import { api } from '../api/client';
+import { tutorLabel } from '../utils/tutorLabel';
 import { RichText } from '../utils/richText';
 import type { TutorMessage } from '../types/nmr';
 
@@ -184,6 +185,9 @@ export const TutorPanel: React.FC<Props> = ({
                 }`}
               >
                 <RichText text={m.content} />
+                {m.role === 'tutor' && (
+                  <div className="mt-1 text-[10px] text-slate-400">{tutorLabel(m.model_used)}</div>
+                )}
               </div>
             </div>
           ))

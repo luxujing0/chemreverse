@@ -54,9 +54,8 @@ describe('TeacherPage', () => {
     expect(await screen.findByText(/班级「波谱一班」已创建/)).toBeInTheDocument();
     expect(screen.getByText(/教师密钥 T-secret-key/)).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('chemreverse_teacher_classes')!)[0].teacher_key).toBe('T-secret-key');
-    expect(getOverview).toHaveBeenCalledWith(4, 'T-secret-key');
-
     await screen.findByText('近 14 天提交次数');
+    expect(getOverview).toHaveBeenCalledWith(4, 'T-secret-key');
     const table = screen.getByRole('table');
     const rows = () => within(table).getAllByRole('row').slice(1).map((r) => r.textContent ?? '');
     expect(rows()[0]).toContain('甲'); // default: most solved first

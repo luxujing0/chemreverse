@@ -1,6 +1,45 @@
 # ChemReverse 云端部署指南（支持 `git push` 自动同步更新）
 
-本项目已配置为 **单端口 Docker 生产架构**（FastAPI 同时托管 React 前端与 `/api` 后端，内置 263 道 RDKit 核验题库 JSON 快照，启动即自动初始化，零外网依赖）。
+FastAPI 在同一个端口提供 React 前端和 `/api` 后端。启动时从本地快照同步题库，无需在线下载实验数据。
+
+## 检查 Render 发布
+
+合并到 `main` 后，检查 [健康接口](https://chemreverse.onrender.com/api/health) 的 `revision` 是否与合并提交的前 12 位一致。确认 `status` 为 `ok`、`rdkit_available` 为真、`database_backend` 为 `postgresql`。健康检查不调用模型。未设置 Render 提交信息的本地环境会返回空版本号。
+
+服务首次启动会创建 `blind_streaks` 和 `spectrum_reports` 两张表。题库按题号同步，保留题目 ID 与学生历史。下架题会从学生入口和推荐中排除，旧库仍可保留对应历史记录。频率缺失时，既有非空整数字段以 0 存储，API 返回 `null`。
+
+有数据库读取权限的维护者可按题号和峰组汇总复盘反馈。同一学生重复点击同一题、同一峰组只计一次，空标签代表整题。
+
+```sql
+SELECT c.code, COALESCE(NULLIF(r.signal_label, ''), '整题') AS scope,
+       COUNT(*) AS reports, MAX(r.created_at) AS latest_utc
+FROM spectrum_reports AS r
+JOIN cases AS c ON c.id = r.case_id
+GROUP BY c.code, r.signal_label
+ORDER BY reports DESC, latest_utc DESC;
+```
+
+复核时先检查 DOI、文献读数和结构。旧题的教学原子编号保存在 `backend/app/data/review_atom_maps.json`，按原始 SMILES 的 RDKit 原子顺序记录。调整 SMILES 或峰组后须重新核对编号、积分和连线，不能用推断覆盖原始实验读数。
+
+## Render 上的导师配置
+
+在服务的 **Environment** 页设置下表对应的后端环境变量，保存后重新部署。密钥只填在服务端密钥栏。本地开发可将 `.env.example` 复制为 `.env`，不要把真实密钥放入前端、提交记录、浏览器 URL 或截图。
+
+| 目标 | 设置 | 行为 |
+|---|---|---|
+| 仅教学规则 | 留空两项 API 密钥 | 不发送外部模型请求 |
+| Gemini | `GEMINI_API_KEY`、`GEMINI_MODEL` | 模型未指定时默认使用 `gemini-2.5-flash` |
+| OpenAI 兼容协议 | `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL` | 三项均需配置，支持提供 Chat Completions 接口的服务 |
+
+**旧版本升级**  若之前仅填写了兼容协议的密钥，请按实际服务商补齐地址和模型。服务端不会自动选择 DeepSeek。地址需包含服务要求的版本前缀，例如 `https://api.deepseek.com/v1`。程序自动追加 `/chat/completions`。使用 HTTPS，地址中不要带账号密码、查询参数或片段。仅本机开发允许使用 HTTP 回环地址。
+
+两个服务都配置时，优先使用 Gemini，失败后预算允许才会向兼容服务发送同一份提示。提示可能包含学生问题、近期错误、知识掌握情况和题目内容。请只配置获准处理这些数据的服务。每次外部请求都计入预算，默认每名学生每分钟 6 次、进程每分钟 60 次、每天 3,000 次，可通过 `.env.example` 中的 `LLM_*` 变量调整。
+
+### 验证导师
+
+1. 查看 `/api/health` 的 `llm_provider`，可取 `gemini`、`openai_compatible` 或 `pedagogical_rule_engine`。前两者会令 `llm_configured` 为真。旧字段 `gemini_configured` 和 `gemini_model` 仅反映 Gemini 配置。
+2. 健康检查不会调用付费接口，也无法验证密钥权限或余额。需要确认真实连通性时，使用测试账号在导师页提问一次，查看该条答复的 `model_used`。
+3. `pedagogical_rule_engine` 表示当前没有完整可用的配置。后缀 `_fallback` 表示上游失败或无可用回答，`_rate_limited` 表示调用预算不足。`+spoiler_guard` 表示防剧透检查将回答替换为教学底稿。模型不参与结构判分。
 
 ---
 
@@ -26,15 +65,15 @@ Hugging Face Spaces 免费提供 **2 vCPU / 16 GB RAM** Docker 容器与永久 H
    ```
 3. 在本机项目根目录初始化 Git 并推送到你的 Space：
    ```powershell
-   cd C:\Users\陆旭景\.gemini\antigravity\scratch\chemreverse
+   # 在项目根目录运行
    git init
    git add .
-   git commit -m "Deploy ChemReverse with 263 verified 1H NMR cases"
+   git commit -m "Deploy ChemReverse with bundled NMR cases"
    git remote add space https://huggingface.co/spaces/<你的用户名>/<Space名>
    git push space main
    ```
 4. 等待约 2–3 分钟构建完成后，直接把 `https://<你的用户名>-<Space名>.hf.space` 发给队友/老师即可！
-5. **（可选）启用 Gemini AI 满血模式**：在 Space 的 `Settings → Variables and secrets → New secret` 添加 `GEMINI_API_KEY`，Space 会自动重启生效。
+5. **（可选）启用 Gemini 导师**：在 Space 的 `Settings → Variables and secrets → New secret` 添加 `GEMINI_API_KEY`，Space 会自动重启生效。
 
 ### 以后本地改动如何同步云端？
 每次本地改完代码或导入新题，运行 3 行命令即可自动触发云端重新构建上线：
@@ -63,7 +102,7 @@ docker run -d --name chemreverse -p 80:7860 -e GEMINI_API_KEY="" --restart alway
 
 后端已支持自动托管 `frontend/dist`，本机只需启动 1 个服务即可访问完整页面：
 ```powershell
-cd C:\Users\陆旭景\.gemini\antigravity\scratch\chemreverse\backend
+Set-Location backend
 .\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000
 ```
 打开 http://127.0.0.1:8000 即可使用。

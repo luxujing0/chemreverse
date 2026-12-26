@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from uuid import uuid4
 from sqlalchemy import (
     Boolean,
     Column,
@@ -12,6 +13,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
+from sqlalchemy.types import TypeDecorator
 
 from .database import Base
 
@@ -40,6 +42,18 @@ class Student(Base):
     conversations = relationship("TutorConversation", back_populates="student", cascade="all, delete-orphan")
 
 
+class BlindStreak(Base):
+    __tablename__ = "blind_streaks"
+
+    student_id = Column(Integer, ForeignKey("students.id"), primary_key=True)
+    case_id = Column(Integer, ForeignKey("cases.id"), nullable=True)
+    current = Column(Integer, nullable=False, default=0)
+    best = Column(Integer, nullable=False, default=0)
+    # A round can only be scored once, including simultaneous submissions on SQLite.
+    round_id = Column(String(32), nullable=False)
+    __mapper_args__ = {"version_id_col": round_id, "version_id_generator": lambda _: uuid4().hex}
+
+
 class KnowledgePoint(Base):
     __tablename__ = "knowledge_points"
 
@@ -56,6 +70,22 @@ class KnowledgePoint(Base):
     mastery_records = relationship("MasteryRecord", back_populates="knowledge_point")
 
 
+class SpectrometerMHz(TypeDecorator):
+    """The deployed INTEGER NOT NULL columns reserve 0 for an unreported frequency.
+
+    Keep that storage detail out of source records, Python and public JSON. Only
+    the spectrum viewer chooses a reference field for drawing a missing value.
+    """
+    impl = Integer
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        return 0 if value is None else value
+
+    def process_result_value(self, value, dialect):
+        return value or None
+
+
 class Case(Base):
     __tablename__ = "cases"
 
@@ -67,8 +97,8 @@ class Case(Base):
     is_diagnostic = Column(Boolean, default=False, nullable=False)
     formula = Column(String(64), nullable=False)
     degree_of_unsaturation = Column(Float, nullable=False)
-    solvent = Column(String(32), default="CDCl3", nullable=False)
-    frequency_mhz = Column(Integer, default=400, nullable=False)
+    solvent = Column(String(32), default="未注明", nullable=False)
+    frequency_mhz = Column(SpectrometerMHz, nullable=False)
     known_clues = Column(JSON, default=list, nullable=False)
     knowledge_point_codes = Column(JSON, default=list, nullable=False)  # list of KP codes
     # Verified canonical structure & pedagogical metadata
@@ -91,8 +121,8 @@ class Spectrum(Base):
     id = Column(Integer, primary_key=True, index=True)
     case_id = Column(Integer, ForeignKey("cases.id"), unique=True, nullable=False)
     nucleus = Column(String(16), default="1H", nullable=False)
-    solvent = Column(String(32), default="CDCl3", nullable=False)
-    frequency_mhz = Column(Integer, default=400, nullable=False)
+    solvent = Column(String(32), default="未注明", nullable=False)
+    frequency_mhz = Column(SpectrometerMHz, nullable=False)
     ppm_min = Column(Float, default=0.0, nullable=False)
     ppm_max = Column(Float, default=10.5, nullable=False)
     # Explicit data provenance
@@ -263,3 +293,13 @@ class ClassroomMember(Base):
     joined_at = Column(DateTime, default=utcnow, nullable=False)
 
     classroom = relationship("Classroom", back_populates="members")
+
+
+class SpectrumReport(Base):
+    """One vote per learner and case, optionally scoped to a signal."""
+    __tablename__ = "spectrum_reports"
+
+    case_id = Column(Integer, ForeignKey("cases.id", ondelete="CASCADE"), primary_key=True)
+    student_id = Column(Integer, ForeignKey("students.id", ondelete="CASCADE"), primary_key=True)
+    signal_label = Column(String(32), primary_key=True, default="")
+    created_at = Column(DateTime, default=utcnow, nullable=False)

@@ -19,8 +19,8 @@ const DETAIL: CaseDetail = {
   formula: 'C4H8O2', degree_of_unsaturation: 1, solvent: 'CDCl3', frequency_mhz: 400,
   knowledge_point_codes: ['chemical_shift'], known_clues: ['分子式 C4H8O2'],
   candidate_options: [
-    { id: 'a', name_zh: '候选结构', name_en: '', smiles: 'CCOC(C)=O', formula: 'C4H8O2' },
-    { id: 'b', name_zh: '候选结构', name_en: '', smiles: 'CCC(=O)OC', formula: 'C4H8O2' },
+    { id: 'a', image_url: 'data:image/svg+xml;base64,PHN2Zy8+' },
+    { id: 'b', image_url: 'data:image/svg+xml;base64,PHN2Zy8+' },
   ],
   available_fragments: ['-CH2CH3'],
   spectrum: {
@@ -48,11 +48,13 @@ vi.mock('../api/client', () => ({
     inspectSmiles: vi.fn(async () => null),
     getSmilesSvgUrl: () => 'data:image/svg+xml,',
     getInteractiveMoleculeMap: vi.fn(async () => null),
+    reportSpectrum: vi.fn(async () => ({ reported: true })),
     getTutorHistory: vi.fn(async () => ({ messages: [] })),
     submitCaseAttempt: (id: number, p: unknown) => submit(id, p),
   },
 }));
 
+import { api } from '../api/client';
 import { CaseSolverPage } from './CaseSolverPage';
 
 describe('CaseSolverPage', () => {
@@ -64,6 +66,8 @@ describe('CaseSolverPage', () => {
 
     // Direct structure submission is immediately visible without navigating mandatory stages.
     expect(screen.getByAltText('候选结构 A')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('输入你推断的 SMILES')).toHaveValue('');
+    expect(screen.queryByPlaceholderText(/CC\(=O\)C|CCOC\(=O\)C/)).toBeNull();
 
     // Open optional collapsible scaffolding drawer to log a peak analysis.
     fireEvent.click(screen.getByRole('button', { name: /辅助解谱工具箱/ }));
@@ -95,4 +99,48 @@ describe('CaseSolverPage', () => {
     fireEvent.click(within(bar).getByRole('button', { name: /AI 导师/ }));
     expect(screen.getByText(/AI 氢谱私人导师/)).toBeInTheDocument();
   });
+});
+
+it('compares paired tables, navigates close carbon peaks and reveals the source only on success', async () => {
+  const carbon = {
+    nucleus: '13C' as const, data_source_type: 'experimental_nmrexp' as const, solvent: 'CDCl3',
+    frequency_mhz: 150, shifts_ppm: [131.44, 131.43, 60.2],
+  };
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce({ ...DETAIL, carbon_spectrum: carbon });
+  submit.mockResolvedValueOnce({ ...RESULT, carbon_spectrum: { ...carbon, doi: '10.1039/c8qo00368h' } });
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByRole('button', { name: '¹³C 碳谱' }));
+  expect(screen.getByTestId('spectrum')).not.toBeVisible();
+  expect(screen.getByText(/150 MHz/)).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /原文/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '0.1 ppm' }));
+  expect(screen.getByRole('status')).toHaveTextContent('当前范围 2 峰');
+  fireEvent.click(screen.getByRole('button', { name: '下一个碳峰' }));
+  expect(screen.getByRole('status')).toHaveTextContent('131.43 ppm');
+  fireEvent.click(screen.getByRole('button', { name: '上下对照' }));
+  expect(screen.getByTestId('spectrum')).toBeVisible();
+  fireEvent.click(screen.getByAltText('候选结构 A'));
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  expect(await screen.findByRole('link', { name: /原文/ })).toHaveAttribute('href', 'https://doi.org/10.1039/c8qo00368h');
+});
+
+it('reopens a previously unlocked assignment and accepts a single signal report without another attempt', async () => {
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce({
+    ...DETAIL, solved: true,
+    review: { target_name_zh: '复盘样例', target_name_en: 'reference', target_smiles: 'CCOC(C)=O', step_by_step_solution: ['查看已解锁的归属'] },
+  });
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByText('查看已解锁的复盘'));
+  fireEvent.click(screen.getByRole('button', { name: /H-a 归属存疑/ }));
+  expect(await screen.findByRole('button', { name: /H-a 归属已反馈/ })).toBeDisabled();
+  expect(api.reportSpectrum).toHaveBeenCalledWith(11, 3, 'H-a');
+  expect(screen.getByText('查看已解锁的归属')).toBeInTheDocument();
+});
+
+it('offers a retry on failed detail loads without showing a stale spectrum', async () => {
+  vi.mocked(api.getCaseDetail).mockRejectedValueOnce(new Error('network'));
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByRole('button', { name: '重试' }));
+  expect(await screen.findByTestId('spectrum')).toBeVisible();
+  expect(screen.queryByRole('button', { name: '¹³C 碳谱' })).toBeNull();
 });

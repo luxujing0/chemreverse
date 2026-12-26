@@ -10,7 +10,7 @@ export interface Signal {
   coupled_to: string[];
   /** null until the case is solved (it is a graded answer). */
   shift_category: string | null;
-  /** Observable outcome of the D2O shake, always provided. */
+  /** Hide this whole group only in an enabled teaching simulation. */
   d2o_exchangeable?: boolean;
   chemical_environment?: string | null;
   assignment_fragment?: string | null;
@@ -21,23 +21,31 @@ export interface Spectrum {
   id: number;
   nucleus: string;
   solvent: string;
-  frequency_mhz: number;
+  frequency_mhz: number | null;
   ppm_min: number;
   ppm_max: number;
   data_source_type: string;
   data_source_note: string;
+  d2o_simulation_available?: boolean;
   signals: Signal[];
 }
 
 export interface CandidateOption {
   id: string;
-  name_zh: string;
-  name_en: string;
-  smiles: string;
-  formula: string;
+  image_url: string;
+}
+
+export interface CarbonSpectrum {
+  nucleus: '13C';
+  data_source_type: 'experimental_nmrexp';
+  solvent: string;
+  frequency_mhz: number;
+  shifts_ppm: number[];
+  doi?: string;
 }
 
 export interface CaseSummary {
+  has_carbon?: boolean;
   id: number;
   code: string;
   title: string;
@@ -47,7 +55,7 @@ export interface CaseSummary {
   formula: string;
   degree_of_unsaturation: number;
   solvent: string;
-  frequency_mhz: number;
+  frequency_mhz: number | null;
   knowledge_point_codes: string[];
   data_source_type?: string;
   solved?: boolean;
@@ -55,6 +63,13 @@ export interface CaseSummary {
 }
 
 export interface CaseDetail extends CaseSummary {
+  carbon_spectrum?: CarbonSpectrum | null;
+  review?: {
+    target_name_zh: string;
+    target_name_en: string;
+    target_smiles: string;
+    step_by_step_solution: string[];
+  } | null;
   known_clues: string[];
   /** false while DOI / dataset ids of an experimental case are withheld (pre-solve). */
   source_revealed?: boolean;
@@ -186,6 +201,7 @@ export interface SignalAnalysisDraft {
 }
 
 export interface AttemptResult {
+  carbon_spectrum?: CarbonSpectrum | null;
   attempt_id: number;
   case_id: number;
   is_correct: boolean;

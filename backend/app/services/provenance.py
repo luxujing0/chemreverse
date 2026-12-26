@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from ..chemistry import validator
 from ..models import Case
 
 # "DOI: 10.1021/ol101907k" (until whitespace, comma, middle dot or closing bracket)
@@ -84,8 +85,23 @@ def public_case_texts(case: Case, revealed: bool) -> dict:
     }
 
 
-def is_d2o_exchangeable(signal) -> bool:
-    """Observable outcome of the D2O-shake experiment, without exposing the graded category."""
-    cat = signal.shift_category or ""
-    mzh = signal.multiplicity_zh or ""
-    return cat in ("exchangeable_acid", "exchangeable_amine", "exchangeable_amide") or "D2O" in mzh or "宽" in mzh
+def d2o_simulation_labels(case: Case) -> set[str] | None:
+    """Return removable whole peaks, or None when the teaching overlay is unsupported."""
+    # ADV assignments are inferred. NMR-140 explicitly leaves OH and vinyl H interchangeable.
+    if case.code.startswith("ADV-") or case.code == "NMR-140" or not validator.RDKIT_AVAILABLE:
+        return None
+    mol = validator.Chem.MolFromSmiles(case.target_smiles)
+    if mol is None:
+        return None
+    capacity = sum(a.GetTotalNumHs() for a in mol.GetAtoms() if a.GetSymbol() in {"N", "O", "S"})
+    # A broad line alone is not evidence of exchange. CASE-20 and EXP-24 assign a
+    # chelated phenolic OH in the aldehyde shift range, outside the usual categories.
+    assigned = [
+        s for s in case.spectrum.signals
+        if s.shift_category in {"exchangeable_acid", "exchangeable_amine", "exchangeable_amide"}
+        or (s.shift_category == "formate_aldehyde" and "OH" in s.assignment_fragment)
+    ]
+    # Do not remove an overlapping group, or imply that unassigned H cannot exchange.
+    if sum(s.integration for s in assigned) != capacity:
+        return None
+    return {s.label for s in assigned}

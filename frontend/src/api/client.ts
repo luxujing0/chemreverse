@@ -8,6 +8,7 @@ import type {
   MasteryItem,
   ProfileAnalytics,
   RecommendedCase,
+  Spectrum,
   TutorMessage,
 } from '../types/nmr';
 import type { ClassOverview, ClassroomInfo } from '../types/classes';
@@ -49,11 +50,35 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export interface BlindStreak {
+  current: number;
+  best: number;
+  leaderboard: Array<{ mine: boolean; best: number }>;
+  question: { round_id: string; difficulty: number; formula: string; spectrum: Spectrum } | null;
+  correct?: boolean;
+}
+
 export const api = {
+  blindStreak: (id: number) => request<BlindStreak>(`/students/${id}/blind-streak`),
+  startBlindStreak: (id: number) =>
+    request<BlindStreak>(`/students/${id}/blind-streak/start`, { method: 'POST' }),
+  answerBlindStreak: (id: number, round_id: string, smiles: string) =>
+    request<BlindStreak>(`/students/${id}/blind-streak/answer`, {
+      method: 'POST', body: JSON.stringify({ round_id, smiles }),
+    }),
+
+  reportSpectrum: (caseId: number, studentId: number, label: string) =>
+    request<{ reported: boolean }>(
+      `/cases/${caseId}/report?student_id=${studentId}&signal_label=${encodeURIComponent(label)}`,
+      { method: 'POST' },
+    ),
+
   getHealth: () =>
     request<{
       status: string;
       rdkit_available: boolean;
+      llm_provider?: 'gemini' | 'openai_compatible' | 'pedagogical_rule_engine';
+      llm_configured?: boolean;
       gemini_configured: boolean;
       gemini_model: string;
     }>('/health'),
@@ -173,18 +198,7 @@ export const api = {
   getSmilesSvgUrl: (smiles: string, w = 220, h = 120) =>
     `${API_BASE}/chemistry/svg?smiles=${encodeURIComponent(smiles)}&w=${w}&h=${h}`,
 
-  getInteractiveMoleculeMap: (
-    smiles: string,
-    signals: Array<{
-      label: string;
-      ppm: number;
-      integration: number;
-      coupled_to: string[];
-    }>,
-    width = 440,
-    height = 280,
-    theme: 'dark' | 'light' = 'dark'
-  ) =>
+  getInteractiveMoleculeMap: (caseId: number, studentId: number, theme: 'dark' | 'light') =>
     request<{
       svg: string;
       width: number;
@@ -198,11 +212,10 @@ export const api = {
         signal_label: string | null;
       }>;
       signal_atom_map: Record<string, number[]>;
+      assignment_note: string | null;
       coupled_atom_map: Record<string, number[]>;
-    }>('/chemistry/molecule-map', {
-      method: 'POST',
-      body: JSON.stringify({ smiles, signals, width, height, theme }),
-    }),
+      coupling_edges: Record<string, [number, number][]>;
+    }>(`/cases/${caseId}/molecule-map?student_id=${studentId}&theme=${theme}`),
 
   getDashboard: (studentId = 1) =>
     request<DashboardData>(`/students/${studentId}/dashboard`),

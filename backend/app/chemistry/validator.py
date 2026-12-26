@@ -7,6 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+from .peak_assignment import fit_experimental_peaks, reviewed_assignment
+
 try:
     from rdkit import Chem
     from rdkit.Chem import AllChem, rdMolDescriptors
@@ -32,6 +34,7 @@ class StructureVerificationResult:
     target_formula: Optional[str]
     validator_engine: str
     message: str
+    stereo_only_mismatch: bool = False
 
 
 def canonicalize_smiles(smiles: str) -> Optional[str]:
@@ -128,6 +131,8 @@ def _estimate_atom_shift_score(atom) -> float:
                     return 6.8
         return 3.5
     if sym == "N":
+        if atom.GetIsAromatic():
+            return 10.5  # pyrrolic NH
         for nbr in atom.GetNeighbors():
             if nbr.GetSymbol() == "C" and any(
                 b.GetBondTypeAsDouble() == 2.0 and b.GetOtherAtom(nbr).GetSymbol() == "O"
@@ -148,16 +153,36 @@ def _estimate_atom_shift_score(atom) -> float:
         return 9.8
 
     if atom.GetIsAromatic():
-        score = 7.3
-        for nbr in atom.GetNeighbors():
-            nsym = nbr.GetSymbol()
-            if nsym in ("O", "N", "S"):
-                score += 0.35
-            elif any(
-                b.GetBondTypeAsDouble() == 2.0 and b.GetOtherAtom(nbr).GetSymbol() == "O"
-                for b in nbr.GetBonds()
-            ):
-                score += 0.45
+        # Relative shifts for ring CH. Pyridine-like N deshields alpha/para
+        # positions, whereas electron-rich five-membered rings shield beta CH.
+        score = 7.25
+        mol = atom.GetOwningMol()
+        for ring in mol.GetRingInfo().AtomRings():
+            if atom.GetIdx() not in ring:
+                continue
+            for pos, idx in enumerate(ring):
+                delta = abs(pos - ring.index(atom.GetIdx()))
+                distance = min(delta, len(ring) - delta)
+                site = mol.GetAtomWithIdx(idx)
+                if not site.GetIsAromatic():
+                    continue
+                if site.GetSymbol() == "N" and site.GetDegree() == 2 and not site.GetTotalNumHs():
+                    score += {1: 1.1, 2: 0.08, 3: 0.45}.get(distance, 0)
+                elif len(ring) == 5 and site.GetSymbol() in ("O", "N", "S"):
+                    score += {"O": 0.2, "N": -0.35, "S": 0.1}[site.GetSymbol()] if distance == 1 else (
+                        -0.2 if site.GetSymbol() == "S" else -0.85
+                    )
+                elif distance in (1, 3):
+                    for sub in site.GetNeighbors():
+                        if sub.GetIdx() in ring or sub.GetIsAromatic():
+                            continue
+                        if sub.GetSymbol() == "N" and sub.GetFormalCharge() > 0:
+                            score += 0.8
+                        elif sub.GetSymbol() in ("O", "N"):
+                            score -= 0.45
+                        elif any(b.GetBondTypeAsDouble() >= 2 and b.GetOtherAtom(sub).GetSymbol() in ("O", "N")
+                                 for b in sub.GetBonds()):
+                            score += 0.6 if distance == 1 else 0.25
         return score
 
     # Alkene / alkyne
@@ -211,12 +236,94 @@ def _estimate_atom_shift_score(atom) -> float:
     return score
 
 
+def plausible_hh_pair(mol, i: int, j: int, js: list[float], other_js: list[float]) -> bool:
+    """Heavy-atom distances 0/1/2 correspond to ²J/³J/⁴J between protons."""
+    distance = Chem.GetDistanceMatrix(mol)[i, j]
+    if distance > 2 or (i == j and mol.GetAtomWithIdx(i).GetTotalNumHs() != 2):
+        return False
+    return any(
+        min(a, b) > 0 and abs(a - b) <= 0.35 + 1e-9 and (distance < 2 or max(a, b) <= 3)
+        for a in js for b in other_js
+    )
+
+
+def _teaching_assignment(mol, signals, estimates, ranks):
+    """Fit small teaching spectra jointly so a 1H peak cannot steal part of a 5H overlap."""
+    # CH2 protons can have different shifts. Keep every methyl together, even
+    # where two methyls have different shifts (e.g. restricted amide rotation).
+    if not signals or len(signals) > 7 or len(estimates) > 8 or mol.GetNumAtoms() > 32:
+        return None
+    counts = {i: mol.GetAtomWithIdx(i).GetTotalNumHs() for i in estimates}
+    split = sorted(s["integration"] for s in signals) != sorted(counts.values())
+    units = []
+    for i, n in counts.items():
+        units.extend([(i, 1), (i, 1)] if split and n == 2 else [(i, n)])
+    if len(units) > 8:
+        return None  # Bound the exact search; use the general assignment otherwise.
+
+    dist = Chem.GetDistanceMatrix(mol)
+    labels = {s["label"] for s in signals}
+    pairs = {tuple(sorted((s["label"], p))) for s in signals for p in (s.get("coupled_to") or [])
+             if p in labels and s["label"] != p}
+    small_j = {s["label"] for s in signals if any(0 < j <= 3 for j in (s.get("j_values_hz") or []))}
+    # A textbook approximate multiplet may omit a small J on one side.
+    limits = {(a, b): 2 if a in small_j or b in small_j else 1 for a, b in pairs}
+    # Lower terminal vinyl shifts distinguish CH2=CH from its internal CH.
+    shifts = dict(estimates)
+    for idx in shifts:
+        atom = mol.GetAtomWithIdx(idx)
+        if atom.GetHybridization() == Chem.HybridizationType.SP2 and atom.GetTotalNumHs() == 2:
+            shifts[idx] = 5.2
+
+    # Enumerate the possible peak integrals once; each bit represents one
+    # indivisible unit. A complete assignment uses each unit exactly once.
+    candidates = {}
+    for mask in range(1, 1 << len(units)):
+        group = [unit for i, unit in enumerate(units) if mask & (1 << i)]
+        total = sum(n for _, n in group)
+        indices = sorted({i for i, _ in group})
+        rank_count = len({ranks[i] for i in indices})
+        candidates.setdefault(total, []).append((mask, indices, rank_count, group))
+
+    best = None
+    best_score = None
+    assigned = {}
+
+    def search(pos, remaining, rank_count, shift_error):
+        nonlocal best, best_score
+        if pos == len(signals):
+            if remaining:
+                return
+            # Preserve symmetry and avoid impossible paths. Prefer shorter
+            # paths only when shifts cannot distinguish two assignments.
+            invalid = long_paths = 0
+            for (a, b), limit in limits.items():
+                distance = min(dist[i, j] for i in assigned[a] for j in assigned[b])
+                invalid += int(distance > limit)
+                long_paths += int(distance == 2)
+            score = (rank_count, invalid, round(shift_error, 6), long_paths)
+            if best_score is None or score < best_score:
+                best, best_score = assigned.copy(), score
+            return
+        sig = signals[pos]
+        for mask, indices, count, group in candidates.get(sig["integration"], []):
+            if mask & remaining == mask:
+                assigned[sig["label"]] = indices
+                error = sum(n * (shifts[i] - sig["ppm"]) ** 2 for i, n in group)
+                search(pos + 1, remaining ^ mask, rank_count + count, shift_error + error)
+
+    search(0, (1 << len(units)) - 1, 0, 0.0)
+    return best
+
+
 def build_interactive_molecule_map(
     smiles: str,
     signals: list[dict],
     width: int = 440,
     height: int = 280,
     theme: str = "dark",
+    *,
+    case_code: Optional[str] = None,
 ) -> Optional[dict]:
     """
     Render a 2D RDKit SVG and return exact pixel coordinates for H-bearing atoms,
@@ -322,29 +429,38 @@ def build_interactive_molecule_map(
                 used_group_indices.add(best_gi)
                 signal_atom_map[lbl] = list(h_groups[best_gi]["atom_indices"])
 
-        # Pass 2: for remaining signals (e.g. overlapping multiplets or split diastereotopic peaks),
-        # assign remaining unused groups by closest estimated ppm
-        for sig in sorted_signals:
-            lbl = str(sig.get("label", ""))
-            if lbl in signal_atom_map:
-                continue
-            sig_ppm = float(sig.get("ppm", 0.0))
-            remaining = [
-                (abs(h_groups[gi]["est_ppm"] - sig_ppm), gi)
-                for gi in range(len(h_groups))
-                if gi not in used_group_indices
-            ]
-            if remaining:
-                remaining.sort()
-                gi = remaining[0][1]
-                used_group_indices.add(gi)
-                signal_atom_map[lbl] = list(h_groups[gi]["atom_indices"])
-            elif h_groups:
-                # Fallback: pick closest group even if shared (e.g. diastereotopic CH2)
-                closest = min(h_groups, key=lambda g: abs(g["est_ppm"] - sig_ppm))
-                signal_atom_map[lbl] = list(closest["atom_indices"])
-            else:
-                signal_atom_map[lbl] = []
+        # Allocate remaining protons once, including overlapping peaks and
+        # diastereotopic CH2. Never reuse an already exhausted CH or CH3.
+        remaining = {
+            idx: mol.GetAtomWithIdx(idx).GetTotalNumHs()
+            for gi, group in enumerate(h_groups) if gi not in used_group_indices
+            for idx in group["atom_indices"]
+        }
+        estimates = {i: g["est_ppm"] for g in h_groups for i in g["atom_indices"]}
+        pending = [s for s in sorted_signals if str(s.get("label", "")) not in signal_atom_map]
+        for sig in sorted(pending, key=lambda s: int(s.get("integration", 0))):
+            need = int(sig.get("integration", 0))
+            ppm = float(sig.get("ppm", 0))
+            indices = []
+            for idx in sorted(remaining, key=lambda i: abs(estimates[i] - ppm)):
+                count = remaining[idx]
+                if not count or (count == 3 and need < 3):
+                    continue
+                indices.append(idx)
+                take = min(count, need)
+                remaining[idx] -= take
+                need -= take
+                if not need:
+                    break
+            signal_atom_map[str(sig.get("label", ""))] = indices if not need else []
+
+        reviewed = reviewed_assignment(case_code, smiles, sorted_signals)
+        if reviewed:
+            signal_atom_map = reviewed["atoms"]
+        elif any(s.get("experimental") for s in sorted_signals):
+            signal_atom_map = fit_experimental_peaks(mol, sorted_signals, estimates, ranks) or signal_atom_map
+        else:
+            signal_atom_map = _teaching_assignment(mol, sorted_signals, estimates, ranks) or signal_atom_map
 
         # Populate atom -> signal_label (for click-to-select)
         for lbl, idxs in signal_atom_map.items():
@@ -352,15 +468,34 @@ def build_interactive_molecule_map(
                 if idx in atom_coords and atom_coords[idx]["signal_label"] is None:
                     atom_coords[idx]["signal_label"] = lbl
 
-        # Build coupled_atom_map from signal.coupled_to (with topological 3-bond H-bearing fallback)
+        # Symmetry-equivalent atoms can be on opposite sides of the ring.
+        # Draw individual paths, never the Cartesian product of two groups.
+        by_label = {s["label"]: s for s in sorted_signals}
+        coupling_edges = {}
         coupled_atom_map: dict[str, list[int]] = {}
         for sig in sorted_signals:
             lbl = str(sig.get("label", ""))
-            partners = sig.get("coupled_to") or []
+            partners = dict.fromkeys(sig.get("coupled_to") or [])
+            edges = []
+            coupling_edges[lbl] = edges
             coupled_idxs: set[int] = set()
             for p_lbl in partners:
                 for idx in signal_atom_map.get(str(p_lbl), []):
-                    coupled_idxs.add(idx)
+                    for src in signal_atom_map.get(lbl, []):
+                        if idx == src:
+                            continue
+                        # Adjacent teaching partners are specified explicitly,
+                        # even when one side is unresolved. All experimental
+                        # paths and all ⁴J links need a matching small-enough J.
+                        experimental = sig.get("experimental") or by_label[p_lbl].get("experimental")
+                        adjacent = mol.GetBondBetweenAtoms(src, idx) is not None
+                        if (experimental or not adjacent) and not plausible_hh_pair(
+                            mol, src, idx, sig.get("j_values_hz") or [],
+                            by_label[p_lbl].get("j_values_hz") or [],
+                        ):
+                            continue
+                        edges.append([src, idx])
+                        coupled_idxs.add(idx)
             # Also exclude self atoms
             self_set = set(signal_atom_map.get(lbl, []))
             coupled_idxs -= self_set
@@ -372,13 +507,17 @@ def build_interactive_molecule_map(
             "height": height,
             "atoms": [a for a in atom_coords.values() if a["num_h"] > 0],
             "signal_atom_map": signal_atom_map,
+            "assignment_note": reviewed["basis"] if reviewed else None,
             "coupled_atom_map": coupled_atom_map,
+            "coupling_edges": coupling_edges,
         }
     except Exception:
         return None
 
 
 def verify_structure(submitted_smiles: Optional[str], target_smiles: str) -> StructureVerificationResult:
+    if not RDKIT_AVAILABLE:
+        raise RuntimeError("RDKit is required for structure verification")
     target_canon = canonicalize_smiles(target_smiles)
     target_formula = get_molecular_formula(target_smiles)
 
@@ -391,7 +530,7 @@ def verify_structure(submitted_smiles: Optional[str], target_smiles: str) -> Str
             target_canonical=target_canon,
             submitted_formula=None,
             target_formula=target_formula,
-            validator_engine="rdkit" if RDKIT_AVAILABLE else "string_fallback",
+            validator_engine="rdkit",
             message="未提供有效的分子结构（SMILES）。",
         )
 
@@ -405,29 +544,40 @@ def verify_structure(submitted_smiles: Optional[str], target_smiles: str) -> Str
             target_canonical=target_canon,
             submitted_formula=None,
             target_formula=target_formula,
-            validator_engine="rdkit" if RDKIT_AVAILABLE else "string_fallback",
+            validator_engine="rdkit",
             message=f"输入的 SMILES ({submitted_smiles}) 无法通过化学结构解析，请检查价键或选择候选分子。",
         )
 
     sub_formula = get_molecular_formula(submitted_smiles)
     is_exact = sub_canon == target_canon
     formula_match = (sub_formula == target_formula) if (sub_formula and target_formula) else is_exact
+    stereo_only_mismatch = False
 
     if is_exact:
         msg = f"结构验证通过（{sub_formula or ''}，规范 SMILES 匹配）。"
     elif formula_match:
-        msg = f"分子式一致（{sub_formula}），但连接方式/官能团位置与目标结构不同（同分异构体差异）。"
+        # Remove stereo only for the diagnostic, never for the verdict.
+        submitted = Chem.MolFromSmiles(sub_canon)
+        target = Chem.MolFromSmiles(target_canon)
+        Chem.RemoveStereochemistry(submitted)
+        Chem.RemoveStereochemistry(target)
+        if Chem.MolToSmiles(submitted) == Chem.MolToSmiles(target):
+            stereo_only_mismatch = True
+            msg = f"分子式（{sub_formula}）和连接方式一致，立体化学标注与参考结构不同。请核对构型或是否需要标注。"
+        else:
+            msg = f"分子式一致（{sub_formula}），但连接方式/官能团位置与目标结构不同（同分异构体差异）。"
     else:
         msg = f"分子式不匹配：提交结构为 {sub_formula or '未知'}，目标分子式为 {target_formula or '未知'}。"
 
     return StructureVerificationResult(
         valid_smiles=True,
         is_exact_match=is_exact,
+        stereo_only_mismatch=stereo_only_mismatch,
         formula_match=formula_match,
         submitted_canonical=sub_canon,
         target_canonical=target_canon,
         submitted_formula=sub_formula,
         target_formula=target_formula,
-        validator_engine="rdkit" if RDKIT_AVAILABLE else "string_fallback",
+        validator_engine="rdkit",
         message=msg,
     )

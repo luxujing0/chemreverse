@@ -10,13 +10,22 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 sys.path.insert(0, str(BACKEND_DIR / "scripts"))
 
-from app.chemistry.validator import build_interactive_molecule_map  # noqa: E402
+from app.chemistry.validator import build_interactive_molecule_map, plausible_hh_pair  # noqa: E402
 from app.retired_cases import RETIRED_CODES  # noqa: E402
 from audit_nmrexp_assignments import audit_case  # noqa: E402
 
 
 def describe_atom_and_category(mol, atom_idxs: list[int], ppm: float, mult: str) -> tuple[str, str, str]:
     """Return (chemical_environment, assignment_fragment, shift_category) grounded in the RDKit molecule."""
+    if len(atom_idxs) > 1:
+        parts = [describe_atom_and_category(mol, [i], ppm, mult) for i in atom_idxs]
+        if len(set(parts)) > 1:
+            env = "、".join(dict.fromkeys(p[0] for p in parts))
+            fragment = " / ".join(dict.fromkeys(p[1] for p in parts))
+            categories = {p[2] for p in parts}
+            return f"可能重叠的氢环境（{env}）", fragment, parts[0][2] if len(categories) == 1 else "overlap"
+        return parts[0]
+
     elems = {a.GetSymbol() for a in mol.GetAtoms()}
     has_o = "O" in elems
     has_n = "N" in elems
@@ -87,18 +96,11 @@ def describe_atom_and_category(mol, atom_idxs: list[int], ppm: float, mult: str)
     return "脂肪族 C-H", "-CH2-", "aliphatic"
 
 
-def main():
-    data_dir = BACKEND_DIR / "app" / "data"
-    snap_path = data_dir / "nmrexp_imported.json"
-    cur_path = data_dir / "nmrexp_curation_2026-12-14.json"
-
-    cases = json.loads(snap_path.read_text(encoding="utf-8"))
-    cur = json.loads(cur_path.read_text(encoding="utf-8"))
-
+def finalize_advanced(cases: list[dict], cur: dict) -> tuple[int, int, int]:
+    """Regenerate the ADV fields in memory for both the importer and CI."""
     updated = 0
-    all_issues = []
-    coupled_pairs_before = 0
-    coupled_pairs_after = 0
+    issues = []
+    before = after = 0
     for c in cases:
         if not c["code"].startswith("ADV-"):
             continue
@@ -115,39 +117,43 @@ def main():
         c["expected_fragments"] = frags
 
         sigs = c["spectrum"]["signals"]
+        # NMRexp ml_ready/train: match the source peak, never infer missing J values.
+        if c["code"] == "ADV-178":  # row 13118, full-width comma after Hz
+            peak = next(s for s in sigs if s["label"] == "H-h" and s["ppm"] == 6.72)
+            peak["j_values_hz"] = [3.2]
+            peak["explanation"] = peak["explanation"].replace("(doublet)。", "(doublet), J = 3.2 Hz。")
+        if c["code"] == "ADV-719":  # row 15557, repeated J = 8.7 Hz in a dt
+            peak = next(s for s in sigs if s["label"] == "H-c" and s["ppm"] == 7.58)
+            if peak["j_values_hz"] == [8.7, 8.7, 2.1]:
+                peak["j_values_hz"] = [8.7, 2.1]
+                peak["explanation"] = peak["explanation"].replace("8.7, 8.7, 2.1 Hz", "8.7, 2.1 Hz（原文重复列出 8.7 Hz）")
         mol = Chem.MolFromSmiles(c["target_smiles"])
-        dist_mat = Chem.GetDistanceMatrix(mol)
-        mol_map = build_interactive_molecule_map(c["target_smiles"], sigs, width=400, height=240) or {}
+        mol_map = build_interactive_molecule_map(
+            c["target_smiles"], [dict(s, experimental=True) for s in sigs], width=400, height=240
+        ) or {}
         sig_atom_map = mol_map.get("signal_atom_map", {})
 
-        # Enforce mutual J-verified AND RDKit molecular-graph topologically proximate coupling partners:
-        # heavy-atom bond distance <= 1 (2J geminal / 3J vicinal), OR distance == 2 (4J meta/allylic) only when J <= 3.5 Hz.
+        if not sig_atom_map or not all(sig_atom_map.values()):
+            raise ValueError(f"Cannot assign {c['code']}")
+        # Require a plausible H-H path in addition to a common J.
         for s in sigs:
             s["coupled_to"] = []
         for i in range(len(sigs)):
             for j in range(i + 1, len(sigs)):
                 si, sj = sigs[i], sigs[j]
-                if not (si["j_values_hz"] and sj["j_values_hz"]):
+                if not any(
+                    abs(a - b) <= 0.35 + 1e-9
+                    for a in si["j_values_hz"] for b in sj["j_values_hz"]
+                ):
                     continue
-                matching_js = [
-                    (a + b) / 2.0
-                    for a in si["j_values_hz"]
-                    for b in sj["j_values_hz"]
-                    if abs(a - b) <= 0.35
-                ]
-                if not matching_js:
-                    continue
-                coupled_pairs_before += 1
-                atoms_i = sig_atom_map.get(si["label"], [])
-                atoms_j = sig_atom_map.get(sj["label"], [])
-                if not atoms_i or not atoms_j:
-                    continue
-                min_dist = min(int(dist_mat[ai][aj]) for ai in atoms_i for aj in atoms_j)
-                min_j = min(matching_js)
-                if min_dist <= 1 or (min_dist == 2 and min_j <= 3.5):
+                before += 1
+                if any(
+                    plausible_hh_pair(mol, a, b, si["j_values_hz"], sj["j_values_hz"])
+                    for a in sig_atom_map[si["label"]] for b in sig_atom_map[sj["label"]]
+                ):
+                    after += 1
                     si["coupled_to"].append(sj["label"])
                     sj["coupled_to"].append(si["label"])
-                    coupled_pairs_after += 1
 
         cur_sig_map = {}
         coupling_pairs = []
@@ -158,11 +164,8 @@ def main():
             s["chemical_environment"] = env
             s["assignment_fragment"] = frag
             s["shift_category"] = cat
-            if "｜归属（AI 化学审查" not in s["explanation"]:
-                s["explanation"] = (
-                    s["explanation"].rstrip("。")
-                    + "。｜归属（AI 化学审查与 RDKit 拓扑结构自动核验，待人工复核）。"
-                )
+            measured = s["explanation"].split("｜归属（", 1)[0].rstrip("。")
+            s["explanation"] = measured + "。｜归属（按位移、积分和 RDKit 成键路径推断，待人工复核）。"
             cur_sig_map[s["label"]] = {
                 "shift_category": cat,
                 "assignment_fragment": frag,
@@ -175,6 +178,8 @@ def main():
         cur["cases"][c["code"]] = cur_sig_map
         if any(s["j_values_hz"] for s in sigs):
             cur["coupling"][c["code"]] = coupling_pairs
+        else:
+            cur["coupling"].pop(c["code"], None)
 
         # Hint 1 lists EVERY signal; Hint 2 has no auto-inferred '↔' pairs
         sig_all = "、".join(
@@ -190,29 +195,38 @@ def main():
         # Step-by-step solution lists EVERY signal cleanly
         steps = [
             f"分子式 {c['formula']} 的不饱和度 IHD = {c['degree_of_unsaturation']}。",
-            f"全谱共 {len(sigs)} 组经 RDKit 核验的真实实验信号，总氢积分严格守恒。",
+            f"文献共报告 {len(sigs)} 组信号，总积分与 RDKit 计算的氢原子数一致。",
         ]
         for s in sigs:
             j_str = f", J = {', '.join(str(x) for x in s['j_values_hz'])} Hz" if s["j_values_hz"] else ""
             steps.append(
                 f"信号 {s['label']}：δ {s['ppm']:.2f} ppm ({s['integration']}H, {s['multiplicity_zh']}{j_str})。"
             )
-        steps.append(f"综合全部化学位移、积分与偶合常数关系，确证目标结构 SMILES：{c['target_smiles']}。")
+        steps.append(f"文献参考结构的 SMILES 为 {c['target_smiles']}。仅凭这份氢谱不一定能唯一确定结构或立体构型。")
         c["step_by_step_solution"] = steps
 
-        # Verify zero audit_case warnings (CAT, INT, J)
+        # Verify zero audit warnings
         flags = audit_case(c)
         if flags:
-            all_issues.append((c["code"], flags))
+            issues.append((c["code"], flags))
 
+    if issues:
+        raise ValueError(issues[:10])
+    return updated, before, after
+
+
+def main():
+    data_dir = BACKEND_DIR / "app" / "data"
+    snap_path = data_dir / "nmrexp_imported.json"
+    cur_path = data_dir / "nmrexp_curation_2026-12-14.json"
+
+    cases = json.loads(snap_path.read_text(encoding="utf-8"))
+    cur = json.loads(cur_path.read_text(encoding="utf-8"))
+
+    updated, before, after = finalize_advanced(cases, cur)
     snap_path.write_text(json.dumps(cases, ensure_ascii=False, indent=2), encoding="utf-8")
     cur_path.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(
-        f"Finalized {updated} active ADV cases. Total audit_case issues (CAT/INT/J): {len(all_issues)}. "
-        f"Coupling pairs kept after RDKit topological distance filter: {coupled_pairs_after}/{coupled_pairs_before}"
-    )
-    for code, fl in all_issues[:10]:
-        print(" ", code, fl)
+    print(f"Finalized {updated} active ADV cases. Audit issues: 0. Coupling pairs kept: {after}/{before}")
 
 
 if __name__ == "__main__":

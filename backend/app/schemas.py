@@ -30,7 +30,7 @@ class SpectrumOut(BaseModel):
     id: int
     nucleus: str
     solvent: str
-    frequency_mhz: int
+    frequency_mhz: Optional[int]
     ppm_min: float
     ppm_max: float
     data_source_type: str
@@ -42,10 +42,7 @@ class SpectrumOut(BaseModel):
 
 class CandidateOption(BaseModel):
     id: str
-    name_zh: str
-    name_en: str
-    smiles: str
-    formula: str
+    image_url: str
 
 
 class CaseSummaryOut(BaseModel):
@@ -58,7 +55,7 @@ class CaseSummaryOut(BaseModel):
     formula: str
     degree_of_unsaturation: float
     solvent: str
-    frequency_mhz: int
+    frequency_mhz: Optional[int]
     knowledge_point_codes: list[str]
 
     model_config = {"from_attributes": True}
@@ -170,6 +167,7 @@ class AttemptResultOut(BaseModel):
     target_name_en: Optional[str] = None
     target_smiles: Optional[str] = None
     revealed_signals: Optional[list[SignalOut]] = None
+    carbon_spectrum: Optional[dict[str, Any]] = None
     updated_mastery: list[dict[str, Any]]
     recommended_next_case: Optional[dict[str, Any]] = None
     hints_used: int = 0  # server-counted

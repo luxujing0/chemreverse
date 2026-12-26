@@ -19,7 +19,8 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.orm import Session, load_only
 
 from ..database import get_db
 from ..models import (
@@ -61,8 +62,9 @@ class ClassUpdateRequest(BaseModel):
     joining_open: bool
 
 
-def _room_out(room: Classroom, db: Session) -> dict:
-    members = db.query(ClassroomMember).filter(ClassroomMember.classroom_id == room.id).count()
+def _room_out(room: Classroom, db: Session, members: int | None = None) -> dict:
+    if members is None:
+        members = db.query(ClassroomMember).filter(ClassroomMember.classroom_id == room.id).count()
     return {
         "id": room.id,
         "name": room.name,
@@ -189,16 +191,33 @@ def class_overview(
         .order_by(ClassroomMember.joined_at.asc())
         .all()
     )
-    ids = [s.id for _, s in rows]
+    member_ids = db.query(ClassroomMember.student_id).filter(ClassroomMember.classroom_id == room.id)
     kps = db.query(KnowledgePoint).order_by(KnowledgePoint.order_index.asc()).all()
     kp_by_id = {kp.id: kp for kp in kps}
 
-    attempts = db.query(Attempt).filter(Attempt.student_id.in_(ids)).all() if ids else []
-    mastery = db.query(MasteryRecord).filter(MasteryRecord.student_id.in_(ids)).all() if ids else []
-    errors = db.query(ErrorRecord).filter(ErrorRecord.student_id.in_(ids)).all() if ids else []
+    # The class summary needs no private structure, reasoning or analysis payloads.
+    attempts = (
+        db.query(Attempt)
+        .options(load_only(Attempt.student_id, Attempt.case_id, Attempt.is_correct, Attempt.hints_used, Attempt.created_at))
+        .filter(Attempt.student_id.in_(member_ids))
+        .all()
+    ) if rows else []
+    mastery = (
+        db.query(MasteryRecord)
+        .options(load_only(MasteryRecord.student_id, MasteryRecord.knowledge_point_id,
+                           MasteryRecord.status, MasteryRecord.mastery_score))
+        .filter(MasteryRecord.student_id.in_(member_ids))
+        .all()
+    ) if rows else []
+    errors = (
+        db.query(ErrorRecord.knowledge_point_code, ErrorRecord.severity, func.count(ErrorRecord.id))
+        .filter(ErrorRecord.student_id.in_(member_ids))
+        .group_by(ErrorRecord.knowledge_point_code, ErrorRecord.severity)
+        .all()
+    ) if rows else []
     protected_ids = (
-        {sid for (sid,) in db.query(StudentCredential.student_id).filter(StudentCredential.student_id.in_(ids))}
-        if ids else set()
+        {sid for (sid,) in db.query(StudentCredential.student_id).filter(StudentCredential.student_id.in_(member_ids))}
+        if rows else set()
     )
 
     by_student: dict[int, list[Attempt]] = defaultdict(list)
@@ -244,8 +263,12 @@ def class_overview(
         )
 
     # Knowledge points across the class
-    err_by_kp = Counter(e.knowledge_point_code for e in errors)
-    recurring_by_kp = Counter(e.knowledge_point_code for e in errors if e.severity == "recurring_gap")
+    err_by_kp = Counter()
+    recurring_by_kp = Counter()
+    for code, severity, count in errors:
+        err_by_kp[code] += count
+        if severity == "recurring_gap":
+            recurring_by_kp[code] += count
     kp_out = []
     for kp in kps:
         recs = [m for m in mastery if m.knowledge_point_id == kp.id]
@@ -273,7 +296,10 @@ def class_overview(
             st["solvers"].add(a.student_id)
         else:
             st["wrong"] += 1
-    case_map = {c.id: c for c in db.query(Case).filter(Case.id.in_(list(case_stats))).all()} if case_stats else {}
+    case_map = {
+        c.id: c for c in db.query(Case.id, Case.code, Case.title, Case.difficulty)
+        .filter(Case.id.in_(list(case_stats)))
+    } if case_stats else {}
     hard = sorted(
         (cid for cid in case_stats if case_stats[cid]["wrong"] > 0 and cid in case_map),
         key=lambda cid: (-case_stats[cid]["wrong"], case_map[cid].code),
@@ -300,7 +326,7 @@ def class_overview(
     ]
 
     return {
-        "classroom": _room_out(room, db),
+        "classroom": _room_out(room, db, len(rows)),
         "summary": {
             "students": len(rows),
             "active_7d": sum(

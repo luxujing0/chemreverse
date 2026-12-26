@@ -1,17 +1,21 @@
+import base64
 import hashlib
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..chemistry.validator import verify_structure
+from ..chemistry import validator
 from ..database import get_db
-from ..models import Attempt, Case, ErrorRecord, ReasoningEvent, Student
+from ..models import Attempt, Case, ErrorRecord, ReasoningEvent, Spectrum, SpectrumReport, Student
 from ..schemas import AttemptResultOut, AttemptSubmitRequest, ErrorItemOut, SignalOut
 from ..services.adaptive_engine import recommend_next_case
+from ..services.carbon_spectra import carbon_spectrum, has_carbon
 from ..services.error_diagnosis import diagnose_attempt
 from ..services import gamification
 from ..services.mastery_engine import update_mastery_from_attempt
-from ..services.provenance import is_d2o_exchangeable, public_case_texts
+from ..services.provenance import d2o_simulation_labels, public_case_texts, redact_source_ids
 from ..retired_cases import RETIRED_CODES
 from ..services.access import ensure_student_access, student_token_header
 from ..services.tutor_service import case_answer_revealed, generate_attempt_feedback, served_hint_stats
@@ -56,38 +60,42 @@ def list_cases(
     token: Optional[str] = Depends(student_token_header),
 ):
     ensure_student_access(db, student_id, token)
-    cases = (
-        db.query(Case)
-        .filter(Case.code.notin_(RETIRED_CODES))
-        .order_by(Case.difficulty.asc(), Case.id.asc())
-        .all()
+    # Project only list fields. Keep answers, peak arrays and reasoning off this hot path.
+    progress = (
+        db.query(
+            Attempt.case_id,
+            func.count(Attempt.id).label("attempts_count"),
+            func.count(Attempt.id).filter(Attempt.is_correct.is_(True)).label("wins"),
+        )
+        .filter(Attempt.student_id == student_id)
+        .group_by(Attempt.case_id)
+        .subquery()
     )
-    attempts = db.query(Attempt).filter(Attempt.student_id == student_id).all()
-    solved_ids = {a.case_id for a in attempts if a.is_correct}
-    attempt_counts = {}
-    for a in attempts:
-        attempt_counts[a.case_id] = attempt_counts.get(a.case_id, 0) + 1
-
-    def _summary(c: Case) -> dict:
-        texts = public_case_texts(c, revealed=c.id in solved_ids)
-        return {
-                "id": c.id,
-                "code": c.code,
-                "title": texts["title"],
-                "subtitle": texts["subtitle"],
-                "difficulty": c.difficulty,
-                "is_diagnostic": c.is_diagnostic,
-                "formula": c.formula,
-                "degree_of_unsaturation": c.degree_of_unsaturation,
-                "solvent": c.solvent,
-                "frequency_mhz": c.frequency_mhz,
-                "knowledge_point_codes": c.knowledge_point_codes or [],
-                "data_source_type": c.spectrum.data_source_type if c.spectrum else "simulated_pedagogical",
-                "solved": c.id in solved_ids,
-                "attempts_count": attempt_counts.get(c.id, 0),
-        }
-
-    return {"cases": [_summary(c) for c in cases]}
+    rows = (
+        db.query(
+            Case.id, Case.code, Case.title, Case.subtitle, Case.difficulty, Case.is_diagnostic,
+            Case.formula, Case.degree_of_unsaturation, Case.solvent, Case.frequency_mhz,
+            Case.knowledge_point_codes, Spectrum.data_source_type,
+            progress.c.attempts_count, progress.c.wins,
+        )
+        .outerjoin(Spectrum, Spectrum.case_id == Case.id)
+        .outerjoin(progress, progress.c.case_id == Case.id)
+        .filter(Case.code.notin_(RETIRED_CODES))
+        .order_by(Case.difficulty, Case.id)
+    )
+    cases = []
+    for row in rows:
+        summary = row._asdict()
+        summary["solved"] = bool(summary.pop("wins"))
+        summary["attempts_count"] = row.attempts_count or 0
+        summary["knowledge_point_codes"] = row.knowledge_point_codes or []
+        summary["data_source_type"] = row.data_source_type or "simulated_pedagogical"
+        if row.data_source_type == "experimental_nmrexp" and not summary["solved"]:
+            summary["title"] = redact_source_ids(row.title)
+            summary["subtitle"] = redact_source_ids(row.subtitle)
+        summary["has_carbon"] = has_carbon(row.code, row.data_source_type, row.solvent, row.frequency_mhz)
+        cases.append(summary)
+    return {"cases": cases}
 
 
 @router.get("/recommend")
@@ -105,6 +113,24 @@ def get_recommended_case(
     if not rec:
         raise HTTPException(status_code=404, detail="题库暂无可用案件")
     return rec
+
+
+def option_handle(code: str, option_id: str) -> str:
+    # Legacy IDs can contain the compound name, so expose only an opaque handle.
+    return "card_" + hashlib.sha256(f"{code}|{option_id}".encode()).hexdigest()[:16]
+
+
+def _structure_cards(case: Case) -> list[dict]:
+    # Keep names and SMILES out of the payload and image URLs. RDKit emits only
+    # drawing paths, and <img> keeps the SVG isolated from the document.
+    cards = []
+    for opt in case.candidate_options or []:
+        svg = validator.render_smiles_svg(opt["smiles"], width=220, height=108)
+        if not svg:
+            return []  # never single out one candidate on a partial render
+        image = base64.b64encode(svg.encode()).decode("ascii")
+        cards.append({"id": option_handle(case.code, opt["id"]), "image_url": f"data:image/svg+xml;base64,{image}"})
+    return sorted(cards, key=lambda o: o["id"])
 
 
 @router.get("/{case_id}")
@@ -133,6 +159,7 @@ def get_case_detail(
     # has been served the Level-4 walkthrough (which already contains the full answer).
     revealed = solved or case_answer_revealed(db, student_id, case_id)
 
+    exchange_labels = d2o_simulation_labels(case)
     signals_out = []
     for s in case.spectrum.signals:
         signals_out.append(
@@ -148,7 +175,7 @@ def get_case_detail(
                 # for and grades, so they are withheld until the case is solved.
                 "coupled_to": (s.coupled_to or []) if revealed else [],
                 "shift_category": s.shift_category if revealed else None,
-                "d2o_exchangeable": is_d2o_exchangeable(s),
+                "d2o_exchangeable": exchange_labels is not None and s.label in exchange_labels,
                 # Only reveal full assignment details if student already solved this case
                 "chemical_environment": s.chemical_environment if revealed else None,
                 "assignment_fragment": s.assignment_fragment if revealed else None,
@@ -179,12 +206,16 @@ def get_case_detail(
         "known_clues": texts["known_clues"],
         "source_revealed": texts["source_revealed"],
         "knowledge_point_codes": case.knowledge_point_codes or [],
-        # Stable per-case order so the correct option is not always in the same slot.
-        "candidate_options": sorted(
-            case.candidate_options or [],
-            key=lambda o: hashlib.sha256(f"{case.code}|{o.get('id', '')}".encode("utf-8")).hexdigest(),
-        ),
+        "candidate_options": _structure_cards(case),
         "available_fragments": frag_choices,
+        "carbon_spectrum": carbon_spectrum(case, revealed=revealed),
+        # Re-open the review after a reload or a server-logged level 4 walkthrough.
+        "review": {
+            "target_name_zh": case.target_name_zh,
+            "target_name_en": case.target_name_en,
+            "target_smiles": case.target_smiles,
+            "step_by_step_solution": case.step_by_step_solution,
+        } if revealed else None,
         "solved": solved,
         "spectrum": {
             "id": case.spectrum.id,
@@ -195,6 +226,7 @@ def get_case_detail(
             "ppm_max": case.spectrum.ppm_max,
             "data_source_type": case.spectrum.data_source_type,
             "data_source_note": texts["data_source_note"],
+            "d2o_simulation_available": exchange_labels is not None,
             "signals": signals_out,
         },
     }
@@ -220,12 +252,14 @@ def submit_case_attempt(
     submitted_smiles = req.submitted_smiles
     if not submitted_smiles and req.submitted_option_id:
         for opt in case.candidate_options or []:
-            if opt.get("id") == req.submitted_option_id:
+            if req.submitted_option_id in (option_handle(case.code, opt["id"]), opt["id"]):
                 submitted_smiles = opt.get("smiles")
                 break
 
     # 1. Deterministic RDKit chemical structure verification
-    verification = verify_structure(submitted_smiles, case.target_smiles)
+    if not validator.RDKIT_AVAILABLE:
+        raise HTTPException(503, "RDKit 暂不可用，本次提交未计分")
+    verification = validator.verify_structure(submitted_smiles, case.target_smiles)
 
     # 2. Process-level error diagnosis
     diagnosis = diagnose_attempt(
@@ -373,6 +407,7 @@ def submit_case_attempt(
         target_name_zh=case.target_name_zh if reveal_answer else None,
         target_name_en=case.target_name_en if reveal_answer else None,
         target_smiles=case.target_smiles if reveal_answer else None,
+        carbon_spectrum=carbon_spectrum(case, revealed=True) if reveal_answer else None,
         revealed_signals=[SignalOut.model_validate(s) for s in case.spectrum.signals]
         if reveal_answer
         else None,
@@ -380,3 +415,56 @@ def submit_case_attempt(
         recommended_next_case=recommended,
         reward=reward,
     )
+
+
+def _reviewable_case(
+    case_id: int,
+    student_id: int,
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(student_token_header),
+) -> Case:
+    ensure_student_access(db, student_id, token)
+    case = db.get(Case, case_id)
+    if not case or not case.spectrum or case.code in RETIRED_CODES:
+        raise HTTPException(404, "未找到该氢谱案件")
+    if not case_answer_revealed(db, student_id, case_id):
+        raise HTTPException(403, "请先解出本题或查看完整解析")
+    return case
+
+
+@router.get("/{case_id}/molecule-map")
+def review_molecule_map(theme: str = "dark", case: Case = Depends(_reviewable_case)):
+    """Only the unlocked case can supply a stored peak assignment."""
+    experimental = case.spectrum.data_source_type == "experimental_nmrexp"
+    signals = [
+        dict(label=s.label, ppm=s.ppm, integration=s.integration, coupled_to=s.coupled_to,
+             j_values_hz=s.j_values_hz, experimental=experimental)
+        for s in case.spectrum.signals
+    ]
+    data = validator.build_interactive_molecule_map(
+        case.target_smiles, signals, height=260, theme=theme, case_code=case.code,
+    )
+    if not data:
+        raise HTTPException(503, "暂时无法绘制复盘分子图")
+    return data
+
+
+@router.post("/{case_id}/report")
+def report_spectrum(
+    student_id: int,
+    signal_label: str = Query("", max_length=32),
+    db: Session = Depends(get_db),
+    case: Case = Depends(_reviewable_case),
+):
+    if signal_label and not any(s.label == signal_label for s in case.spectrum.signals):
+        raise HTTPException(422, "未知信号")
+    key = (case.id, student_id, signal_label)
+    if not db.get(SpectrumReport, key):
+        db.add(SpectrumReport(case_id=case.id, student_id=student_id, signal_label=signal_label))
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            if not db.get(SpectrumReport, key):
+                raise
+    return {"reported": True}

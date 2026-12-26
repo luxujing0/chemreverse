@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
+  Trophy,
   BookOpen,
   Bot,
   ChevronDown,
@@ -26,7 +27,6 @@ import {
 } from 'lucide-react';
 import { api, setStudentToken } from './api/client';
 import { profileStore, type StoredProfile } from './utils/profileStore';
-import { TeacherPage } from './pages/TeacherPage';
 import { GuidedTour, type TourStep } from './components/GuidedTour';
 import { NmrCheatSheetModal } from './components/NmrCheatSheetModal';
 import { CaseSolverPage } from './pages/CaseSolverPage';
@@ -34,13 +34,18 @@ import { DashboardPage } from './pages/DashboardPage';
 import { DiagnosticPage } from './pages/DiagnosticPage';
 import { LearningPathPage } from './pages/LearningPathPage';
 import { ProfilePage } from './pages/ProfilePage';
-import { ShiftBlitzPage } from './pages/ShiftBlitzPage';
-import { SpinLabPage } from './pages/SpinLabPage';
 import { TutorPage } from './pages/TutorPage';
 import { DEMO_USERNAMES, markTourSeen, tourSeen } from './utils/tourStore';
 import { downloadText, recoveryCodeText } from './utils/download';
+import { PageLoader } from './components/PageLoader';
 
-type TabKey = 'dashboard' | 'path' | 'case' | 'blitz' | 'spinlab' | 'tutor' | 'profile' | 'diagnostic' | 'teacher';
+const BlindStreakPage = React.lazy(() => import('./pages/BlindStreakPage').then(m => ({ default: m.BlindStreakPage })));
+const QuantumSandboxPage = React.lazy(() => import('./pages/QuantumSandboxPage').then(m => ({ default: m.QuantumSandboxPage })));
+const ShiftBlitzPage = React.lazy(() => import('./pages/ShiftBlitzPage').then(m => ({ default: m.ShiftBlitzPage })));
+const SpinLabPage = React.lazy(() => import('./pages/SpinLabPage').then(m => ({ default: m.SpinLabPage })));
+const TeacherPage = React.lazy(() => import('./pages/TeacherPage').then(m => ({ default: m.TeacherPage })));
+
+type TabKey = 'dashboard' | 'path' | 'case' | 'blitz' | 'blind' | 'sandbox' | 'spinlab' | 'tutor' | 'profile' | 'diagnostic' | 'teacher';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
@@ -80,10 +85,11 @@ export function App() {
       return 'dark';
     }
   });
-  const [health, setHealth] = useState<{
-    rdkit_available: boolean;
-    gemini_configured: boolean;
-  } | null>(null);
+  const [health, setHealth] = useState<Awaited<ReturnType<typeof api.getHealth>> | null>(null);
+  const tutorStatus = !health ? '导师状态待确认'
+    : health.llm_provider === 'gemini' ? 'Gemini 已配置'
+    : health.llm_provider === 'openai_compatible' ? '兼容模型已配置'
+    : (health.llm_configured ?? health.gemini_configured) ? '模型已配置' : '教学规则模式';
 
   // Set synchronously during render so the pages' first requests already carry it.
   setStudentToken(myProfiles.find((p) => p.id === studentId)?.token ?? null);
@@ -170,7 +176,7 @@ export function App() {
       },
       {
         title: '谱图是你的线索',
-        body: '点击峰即可选中信号；滚轮或双指缩放，横向拖动框选放大，双击复位。「D₂O 振摇」能让活泼氢（OH、NH、COOH）的峰消失。',
+        body: '点击选峰，滚轮或双指缩放，横向拖动框选放大，双击复位。支持模拟的题目可按 D 观察 D₂O 交换示意，实际交换程度因条件而异。',
         targets: ['spectrum'],
         before: () => setActiveTab('case'),
       },
@@ -203,9 +209,7 @@ export function App() {
   useEffect(() => {
     api
       .getHealth()
-      .then((h) =>
-        setHealth({ rdkit_available: h.rdkit_available, gemini_configured: h.gemini_configured })
-      )
+      .then(setHealth)
       .catch(() => setHealth(null));
     api
       .listStudents()
@@ -302,6 +306,8 @@ export function App() {
 
   const moreNavItems: Array<{ key: TabKey; label: string; desc: string; icon: React.ReactNode }> = [
     { key: 'blitz', label: '闪电战', desc: '60秒位移与裂分速答', icon: <Zap className="w-4 h-4 text-amber-400" /> },
+    { key: 'blind', label: '无尽盲解', desc: 'L4–L5+ 手绘连胜挑战', icon: <Trophy className="w-4 h-4 text-amber-400" /> },
+    { key: 'sandbox', label: '量子模拟沙盒', desc: '自由调节位移与偶合体系', icon: <FlaskConical className="w-4 h-4 text-emerald-400" /> },
     { key: 'spinlab', label: '量子模拟', desc: '精确自旋哈密顿实验室', icon: <Waves className="w-4 h-4 text-cyan-400" /> },
     { key: 'teacher', label: '教师端', desc: '班级学情与薄弱点统计', icon: <GraduationCap className="w-4 h-4 text-indigo-400" /> },
   ];
@@ -536,16 +542,21 @@ export function App() {
         {activeTab === 'path' && <LearningPathPage studentId={studentId} onOpenCase={openCase} />}
         {activeTab === 'case' && (
           <CaseSolverPage
+            key={studentId}
             studentId={studentId}
             caseId={activeCaseId}
             theme={theme}
             onSelectCase={setActiveCaseId}
           />
         )}
-        {activeTab === 'blitz' && <ShiftBlitzPage studentId={studentId} />}
-        {activeTab === 'spinlab' && <SpinLabPage theme={theme} />}
-        {activeTab === 'tutor' && <TutorPage studentId={studentId} />}
-        {activeTab === 'teacher' && <TeacherPage onOpenCase={openCase} />}
+        <React.Suspense fallback={<PageLoader label="正在加载实验室" cards={1} />}>
+          {activeTab === 'blitz' && <ShiftBlitzPage studentId={studentId} />}
+          {activeTab === 'blind' && <BlindStreakPage key={studentId} studentId={studentId} theme={theme} />}
+          {activeTab === 'sandbox' && <QuantumSandboxPage />}
+          {activeTab === 'spinlab' && <SpinLabPage theme={theme} />}
+          {activeTab === 'teacher' && <TeacherPage onOpenCase={openCase} />}
+        </React.Suspense>
+        {activeTab === 'tutor' && <TutorPage key={studentId} studentId={studentId} tutorStatus={tutorStatus} />}
         {activeTab === 'profile' && (
           <ProfilePage
             studentId={studentId}

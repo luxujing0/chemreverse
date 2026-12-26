@@ -1,0 +1,2323 @@
+{
+  "schema_version": 1,
+  "scope": "离线风险初筛，仅比较库内已知峰表及给定选项。理想碳等价组数不考虑重叠、构象交换等效应。候选需人工复核，不证明答案唯一，未经专家认证。",
+  "summary": {
+    "active": 1011,
+    "experimental": 971,
+    "simulated": 40,
+    "paired_13c": 405,
+    "carbon_count_selects_one_option": 107,
+    "benchmark_candidates": 81,
+    "review": 356,
+    "blind_excluded": 337,
+    "flags": {
+      "candidate_formula": 7,
+      "candidate_stereo": 1,
+      "ez_no_vicinal_hh": 21,
+      "ez_unverified": 40,
+      "mirror_ambiguity": 76,
+      "teaching_integrals": 12,
+      "unassigned_center": 186,
+      "unassigned_double_bond": 14,
+      "unknown_conditions": 10
+    }
+  },
+  "reason_guide": {
+    "invalid_target": "目标结构无法解析。",
+    "formula_conflict": "目标结构的 RDKit 分子式与题面不一致。",
+    "integration_conflict": "既有积分审计无法将目标氢分组成题面积分。",
+    "mirror_ambiguity": "目标四面体构型的整体镜像不同，题面普通非手性溶剂无绝对构型参照。",
+    "same_experimental_h": "同分子式、同已知溶剂与频率的不同结构，报告的完整实测氢谱峰表相同。",
+    "same_simulated_h": "同分子式、同条件的不同教学结构给出了完全相同的模拟氢谱峰表。",
+    "unknown_conditions": "实测记录缺少溶剂或频率，未参与跨题碰撞比对。",
+    "unassigned_center": "结构含未指定四面体立体中心，明确构型的提交可能与标准结构字符串不同。",
+    "ez_no_vicinal_hh": "指定 E/Z 双键至少一端无氢，应复核构型依据，不能直接使用跨该键的氢氢邻偶合。",
+    "unassigned_double_bond": "参考结构未指定可区分的双键构型，明确标出 E/Z 的答案可能被拒绝。",
+    "ez_unverified": "参考结构要求双键构型，缺少独立核对的一对烯氢邻位偶合证据，暂不用于盲解连胜。",
+    "candidate_invalid": "候选结构无法解析。",
+    "candidate_duplicate": "存在 RDKit 规范化后相同的候选。",
+    "candidate_target_count": "精确匹配目标的候选数不为一。",
+    "candidate_formula": "存在与题面分子式不同的干扰项，复核是否符合教学意图。",
+    "candidate_stereo": "存在仅立体标注不同的同连接候选，需核查区分证据。",
+    "teaching_integrals": "模拟题另有同式候选的理想氢等价组积分相同，仍需用位移和裂分区分。",
+    "annotation": "既有审计提示 J、偶合或归属类别需复核。"
+  },
+  "blind_excluded_codes": [
+    "ADV-011",
+    "ADV-016",
+    "ADV-024",
+    "ADV-025",
+    "ADV-026",
+    "ADV-027",
+    "ADV-028",
+    "ADV-029",
+    "ADV-030",
+    "ADV-031",
+    "ADV-032",
+    "ADV-033",
+    "ADV-034",
+    "ADV-035",
+    "ADV-036",
+    "ADV-037",
+    "ADV-038",
+    "ADV-040",
+    "ADV-046",
+    "ADV-060",
+    "ADV-061",
+    "ADV-062",
+    "ADV-079",
+    "ADV-080",
+    "ADV-081",
+    "ADV-082",
+    "ADV-083",
+    "ADV-084",
+    "ADV-086",
+    "ADV-087",
+    "ADV-088",
+    "ADV-089",
+    "ADV-090",
+    "ADV-092",
+    "ADV-093",
+    "ADV-094",
+    "ADV-095",
+    "ADV-096",
+    "ADV-097",
+    "ADV-098",
+    "ADV-116",
+    "ADV-117",
+    "ADV-118",
+    "ADV-119",
+    "ADV-120",
+    "ADV-121",
+    "ADV-143",
+    "ADV-151",
+    "ADV-152",
+    "ADV-153",
+    "ADV-154",
+    "ADV-157",
+    "ADV-158",
+    "ADV-159",
+    "ADV-160",
+    "ADV-161",
+    "ADV-192",
+    "ADV-193",
+    "ADV-194",
+    "ADV-197",
+    "ADV-198",
+    "ADV-230",
+    "ADV-236",
+    "ADV-237",
+    "ADV-238",
+    "ADV-239",
+    "ADV-240",
+    "ADV-242",
+    "ADV-243",
+    "ADV-244",
+    "ADV-245",
+    "ADV-246",
+    "ADV-247",
+    "ADV-248",
+    "ADV-249",
+    "ADV-250",
+    "ADV-251",
+    "ADV-259",
+    "ADV-260",
+    "ADV-261",
+    "ADV-262",
+    "ADV-263",
+    "ADV-264",
+    "ADV-265",
+    "ADV-266",
+    "ADV-267",
+    "ADV-268",
+    "ADV-269",
+    "ADV-270",
+    "ADV-271",
+    "ADV-272",
+    "ADV-273",
+    "ADV-274",
+    "ADV-275",
+    "ADV-276",
+    "ADV-277",
+    "ADV-278",
+    "ADV-279",
+    "ADV-280",
+    "ADV-281",
+    "ADV-282",
+    "ADV-283",
+    "ADV-284",
+    "ADV-285",
+    "ADV-286",
+    "ADV-287",
+    "ADV-288",
+    "ADV-303",
+    "ADV-304",
+    "ADV-305",
+    "ADV-306",
+    "ADV-307",
+    "ADV-308",
+    "ADV-309",
+    "ADV-310",
+    "ADV-311",
+    "ADV-351",
+    "ADV-353",
+    "ADV-354",
+    "ADV-355",
+    "ADV-356",
+    "ADV-357",
+    "ADV-358",
+    "ADV-359",
+    "ADV-360",
+    "ADV-361",
+    "ADV-362",
+    "ADV-363",
+    "ADV-364",
+    "ADV-365",
+    "ADV-366",
+    "ADV-367",
+    "ADV-368",
+    "ADV-369",
+    "ADV-370",
+    "ADV-371",
+    "ADV-372",
+    "ADV-373",
+    "ADV-374",
+    "ADV-387",
+    "ADV-393",
+    "ADV-408",
+    "ADV-409",
+    "ADV-410",
+    "ADV-411",
+    "ADV-412",
+    "ADV-413",
+    "ADV-414",
+    "ADV-415",
+    "ADV-416",
+    "ADV-417",
+    "ADV-418",
+    "ADV-419",
+    "ADV-420",
+    "ADV-421",
+    "ADV-422",
+    "ADV-423",
+    "ADV-430",
+    "ADV-431",
+    "ADV-432",
+    "ADV-433",
+    "ADV-434",
+    "ADV-435",
+    "ADV-436",
+    "ADV-437",
+    "ADV-438",
+    "ADV-439",
+    "ADV-440",
+    "ADV-441",
+    "ADV-442",
+    "ADV-443",
+    "ADV-444",
+    "ADV-482",
+    "ADV-483",
+    "ADV-486",
+    "ADV-515",
+    "ADV-516",
+    "ADV-521",
+    "ADV-522",
+    "ADV-523",
+    "ADV-527",
+    "ADV-529",
+    "ADV-530",
+    "ADV-531",
+    "ADV-532",
+    "ADV-533",
+    "ADV-549",
+    "ADV-550",
+    "ADV-551",
+    "ADV-552",
+    "ADV-553",
+    "ADV-554",
+    "ADV-555",
+    "ADV-556",
+    "ADV-557",
+    "ADV-558",
+    "ADV-559",
+    "ADV-560",
+    "ADV-561",
+    "ADV-562",
+    "ADV-563",
+    "ADV-564",
+    "ADV-565",
+    "ADV-566",
+    "ADV-567",
+    "ADV-568",
+    "ADV-569",
+    "ADV-570",
+    "ADV-571",
+    "ADV-572",
+    "ADV-612",
+    "ADV-614",
+    "ADV-615",
+    "ADV-616",
+    "ADV-617",
+    "ADV-618",
+    "ADV-619",
+    "ADV-620",
+    "ADV-621",
+    "ADV-622",
+    "ADV-623",
+    "ADV-625",
+    "ADV-626",
+    "ADV-627",
+    "ADV-628",
+    "ADV-633",
+    "ADV-634",
+    "ADV-635",
+    "ADV-636",
+    "ADV-637",
+    "ADV-639",
+    "ADV-640",
+    "ADV-641",
+    "ADV-642",
+    "ADV-643",
+    "ADV-644",
+    "ADV-645",
+    "ADV-649",
+    "ADV-650",
+    "ADV-651",
+    "ADV-652",
+    "ADV-653",
+    "ADV-655",
+    "ADV-658",
+    "ADV-659",
+    "ADV-660",
+    "ADV-661",
+    "ADV-663",
+    "ADV-665",
+    "ADV-666",
+    "ADV-667",
+    "ADV-668",
+    "ADV-669",
+    "ADV-670",
+    "ADV-671",
+    "ADV-672",
+    "ADV-673",
+    "ADV-674",
+    "ADV-676",
+    "ADV-677",
+    "ADV-678",
+    "ADV-679",
+    "ADV-689",
+    "ADV-690",
+    "ADV-691",
+    "ADV-692",
+    "ADV-693",
+    "ADV-709",
+    "ADV-710",
+    "CASE-25",
+    "EXP-03",
+    "EXP-04",
+    "EXP-10",
+    "EXP-12",
+    "EXP-14",
+    "EXP-18",
+    "EXP-20",
+    "EXP-22",
+    "EXP-23",
+    "EXP-25",
+    "EXP-28",
+    "NMR-002",
+    "NMR-004",
+    "NMR-006",
+    "NMR-008",
+    "NMR-010",
+    "NMR-016",
+    "NMR-019",
+    "NMR-020",
+    "NMR-028",
+    "NMR-032",
+    "NMR-034",
+    "NMR-038",
+    "NMR-044",
+    "NMR-048",
+    "NMR-051",
+    "NMR-052",
+    "NMR-064",
+    "NMR-072",
+    "NMR-073",
+    "NMR-079",
+    "NMR-085",
+    "NMR-086",
+    "NMR-090",
+    "NMR-094",
+    "NMR-098",
+    "NMR-099",
+    "NMR-104",
+    "NMR-111",
+    "NMR-116",
+    "NMR-121",
+    "NMR-122",
+    "NMR-125",
+    "NMR-128",
+    "NMR-131",
+    "NMR-135",
+    "NMR-136",
+    "NMR-138",
+    "NMR-144",
+    "NMR-151",
+    "NMR-152",
+    "NMR-155",
+    "NMR-156",
+    "NMR-161",
+    "NMR-166",
+    "NMR-167",
+    "NMR-168",
+    "NMR-169",
+    "NMR-172",
+    "NMR-177",
+    "NMR-179",
+    "NMR-187",
+    "NMR-188",
+    "NMR-190",
+    "NMR-194",
+    "NMR-196",
+    "NMR-198"
+  ],
+  "review": {
+    "ADV-011": [
+      "unassigned_center"
+    ],
+    "ADV-016": [
+      "unassigned_center"
+    ],
+    "ADV-024": [
+      "mirror_ambiguity"
+    ],
+    "ADV-025": [
+      "mirror_ambiguity"
+    ],
+    "ADV-026": [
+      "mirror_ambiguity"
+    ],
+    "ADV-027": [
+      "mirror_ambiguity"
+    ],
+    "ADV-028": [
+      "mirror_ambiguity"
+    ],
+    "ADV-029": [
+      "mirror_ambiguity"
+    ],
+    "ADV-030": [
+      "mirror_ambiguity"
+    ],
+    "ADV-031": [
+      "mirror_ambiguity"
+    ],
+    "ADV-032": [
+      "mirror_ambiguity"
+    ],
+    "ADV-033": [
+      "mirror_ambiguity"
+    ],
+    "ADV-034": [
+      "mirror_ambiguity"
+    ],
+    "ADV-035": [
+      "unassigned_center",
+      "unassigned_double_bond"
+    ],
+    "ADV-036": [
+      "unassigned_center",
+      "unassigned_double_bond"
+    ],
+    "ADV-037": [
+      "unassigned_center",
+      "unassigned_double_bond"
+    ],
+    "ADV-038": [
+      "unassigned_center",
+      "unassigned_double_bond"
+    ],
+    "ADV-040": [
+      "ez_unverified"
+    ],
+    "ADV-046": [
+      "unassigned_double_bond"
+    ],
+    "ADV-060": [
+      "unassigned_center"
+    ],
+    "ADV-061": [
+      "unassigned_center"
+    ],
+    "ADV-062": [
+      "unassigned_center"
+    ],
+    "ADV-079": [
+      "unassigned_center"
+    ],
+    "ADV-080": [
+      "unassigned_center"
+    ],
+    "ADV-081": [
+      "unassigned_center"
+    ],
+    "ADV-082": [
+      "unassigned_center"
+    ],
+    "ADV-083": [
+      "unassigned_center"
+    ],
+    "ADV-084": [
+      "unassigned_center"
+    ],
+    "ADV-086": [
+      "mirror_ambiguity"
+    ],
+    "ADV-087": [
+      "ez_no_vicinal_hh"
+    ],
+    "ADV-088": [
+      "unassigned_center"
+    ],
+    "ADV-089": [
+      "mirror_ambiguity"
+    ],
+    "ADV-090": [
+      "ez_unverified",
+      "mirror_ambiguity"
+    ],
+    "ADV-092": [
+      "mirror_ambiguity"
+    ],
+    "ADV-093": [
+      "mirror_ambiguity"
+    ],
+    "ADV-094": [
+      "mirror_ambiguity"
+    ],
+    "ADV-095": [
+      "mirror_ambiguity"
+    ],
+    "ADV-096": [
+      "mirror_ambiguity"
+    ],
+    "ADV-097": [
+      "unassigned_center"
+    ],
+    "ADV-098": [
+      "unassigned_center"
+    ],
+    "ADV-116": [
+      "unassigned_center"
+    ],
+    "ADV-117": [
+      "unassigned_center"
+    ],
+    "ADV-118": [
+      "unassigned_center"
+    ],
+    "ADV-119": [
+      "unassigned_center"
+    ],
+    "ADV-120": [
+      "unassigned_center"
+    ],
+    "ADV-121": [
+      "unassigned_center"
+    ],
+    "ADV-143": [
+      "unassigned_center"
+    ],
+    "ADV-151": [
+      "unassigned_center"
+    ],
+    "ADV-152": [
+      "unassigned_center"
+    ],
+    "ADV-153": [
+      "unassigned_center"
+    ],
+    "ADV-154": [
+      "unassigned_center"
+    ],
+    "ADV-157": [
+      "mirror_ambiguity"
+    ],
+    "ADV-158": [
+      "ez_no_vicinal_hh",
+      "mirror_ambiguity"
+    ],
+    "ADV-159": [
+      "ez_no_vicinal_hh",
+      "mirror_ambiguity"
+    ],
+    "ADV-160": [
+      "unassigned_center"
+    ],
+    "ADV-161": [
+      "unassigned_center"
+    ],
+    "ADV-192": [
+      "unassigned_center"
+    ],
+    "ADV-193": [
+      "unassigned_center"
+    ],
+    "ADV-194": [
+      "mirror_ambiguity"
+    ],
+    "ADV-197": [
+      "mirror_ambiguity"
+    ],
+    "ADV-198": [
+      "mirror_ambiguity"
+    ],
+    "ADV-230": [
+      "unassigned_center"
+    ],
+    "ADV-236": [
+      "unassigned_double_bond"
+    ],
+    "ADV-237": [
+      "unassigned_double_bond"
+    ],
+    "ADV-238": [
+      "unassigned_center"
+    ],
+    "ADV-239": [
+      "unassigned_double_bond"
+    ],
+    "ADV-240": [
+      "mirror_ambiguity"
+    ],
+    "ADV-242": [
+      "unassigned_center"
+    ],
+    "ADV-243": [
+      "unassigned_center"
+    ],
+    "ADV-244": [
+      "unassigned_center"
+    ],
+    "ADV-245": [
+      "unassigned_center"
+    ],
+    "ADV-246": [
+      "unassigned_center"
+    ],
+    "ADV-247": [
+      "unassigned_center"
+    ],
+    "ADV-248": [
+      "unassigned_center"
+    ],
+    "ADV-249": [
+      "unassigned_center"
+    ],
+    "ADV-250": [
+      "unassigned_center"
+    ],
+    "ADV-251": [
+      "unassigned_center"
+    ],
+    "ADV-259": [
+      "ez_unverified"
+    ],
+    "ADV-260": [
+      "ez_unverified"
+    ],
+    "ADV-261": [
+      "ez_unverified"
+    ],
+    "ADV-262": [
+      "ez_unverified"
+    ],
+    "ADV-263": [
+      "ez_unverified"
+    ],
+    "ADV-264": [
+      "ez_unverified"
+    ],
+    "ADV-265": [
+      "ez_unverified"
+    ],
+    "ADV-266": [
+      "ez_unverified"
+    ],
+    "ADV-267": [
+      "ez_unverified"
+    ],
+    "ADV-268": [
+      "ez_unverified"
+    ],
+    "ADV-269": [
+      "ez_unverified"
+    ],
+    "ADV-270": [
+      "ez_unverified"
+    ],
+    "ADV-271": [
+      "ez_unverified"
+    ],
+    "ADV-272": [
+      "ez_unverified"
+    ],
+    "ADV-273": [
+      "ez_unverified"
+    ],
+    "ADV-274": [
+      "ez_unverified"
+    ],
+    "ADV-275": [
+      "ez_unverified"
+    ],
+    "ADV-276": [
+      "ez_unverified"
+    ],
+    "ADV-277": [
+      "ez_unverified"
+    ],
+    "ADV-278": [
+      "ez_unverified"
+    ],
+    "ADV-279": [
+      "ez_unverified"
+    ],
+    "ADV-280": [
+      "ez_unverified"
+    ],
+    "ADV-281": [
+      "ez_unverified"
+    ],
+    "ADV-282": [
+      "ez_no_vicinal_hh",
+      "ez_unverified"
+    ],
+    "ADV-283": [
+      "ez_unverified"
+    ],
+    "ADV-284": [
+      "ez_unverified"
+    ],
+    "ADV-285": [
+      "ez_unverified"
+    ],
+    "ADV-286": [
+      "ez_unverified"
+    ],
+    "ADV-287": [
+      "ez_unverified"
+    ],
+    "ADV-288": [
+      "ez_unverified"
+    ],
+    "ADV-303": [
+      "mirror_ambiguity"
+    ],
+    "ADV-304": [
+      "mirror_ambiguity"
+    ],
+    "ADV-305": [
+      "mirror_ambiguity"
+    ],
+    "ADV-306": [
+      "mirror_ambiguity"
+    ],
+    "ADV-307": [
+      "mirror_ambiguity"
+    ],
+    "ADV-308": [
+      "mirror_ambiguity"
+    ],
+    "ADV-309": [
+      "mirror_ambiguity"
+    ],
+    "ADV-310": [
+      "mirror_ambiguity"
+    ],
+    "ADV-311": [
+      "unassigned_center"
+    ],
+    "ADV-351": [
+      "unassigned_center"
+    ],
+    "ADV-353": [
+      "unassigned_center"
+    ],
+    "ADV-354": [
+      "unassigned_center"
+    ],
+    "ADV-355": [
+      "unassigned_center"
+    ],
+    "ADV-356": [
+      "unassigned_center"
+    ],
+    "ADV-357": [
+      "unassigned_center"
+    ],
+    "ADV-358": [
+      "unassigned_center"
+    ],
+    "ADV-359": [
+      "unassigned_center"
+    ],
+    "ADV-360": [
+      "unassigned_center"
+    ],
+    "ADV-361": [
+      "unassigned_center"
+    ],
+    "ADV-362": [
+      "unassigned_center"
+    ],
+    "ADV-363": [
+      "unassigned_center"
+    ],
+    "ADV-364": [
+      "unassigned_center"
+    ],
+    "ADV-365": [
+      "unassigned_center"
+    ],
+    "ADV-366": [
+      "unassigned_center"
+    ],
+    "ADV-367": [
+      "unassigned_center"
+    ],
+    "ADV-368": [
+      "unassigned_center"
+    ],
+    "ADV-369": [
+      "unassigned_center"
+    ],
+    "ADV-370": [
+      "unassigned_center"
+    ],
+    "ADV-371": [
+      "unassigned_center"
+    ],
+    "ADV-372": [
+      "unassigned_center"
+    ],
+    "ADV-373": [
+      "unassigned_center"
+    ],
+    "ADV-374": [
+      "unassigned_center"
+    ],
+    "ADV-387": [
+      "unassigned_center"
+    ],
+    "ADV-393": [
+      "unassigned_double_bond"
+    ],
+    "ADV-408": [
+      "unassigned_center"
+    ],
+    "ADV-409": [
+      "unassigned_center"
+    ],
+    "ADV-410": [
+      "unassigned_center"
+    ],
+    "ADV-411": [
+      "unassigned_center"
+    ],
+    "ADV-412": [
+      "unassigned_center"
+    ],
+    "ADV-413": [
+      "unassigned_center"
+    ],
+    "ADV-414": [
+      "unassigned_center"
+    ],
+    "ADV-415": [
+      "unassigned_center"
+    ],
+    "ADV-416": [
+      "unassigned_center"
+    ],
+    "ADV-417": [
+      "unassigned_center"
+    ],
+    "ADV-418": [
+      "unassigned_center"
+    ],
+    "ADV-419": [
+      "unassigned_center"
+    ],
+    "ADV-420": [
+      "unassigned_center"
+    ],
+    "ADV-421": [
+      "unassigned_center"
+    ],
+    "ADV-422": [
+      "unassigned_center",
+      "unassigned_double_bond"
+    ],
+    "ADV-423": [
+      "unassigned_double_bond"
+    ],
+    "ADV-430": [
+      "mirror_ambiguity"
+    ],
+    "ADV-431": [
+      "mirror_ambiguity"
+    ],
+    "ADV-432": [
+      "mirror_ambiguity"
+    ],
+    "ADV-433": [
+      "mirror_ambiguity"
+    ],
+    "ADV-434": [
+      "mirror_ambiguity"
+    ],
+    "ADV-435": [
+      "mirror_ambiguity"
+    ],
+    "ADV-436": [
+      "mirror_ambiguity"
+    ],
+    "ADV-437": [
+      "mirror_ambiguity"
+    ],
+    "ADV-438": [
+      "mirror_ambiguity"
+    ],
+    "ADV-439": [
+      "mirror_ambiguity"
+    ],
+    "ADV-440": [
+      "mirror_ambiguity"
+    ],
+    "ADV-441": [
+      "mirror_ambiguity"
+    ],
+    "ADV-442": [
+      "mirror_ambiguity"
+    ],
+    "ADV-443": [
+      "unassigned_center"
+    ],
+    "ADV-444": [
+      "unassigned_center"
+    ],
+    "ADV-482": [
+      "unassigned_center"
+    ],
+    "ADV-483": [
+      "unassigned_center"
+    ],
+    "ADV-486": [
+      "unassigned_center"
+    ],
+    "ADV-515": [
+      "unassigned_center"
+    ],
+    "ADV-516": [
+      "unassigned_center"
+    ],
+    "ADV-521": [
+      "unassigned_center"
+    ],
+    "ADV-522": [
+      "unassigned_center"
+    ],
+    "ADV-523": [
+      "unassigned_center"
+    ],
+    "ADV-527": [
+      "unassigned_center"
+    ],
+    "ADV-529": [
+      "unassigned_center"
+    ],
+    "ADV-530": [
+      "unassigned_center"
+    ],
+    "ADV-531": [
+      "unassigned_center"
+    ],
+    "ADV-532": [
+      "unassigned_center"
+    ],
+    "ADV-533": [
+      "unassigned_center"
+    ],
+    "ADV-549": [
+      "unassigned_center"
+    ],
+    "ADV-550": [
+      "unassigned_center"
+    ],
+    "ADV-551": [
+      "unassigned_center"
+    ],
+    "ADV-552": [
+      "unassigned_center"
+    ],
+    "ADV-553": [
+      "unassigned_center"
+    ],
+    "ADV-554": [
+      "unassigned_center"
+    ],
+    "ADV-555": [
+      "unassigned_center"
+    ],
+    "ADV-556": [
+      "unassigned_center"
+    ],
+    "ADV-557": [
+      "unassigned_center"
+    ],
+    "ADV-558": [
+      "unassigned_center"
+    ],
+    "ADV-559": [
+      "unassigned_center"
+    ],
+    "ADV-560": [
+      "unassigned_center"
+    ],
+    "ADV-561": [
+      "unassigned_center"
+    ],
+    "ADV-562": [
+      "unassigned_center"
+    ],
+    "ADV-563": [
+      "unassigned_center"
+    ],
+    "ADV-564": [
+      "unassigned_center"
+    ],
+    "ADV-565": [
+      "unassigned_center"
+    ],
+    "ADV-566": [
+      "unassigned_center"
+    ],
+    "ADV-567": [
+      "unassigned_center"
+    ],
+    "ADV-568": [
+      "unassigned_center"
+    ],
+    "ADV-569": [
+      "unassigned_center"
+    ],
+    "ADV-570": [
+      "unassigned_center"
+    ],
+    "ADV-571": [
+      "unassigned_center"
+    ],
+    "ADV-572": [
+      "unassigned_center"
+    ],
+    "ADV-612": [
+      "unassigned_center"
+    ],
+    "ADV-614": [
+      "unassigned_center"
+    ],
+    "ADV-615": [
+      "unassigned_center"
+    ],
+    "ADV-616": [
+      "unassigned_center"
+    ],
+    "ADV-617": [
+      "unassigned_center"
+    ],
+    "ADV-618": [
+      "unassigned_center"
+    ],
+    "ADV-619": [
+      "unassigned_center"
+    ],
+    "ADV-620": [
+      "unassigned_center"
+    ],
+    "ADV-621": [
+      "unassigned_center"
+    ],
+    "ADV-622": [
+      "unassigned_center"
+    ],
+    "ADV-623": [
+      "unassigned_center"
+    ],
+    "ADV-625": [
+      "unassigned_center"
+    ],
+    "ADV-626": [
+      "unassigned_center"
+    ],
+    "ADV-627": [
+      "unassigned_center"
+    ],
+    "ADV-628": [
+      "unassigned_center"
+    ],
+    "ADV-633": [
+      "unassigned_center"
+    ],
+    "ADV-634": [
+      "unassigned_center"
+    ],
+    "ADV-635": [
+      "unassigned_center"
+    ],
+    "ADV-636": [
+      "mirror_ambiguity"
+    ],
+    "ADV-637": [
+      "mirror_ambiguity"
+    ],
+    "ADV-639": [
+      "unassigned_center"
+    ],
+    "ADV-640": [
+      "unassigned_center"
+    ],
+    "ADV-641": [
+      "unassigned_center"
+    ],
+    "ADV-642": [
+      "unassigned_center"
+    ],
+    "ADV-643": [
+      "unassigned_center"
+    ],
+    "ADV-644": [
+      "unassigned_center"
+    ],
+    "ADV-645": [
+      "unassigned_center"
+    ],
+    "ADV-649": [
+      "ez_unverified"
+    ],
+    "ADV-650": [
+      "ez_no_vicinal_hh"
+    ],
+    "ADV-651": [
+      "mirror_ambiguity"
+    ],
+    "ADV-652": [
+      "mirror_ambiguity"
+    ],
+    "ADV-653": [
+      "mirror_ambiguity"
+    ],
+    "ADV-655": [
+      "ez_no_vicinal_hh"
+    ],
+    "ADV-658": [
+      "ez_no_vicinal_hh"
+    ],
+    "ADV-659": [
+      "unassigned_center"
+    ],
+    "ADV-660": [
+      "unassigned_center"
+    ],
+    "ADV-661": [
+      "unassigned_center"
+    ],
+    "ADV-663": [
+      "unassigned_center"
+    ],
+    "ADV-665": [
+      "ez_no_vicinal_hh"
+    ],
+    "ADV-666": [
+      "ez_unverified"
+    ],
+    "ADV-667": [
+      "ez_unverified"
+    ],
+    "ADV-668": [
+      "ez_unverified"
+    ],
+    "ADV-669": [
+      "ez_unverified"
+    ],
+    "ADV-670": [
+      "ez_unverified"
+    ],
+    "ADV-671": [
+      "unassigned_center"
+    ],
+    "ADV-672": [
+      "unassigned_center"
+    ],
+    "ADV-673": [
+      "unassigned_center"
+    ],
+    "ADV-674": [
+      "unassigned_center"
+    ],
+    "ADV-676": [
+      "unassigned_center"
+    ],
+    "ADV-677": [
+      "unassigned_center"
+    ],
+    "ADV-678": [
+      "unassigned_center"
+    ],
+    "ADV-679": [
+      "unassigned_center"
+    ],
+    "ADV-689": [
+      "ez_no_vicinal_hh"
+    ],
+    "ADV-690": [
+      "ez_no_vicinal_hh"
+    ],
+    "ADV-691": [
+      "ez_no_vicinal_hh"
+    ],
+    "ADV-692": [
+      "ez_no_vicinal_hh"
+    ],
+    "ADV-693": [
+      "ez_no_vicinal_hh"
+    ],
+    "ADV-709": [
+      "unassigned_center"
+    ],
+    "ADV-710": [
+      "unassigned_center"
+    ],
+    "CASE-02": [
+      "teaching_integrals"
+    ],
+    "CASE-05": [
+      "candidate_formula"
+    ],
+    "CASE-06": [
+      "candidate_formula"
+    ],
+    "CASE-07": [
+      "teaching_integrals"
+    ],
+    "CASE-08": [
+      "teaching_integrals"
+    ],
+    "CASE-09": [
+      "candidate_formula",
+      "teaching_integrals"
+    ],
+    "CASE-10": [
+      "teaching_integrals"
+    ],
+    "CASE-11": [
+      "candidate_formula"
+    ],
+    "CASE-15": [
+      "teaching_integrals"
+    ],
+    "CASE-16": [
+      "teaching_integrals"
+    ],
+    "CASE-17": [
+      "candidate_stereo"
+    ],
+    "CASE-20": [
+      "teaching_integrals"
+    ],
+    "CASE-21": [
+      "candidate_formula"
+    ],
+    "CASE-22": [
+      "teaching_integrals"
+    ],
+    "CASE-25": [
+      "unassigned_center"
+    ],
+    "CASE-27": [
+      "teaching_integrals"
+    ],
+    "CASE-28": [
+      "teaching_integrals"
+    ],
+    "CASE-30": [
+      "candidate_formula"
+    ],
+    "CASE-33": [
+      "candidate_formula"
+    ],
+    "CASE-41": [
+      "teaching_integrals"
+    ],
+    "EXP-03": [
+      "unassigned_double_bond"
+    ],
+    "EXP-04": [
+      "ez_no_vicinal_hh"
+    ],
+    "EXP-10": [
+      "ez_unverified"
+    ],
+    "EXP-12": [
+      "unassigned_center"
+    ],
+    "EXP-14": [
+      "unassigned_center"
+    ],
+    "EXP-18": [
+      "ez_no_vicinal_hh"
+    ],
+    "EXP-20": [
+      "unassigned_center"
+    ],
+    "EXP-22": [
+      "unknown_conditions"
+    ],
+    "EXP-23": [
+      "unassigned_center",
+      "unknown_conditions"
+    ],
+    "EXP-25": [
+      "mirror_ambiguity"
+    ],
+    "EXP-28": [
+      "unassigned_center"
+    ],
+    "NMR-002": [
+      "unknown_conditions"
+    ],
+    "NMR-004": [
+      "unassigned_center"
+    ],
+    "NMR-006": [
+      "unknown_conditions"
+    ],
+    "NMR-008": [
+      "unknown_conditions"
+    ],
+    "NMR-010": [
+      "unassigned_center"
+    ],
+    "NMR-016": [
+      "unknown_conditions"
+    ],
+    "NMR-019": [
+      "unknown_conditions"
+    ],
+    "NMR-020": [
+      "unassigned_center"
+    ],
+    "NMR-028": [
+      "mirror_ambiguity"
+    ],
+    "NMR-032": [
+      "unknown_conditions"
+    ],
+    "NMR-034": [
+      "mirror_ambiguity"
+    ],
+    "NMR-038": [
+      "unassigned_center"
+    ],
+    "NMR-044": [
+      "mirror_ambiguity"
+    ],
+    "NMR-048": [
+      "ez_unverified"
+    ],
+    "NMR-051": [
+      "mirror_ambiguity"
+    ],
+    "NMR-052": [
+      "mirror_ambiguity"
+    ],
+    "NMR-064": [
+      "unknown_conditions"
+    ],
+    "NMR-072": [
+      "mirror_ambiguity"
+    ],
+    "NMR-073": [
+      "unassigned_center"
+    ],
+    "NMR-079": [
+      "unassigned_center"
+    ],
+    "NMR-085": [
+      "mirror_ambiguity"
+    ],
+    "NMR-086": [
+      "mirror_ambiguity"
+    ],
+    "NMR-090": [
+      "mirror_ambiguity"
+    ],
+    "NMR-094": [
+      "mirror_ambiguity"
+    ],
+    "NMR-098": [
+      "mirror_ambiguity"
+    ],
+    "NMR-099": [
+      "ez_no_vicinal_hh"
+    ],
+    "NMR-104": [
+      "unassigned_center"
+    ],
+    "NMR-111": [
+      "unassigned_center"
+    ],
+    "NMR-116": [
+      "ez_no_vicinal_hh"
+    ],
+    "NMR-121": [
+      "mirror_ambiguity"
+    ],
+    "NMR-122": [
+      "mirror_ambiguity"
+    ],
+    "NMR-125": [
+      "mirror_ambiguity"
+    ],
+    "NMR-128": [
+      "unassigned_center"
+    ],
+    "NMR-131": [
+      "unassigned_double_bond"
+    ],
+    "NMR-135": [
+      "mirror_ambiguity"
+    ],
+    "NMR-136": [
+      "mirror_ambiguity"
+    ],
+    "NMR-138": [
+      "ez_no_vicinal_hh"
+    ],
+    "NMR-144": [
+      "unassigned_center"
+    ],
+    "NMR-151": [
+      "ez_no_vicinal_hh"
+    ],
+    "NMR-152": [
+      "ez_no_vicinal_hh"
+    ],
+    "NMR-155": [
+      "mirror_ambiguity"
+    ],
+    "NMR-156": [
+      "mirror_ambiguity"
+    ],
+    "NMR-161": [
+      "unassigned_center"
+    ],
+    "NMR-166": [
+      "mirror_ambiguity"
+    ],
+    "NMR-167": [
+      "mirror_ambiguity"
+    ],
+    "NMR-168": [
+      "mirror_ambiguity"
+    ],
+    "NMR-169": [
+      "unassigned_center"
+    ],
+    "NMR-172": [
+      "unknown_conditions"
+    ],
+    "NMR-177": [
+      "unassigned_center"
+    ],
+    "NMR-179": [
+      "unassigned_center"
+    ],
+    "NMR-187": [
+      "unassigned_center"
+    ],
+    "NMR-188": [
+      "unassigned_center"
+    ],
+    "NMR-190": [
+      "ez_no_vicinal_hh"
+    ],
+    "NMR-194": [
+      "unassigned_double_bond"
+    ],
+    "NMR-196": [
+      "mirror_ambiguity"
+    ],
+    "NMR-198": [
+      "mirror_ambiguity"
+    ]
+  },
+  "collisions": {
+    "same_experimental_h": [],
+    "same_simulated_h": [],
+    "same_experimental_hc": []
+  },
+  "teaching_integral_matches": {
+    "CASE-02": [
+      "opt_aa"
+    ],
+    "CASE-07": [
+      "opt_mp"
+    ],
+    "CASE-08": [
+      "opt_mbz",
+      "opt_phac"
+    ],
+    "CASE-09": [
+      "opt_p2o"
+    ],
+    "CASE-10": [
+      "opt_e4mb"
+    ],
+    "CASE-15": [
+      "opt_phpr",
+      "opt_mpha"
+    ],
+    "CASE-16": [
+      "opt_4m_bzc"
+    ],
+    "CASE-20": [
+      "opt_vanillin"
+    ],
+    "CASE-22": [
+      "opt_et_fm_22",
+      "opt_hyd_ac"
+    ],
+    "CASE-27": [
+      "opt_nma_am"
+    ],
+    "CASE-28": [
+      "opt_3mfur"
+    ],
+    "CASE-41": [
+      "opt_mepiv"
+    ]
+  },
+  "benchmark_candidates": [
+    {
+      "code": "ADV-014",
+      "observed_13c": 11,
+      "option_13c_environments": {
+        "opt_a": 22,
+        "opt_b": 22,
+        "opt_c": 22,
+        "opt_d": 11
+      }
+    },
+    {
+      "code": "ADV-041",
+      "observed_13c": 13,
+      "option_13c_environments": {
+        "opt_a": 16,
+        "opt_b": 16,
+        "opt_c": 13,
+        "opt_d": 16
+      }
+    },
+    {
+      "code": "ADV-042",
+      "observed_13c": 13,
+      "option_13c_environments": {
+        "opt_a": 16,
+        "opt_b": 9,
+        "opt_c": 16,
+        "opt_d": 13
+      }
+    },
+    {
+      "code": "ADV-043",
+      "observed_13c": 11,
+      "option_13c_environments": {
+        "opt_a": 14,
+        "opt_b": 11,
+        "opt_c": 14,
+        "opt_d": 14
+      }
+    },
+    {
+      "code": "ADV-044",
+      "observed_13c": 10,
+      "option_13c_environments": {
+        "opt_a": 13,
+        "opt_b": 13,
+        "opt_c": 13,
+        "opt_d": 10
+      }
+    },
+    {
+      "code": "ADV-045",
+      "observed_13c": 12,
+      "option_13c_environments": {
+        "opt_a": 12,
+        "opt_b": 15,
+        "opt_c": 15,
+        "opt_d": 15
+      }
+    },
+    {
+      "code": "ADV-047",
+      "observed_13c": 13,
+      "option_13c_environments": {
+        "opt_a": 16,
+        "opt_b": 13,
+        "opt_c": 16,
+        "opt_d": 16
+      }
+    },
+    {
+      "code": "ADV-048",
+      "observed_13c": 13,
+      "option_13c_environments": {
+        "opt_a": 16,
+        "opt_b": 16,
+        "opt_c": 16,
+        "opt_d": 13
+      }
+    },
+    {
+      "code": "ADV-052",
+      "observed_13c": 11,
+      "option_13c_environments": {
+        "opt_a": 18,
+        "opt_b": 18,
+        "opt_c": 18,
+        "opt_d": 11
+      }
+    },
+    {
+      "code": "ADV-053",
+      "observed_13c": 10,
+      "option_13c_environments": {
+        "opt_a": 17,
+        "opt_b": 10,
+        "opt_c": 17,
+        "opt_d": 17
+      }
+    },
+    {
+      "code": "ADV-057",
+      "observed_13c": 14,
+      "option_13c_environments": {
+        "opt_a": 14,
+        "opt_b": 17,
+        "opt_c": 17,
+        "opt_d": 17
+      }
+    },
+    {
+      "code": "ADV-058",
+      "observed_13c": 14,
+      "option_13c_environments": {
+        "opt_a": 16,
+        "opt_b": 17,
+        "opt_c": 17,
+        "opt_d": 14
+      }
+    },
+    {
+      "code": "ADV-059",
+      "observed_13c": 15,
+      "option_13c_environments": {
+        "opt_a": 15,
+        "opt_b": 18,
+        "opt_c": 18,
+        "opt_d": 18
+      }
+    },
+    {
+      "code": "ADV-113",
+      "observed_13c": 12,
+      "option_13c_environments": {
+        "opt_a": 23,
+        "opt_b": 21,
+        "opt_c": 12,
+        "opt_d": 21
+      }
+    },
+    {
+      "code": "ADV-114",
+      "observed_13c": 11,
+      "option_13c_environments": {
+        "opt_a": 19,
+        "opt_b": 18,
+        "opt_c": 19,
+        "opt_d": 11
+      }
+    },
+    {
+      "code": "ADV-127",
+      "observed_13c": 11,
+      "option_13c_environments": {
+        "opt_a": 13,
+        "opt_b": 11,
+        "opt_c": 12,
+        "opt_d": 13
+      }
+    },
+    {
+      "code": "ADV-132",
+      "observed_13c": 13,
+      "option_13c_environments": {
+        "opt_a": 13,
+        "opt_b": 15,
+        "opt_c": 15,
+        "opt_d": 14
+      }
+    },
+    {
+      "code": "ADV-133",
+      "observed_13c": 16,
+      "option_13c_environments": {
+        "opt_a": 18,
+        "opt_b": 18,
+        "opt_c": 17,
+        "opt_d": 16
+      }
+    },
+    {
+      "code": "ADV-135",
+      "observed_13c": 14,
+      "option_13c_environments": {
+        "opt_a": 16,
+        "opt_b": 14,
+        "opt_c": 16,
+        "opt_d": 16
+      }
+    },
+    {
+      "code": "ADV-144",
+      "observed_13c": 11,
+      "option_13c_environments": {
+        "opt_a": 13,
+        "opt_b": 13,
+        "opt_c": 13,
+        "opt_d": 11
+      }
+    },
+    {
+      "code": "ADV-145",
+      "observed_13c": 11,
+      "option_13c_environments": {
+        "opt_a": 13,
+        "opt_b": 11,
+        "opt_c": 13,
+        "opt_d": 13
+      }
+    },
+    {
+      "code": "ADV-201",
+      "observed_13c": 9,
+      "option_13c_environments": {
+        "opt_a": 11,
+        "opt_b": 11,
+        "opt_c": 11,
+        "opt_d": 9
+      }
+    },
+    {
+      "code": "ADV-203",
+      "observed_13c": 9,
+      "option_13c_environments": {
+        "opt_a": 10,
+        "opt_b": 11,
+        "opt_c": 10,
+        "opt_d": 9
+      }
+    },
+    {
+      "code": "ADV-213",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_a": 9,
+        "opt_b": 10,
+        "opt_c": 10,
+        "opt_d": 8
+      }
+    },
+    {
+      "code": "ADV-215",
+      "observed_13c": 9,
+      "option_13c_environments": {
+        "opt_a": 11,
+        "opt_b": 12,
+        "opt_c": 9,
+        "opt_d": 13
+      }
+    },
+    {
+      "code": "ADV-217",
+      "observed_13c": 11,
+      "option_13c_environments": {
+        "opt_a": 15,
+        "opt_b": 15,
+        "opt_c": 15,
+        "opt_d": 11
+      }
+    },
+    {
+      "code": "ADV-219",
+      "observed_13c": 9,
+      "option_13c_environments": {
+        "opt_a": 9,
+        "opt_b": 11,
+        "opt_c": 11,
+        "opt_d": 11
+      }
+    },
+    {
+      "code": "ADV-228",
+      "observed_13c": 14,
+      "option_13c_environments": {
+        "opt_a": 19,
+        "opt_b": 20,
+        "opt_c": 14,
+        "opt_d": 15
+      }
+    },
+    {
+      "code": "ADV-289",
+      "observed_13c": 7,
+      "option_13c_environments": {
+        "opt_a": 9,
+        "opt_b": 8,
+        "opt_c": 9,
+        "opt_d": 7
+      }
+    },
+    {
+      "code": "ADV-326",
+      "observed_13c": 5,
+      "option_13c_environments": {
+        "opt_a": 6,
+        "opt_b": 5,
+        "opt_c": 6,
+        "opt_d": 6
+      }
+    },
+    {
+      "code": "ADV-375",
+      "observed_13c": 7,
+      "option_13c_environments": {
+        "opt_a": 7,
+        "opt_b": 8,
+        "opt_c": 8,
+        "opt_d": 8
+      }
+    },
+    {
+      "code": "ADV-376",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_a": 9,
+        "opt_b": 10,
+        "opt_c": 8,
+        "opt_d": 10
+      }
+    },
+    {
+      "code": "ADV-377",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_a": 10,
+        "opt_b": 10,
+        "opt_c": 8,
+        "opt_d": 10
+      }
+    },
+    {
+      "code": "ADV-378",
+      "observed_13c": 9,
+      "option_13c_environments": {
+        "opt_a": 9,
+        "opt_b": 10,
+        "opt_c": 11,
+        "opt_d": 10
+      }
+    },
+    {
+      "code": "ADV-380",
+      "observed_13c": 7,
+      "option_13c_environments": {
+        "opt_a": 8,
+        "opt_b": 9,
+        "opt_c": 9,
+        "opt_d": 7
+      }
+    },
+    {
+      "code": "ADV-381",
+      "observed_13c": 7,
+      "option_13c_environments": {
+        "opt_a": 9,
+        "opt_b": 8,
+        "opt_c": 9,
+        "opt_d": 7
+      }
+    },
+    {
+      "code": "ADV-383",
+      "observed_13c": 10,
+      "option_13c_environments": {
+        "opt_a": 11,
+        "opt_b": 11,
+        "opt_c": 8,
+        "opt_d": 10
+      }
+    },
+    {
+      "code": "ADV-384",
+      "observed_13c": 9,
+      "option_13c_environments": {
+        "opt_a": 10,
+        "opt_b": 7,
+        "opt_c": 10,
+        "opt_d": 9
+      }
+    },
+    {
+      "code": "ADV-385",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_a": 8,
+        "opt_b": 11,
+        "opt_c": 11,
+        "opt_d": 11
+      }
+    },
+    {
+      "code": "ADV-386",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_a": 10,
+        "opt_b": 10,
+        "opt_c": 8,
+        "opt_d": 10
+      }
+    },
+    {
+      "code": "ADV-390",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_a": 6,
+        "opt_b": 8,
+        "opt_c": 9,
+        "opt_d": 9
+      }
+    },
+    {
+      "code": "ADV-391",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_a": 9,
+        "opt_b": 8,
+        "opt_c": 9,
+        "opt_d": 9
+      }
+    },
+    {
+      "code": "ADV-395",
+      "observed_13c": 6,
+      "option_13c_environments": {
+        "opt_a": 8,
+        "opt_b": 6,
+        "opt_c": 8,
+        "opt_d": 8
+      }
+    },
+    {
+      "code": "ADV-398",
+      "observed_13c": 5,
+      "option_13c_environments": {
+        "opt_a": 7,
+        "opt_b": 7,
+        "opt_c": 5,
+        "opt_d": 7
+      }
+    },
+    {
+      "code": "ADV-402",
+      "observed_13c": 6,
+      "option_13c_environments": {
+        "opt_a": 8,
+        "opt_b": 6,
+        "opt_c": 8,
+        "opt_d": 8
+      }
+    },
+    {
+      "code": "ADV-406",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_a": 10,
+        "opt_b": 10,
+        "opt_c": 8,
+        "opt_d": 10
+      }
+    },
+    {
+      "code": "ADV-475",
+      "observed_13c": 4,
+      "option_13c_environments": {
+        "opt_a": 6,
+        "opt_b": 4,
+        "opt_c": 6,
+        "opt_d": 6
+      }
+    },
+    {
+      "code": "ADV-477",
+      "observed_13c": 11,
+      "option_13c_environments": {
+        "opt_a": 21,
+        "opt_b": 21,
+        "opt_c": 21,
+        "opt_d": 11
+      }
+    },
+    {
+      "code": "ADV-480",
+      "observed_13c": 7,
+      "option_13c_environments": {
+        "opt_a": 8,
+        "opt_b": 7,
+        "opt_c": 8,
+        "opt_d": 8
+      }
+    },
+    {
+      "code": "ADV-481",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_a": 10,
+        "opt_b": 10,
+        "opt_c": 8,
+        "opt_d": 9
+      }
+    },
+    {
+      "code": "ADV-484",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_a": 10,
+        "opt_b": 10,
+        "opt_c": 8,
+        "opt_d": 10
+      }
+    },
+    {
+      "code": "ADV-487",
+      "observed_13c": 14,
+      "option_13c_environments": {
+        "opt_a": 15,
+        "opt_b": 15,
+        "opt_c": 14,
+        "opt_d": 15
+      }
+    },
+    {
+      "code": "ADV-513",
+      "observed_13c": 14,
+      "option_13c_environments": {
+        "opt_a": 14,
+        "opt_b": 15,
+        "opt_c": 15,
+        "opt_d": 15
+      }
+    },
+    {
+      "code": "ADV-514",
+      "observed_13c": 15,
+      "option_13c_environments": {
+        "opt_a": 17,
+        "opt_b": 16,
+        "opt_c": 17,
+        "opt_d": 15
+      }
+    },
+    {
+      "code": "ADV-517",
+      "observed_13c": 16,
+      "option_13c_environments": {
+        "opt_a": 17,
+        "opt_b": 18,
+        "opt_c": 17,
+        "opt_d": 16
+      }
+    },
+    {
+      "code": "ADV-603",
+      "observed_13c": 14,
+      "option_13c_environments": {
+        "opt_a": 17,
+        "opt_b": 17,
+        "opt_c": 14,
+        "opt_d": 17
+      }
+    },
+    {
+      "code": "ADV-610",
+      "observed_13c": 19,
+      "option_13c_environments": {
+        "opt_a": 21,
+        "opt_b": 19,
+        "opt_c": 21,
+        "opt_d": 21
+      }
+    },
+    {
+      "code": "ADV-708",
+      "observed_13c": 7,
+      "option_13c_environments": {
+        "opt_a": 7,
+        "opt_b": 9,
+        "opt_c": 9,
+        "opt_d": 9
+      }
+    },
+    {
+      "code": "ADV-734",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_a": 10,
+        "opt_b": 8,
+        "opt_c": 10,
+        "opt_d": 10
+      }
+    },
+    {
+      "code": "ADV-740",
+      "observed_13c": 7,
+      "option_13c_environments": {
+        "opt_a": 7,
+        "opt_b": 9,
+        "opt_c": 9,
+        "opt_d": 9
+      }
+    },
+    {
+      "code": "ADV-745",
+      "observed_13c": 6,
+      "option_13c_environments": {
+        "opt_a": 8,
+        "opt_b": 8,
+        "opt_c": 8,
+        "opt_d": 6
+      }
+    },
+    {
+      "code": "ADV-746",
+      "observed_13c": 6,
+      "option_13c_environments": {
+        "opt_a": 8,
+        "opt_b": 6,
+        "opt_c": 8,
+        "opt_d": 8
+      }
+    },
+    {
+      "code": "ADV-747",
+      "observed_13c": 4,
+      "option_13c_environments": {
+        "opt_a": 4,
+        "opt_b": 10,
+        "opt_c": 8,
+        "opt_d": 10
+      }
+    },
+    {
+      "code": "ADV-748",
+      "observed_13c": 9,
+      "option_13c_environments": {
+        "opt_a": 11,
+        "opt_b": 9,
+        "opt_c": 11,
+        "opt_d": 11
+      }
+    },
+    {
+      "code": "ADV-749",
+      "observed_13c": 9,
+      "option_13c_environments": {
+        "opt_a": 11,
+        "opt_b": 9,
+        "opt_c": 11,
+        "opt_d": 11
+      }
+    },
+    {
+      "code": "ADV-750",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_a": 8,
+        "opt_b": 10,
+        "opt_c": 10,
+        "opt_d": 10
+      }
+    },
+    {
+      "code": "NMR-009",
+      "observed_13c": 6,
+      "option_13c_environments": {
+        "opt_480ba55f13": 6,
+        "opt_fd558afa57": 8,
+        "opt_2653fb4e2e": 8,
+        "opt_ec2aa92b67": 8
+      }
+    },
+    {
+      "code": "NMR-014",
+      "observed_13c": 6,
+      "option_13c_environments": {
+        "opt_197f15f9f7": 8,
+        "opt_1310f8968e": 8,
+        "opt_7209ef8f75": 6,
+        "opt_3d1db5847a": 8
+      }
+    },
+    {
+      "code": "NMR-042",
+      "observed_13c": 6,
+      "option_13c_environments": {
+        "opt_eb3d61e5a6": 8,
+        "opt_8492065543": 8,
+        "opt_7c2c25acea": 8,
+        "opt_073af0ee42": 6
+      }
+    },
+    {
+      "code": "NMR-047",
+      "observed_13c": 7,
+      "option_13c_environments": {
+        "opt_da2e476f6b": 9,
+        "opt_b91d56cc66": 9,
+        "opt_56d1b2a296": 9,
+        "opt_0c285edb4c": 7
+      }
+    },
+    {
+      "code": "NMR-053",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_df6ee98c88": 10,
+        "opt_52494e5fb1": 7,
+        "opt_8298fb406c": 8,
+        "opt_afaa7426af": 10
+      }
+    },
+    {
+      "code": "NMR-066",
+      "observed_13c": 9,
+      "option_13c_environments": {
+        "opt_097f0c2d57": 11,
+        "opt_ca5689dff6": 10,
+        "opt_ff33b39f89": 10,
+        "opt_00b5f0f8dc": 9
+      }
+    },
+    {
+      "code": "NMR-069",
+      "observed_13c": 9,
+      "option_13c_environments": {
+        "opt_0ca1777468": 9,
+        "opt_610448b24a": 11,
+        "opt_9d89b2c1fb": 8,
+        "opt_415e6ff4d4": 11
+      }
+    },
+    {
+      "code": "NMR-071",
+      "observed_13c": 9,
+      "option_13c_environments": {
+        "opt_5a822cb30b": 9,
+        "opt_3b3b0236fe": 8,
+        "opt_e34120bb7e": 11,
+        "opt_548710f584": 11
+      }
+    },
+    {
+      "code": "NMR-077",
+      "observed_13c": 12,
+      "option_13c_environments": {
+        "opt_09baf78d52": 12,
+        "opt_e640eb0a7d": 10,
+        "opt_b4380c4e19": 10,
+        "opt_efb55c0835": 11
+      }
+    },
+    {
+      "code": "NMR-081",
+      "observed_13c": 8,
+      "option_13c_environments": {
+        "opt_3d33a52d2d": 10,
+        "opt_96abdeb85a": 8,
+        "opt_2f4e88846d": 10,
+        "opt_027cd64d74": 10
+      }
+    },
+    {
+      "code": "NMR-093",
+      "observed_13c": 9,
+      "option_13c_environments": {
+        "opt_4efffd33d9": 12,
+        "opt_55c6e739c4": 12,
+        "opt_00c7173fe2": 12,
+        "opt_409c7973eb": 9
+      }
+    },
+    {
+      "code": "NMR-149",
+      "observed_13c": 10,
+      "option_13c_environments": {
+        "opt_5cbeb9d89a": 12,
+        "opt_9b4a2bc804": 12,
+        "opt_38fb7bbe88": 10,
+        "opt_a1eb348023": 12
+      }
+    },
+    {
+      "code": "NMR-184",
+      "observed_13c": 12,
+      "option_13c_environments": {
+        "opt_55849a7f73": 15,
+        "opt_922b225529": 12,
+        "opt_88515e82a2": 15,
+        "opt_f85719b89e": 13
+      }
+    },
+    {
+      "code": "NMR-186",
+      "observed_13c": 12,
+      "option_13c_environments": {
+        "opt_de90a13fea": 14,
+        "opt_e084c99398": 14,
+        "opt_c59d3b00b5": 12,
+        "opt_c009d71542": 13
+      }
+    },
+    {
+      "code": "NMR-197",
+      "observed_13c": 12,
+      "option_13c_environments": {
+        "opt_256484434c": 14,
+        "opt_ab110808fa": 12,
+        "opt_b795353ec0": 14,
+        "opt_bea1af9fd1": 13
+      }
+    }
+  ]
+}

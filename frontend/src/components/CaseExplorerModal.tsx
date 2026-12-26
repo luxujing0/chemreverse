@@ -20,6 +20,7 @@ export const CaseExplorerModal: React.FC<Props> = ({
   const [query, setQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<number | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'unsolved' | 'solved'>('all');
+  const [pairedOnly, setPairedOnly] = useState(false);
   const [sourceFilter, setSourceFilter] = useState<'all' | 'experimental' | 'simulated'>('all');
 
   const expCount = useMemo(
@@ -30,6 +31,7 @@ export const CaseExplorerModal: React.FC<Props> = ({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return cases.filter((c) => {
+      if (pairedOnly && !c.has_carbon) return false;
       if (levelFilter !== 'all' && c.difficulty !== levelFilter) return false;
       if (statusFilter === 'solved' && !c.solved) return false;
       if (statusFilter === 'unsolved' && c.solved) return false;
@@ -41,7 +43,7 @@ export const CaseExplorerModal: React.FC<Props> = ({
       }
       return true;
     });
-  }, [cases, query, levelFilter, statusFilter, sourceFilter]);
+  }, [cases, query, levelFilter, statusFilter, sourceFilter, pairedOnly]);
 
   if (!open) return null;
 
@@ -106,7 +108,7 @@ export const CaseExplorerModal: React.FC<Props> = ({
               <button
                 key={k}
                 type="button"
-                onClick={() => setSourceFilter(k)}
+                onClick={() => { setSourceFilter(k); if (k === 'simulated') setPairedOnly(false); }}
                 className={`rounded-md px-2 py-1 text-[11px] border transition ${
                   sourceFilter === k
                     ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
@@ -118,6 +120,12 @@ export const CaseExplorerModal: React.FC<Props> = ({
             ))}
           </div>
 
+          <button type="button" aria-pressed={pairedOnly}
+            onClick={() => { setPairedOnly(!pairedOnly); if (!pairedOnly) setSourceFilter('all'); }}
+            className={`rounded-md border px-2 py-1 text-[11px] ${pairedOnly
+              ? 'border-teal-400 bg-teal-400/15 text-teal-200' : 'border-slate-700 text-slate-300'}`}>
+            ¹H + ¹³C 联合解谱 ({cases.filter(c => c.has_carbon).length})
+          </button>
           <div className="flex items-center gap-1">
             {(
               [
@@ -161,7 +169,7 @@ export const CaseExplorerModal: React.FC<Props> = ({
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[11px] font-mono font-bold text-cyan-200">
                       {c.code}
                     </span>
@@ -170,7 +178,7 @@ export const CaseExplorerModal: React.FC<Props> = ({
                     </span>
                     {c.data_source_type === 'experimental_nmrexp' && (
                       <span className="rounded bg-emerald-500/15 border border-emerald-500/35 px-1.5 py-0.5 text-[10px] text-emerald-300">
-                        真实实验
+                        {c.has_carbon ? '实测 ¹H + ¹³C' : '真实实验'}
                       </span>
                     )}
                     <span className="font-mono text-[11px] text-indigo-300">{c.formula}</span>

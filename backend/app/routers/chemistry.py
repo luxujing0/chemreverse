@@ -1,7 +1,7 @@
 from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..chemistry.validator import (
     RDKIT_AVAILABLE,
@@ -20,8 +20,8 @@ class NmrExpParseRequest(BaseModel):
     smiles: str
     nmr_text: Optional[str] = None
     structured_peaks: Optional[list[dict[str, Any]]] = None
-    solvent: str = "CDCl3"
-    frequency_mhz: int = 400
+    solvent: Optional[str] = None
+    frequency_mhz: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
     source_id: str = "NMRexp"
 
 

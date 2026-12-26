@@ -95,23 +95,24 @@ def parse_hnmr_string(nmr_text: str) -> dict[str, Any]:
     """
     Parse a standard experimental ¹H NMR literature string into structured metadata + signals.
     """
-    text = nmr_text.strip()
-
-    # Extract frequency (MHz) and solvent if present in header
-    freq_match = re.search(r"(\d{2,4})\s*MHz", text, flags=re.IGNORECASE)
-    frequency_mhz = int(freq_match.group(1)) if freq_match else 400
-
-    solvent_match = re.search(
-        r"(CDCl3|DMSO-d6|CD3OD|D2O|C6D6|CD2Cl2|Acetone-d6|CD3CN)",
-        text,
-        flags=re.IGNORECASE,
-    )
-    solvent = solvent_match.group(1) if solvent_match else "CDCl3"
+    text = nmr_text.strip().replace("，", ",")
 
     # Match peak tokens like: 7.83 (d, J = 8.8 Hz, 2H) or 7.45-7.32 (m, 5H)
     peak_pattern = re.compile(
         r"(\d+(?:\.\d+)?)\s*(?:[-–—]\s*(\d+(?:\.\d+)?))?\s*\(([^)]+)\)"
     )
+
+    # Exchange annotations such as "D2O exchange" in individual peaks are not solvents.
+    first_peak = peak_pattern.search(text)
+    header = text[:first_peak.start()] if first_peak else text
+    freq_match = re.search(r"(?<![\d.])(\d{2,4}(?:\.\d+)?)\s*MHz\b", header, re.IGNORECASE)
+    frequency_mhz = float(freq_match.group(1)) if freq_match else None
+    solvent_match = re.search(
+        r"\b(CDCl3|DMSO-d6|CD3OD|D2O|C6D6|CD2Cl2|Acetone-d6|CD3COCD3|CD3CN)\b",
+        header,
+        re.IGNORECASE,
+    )
+    solvent = solvent_match.group(1) if solvent_match else None
 
     signals: list[dict[str, Any]] = []
     for idx, match in enumerate(peak_pattern.finditer(text)):
@@ -164,15 +165,7 @@ def parse_hnmr_string(nmr_text: str) -> dict[str, Any]:
     for idx, sig in enumerate(signals):
         sig["label"] = f"H-{chr(ord('a') + idx)}"
 
-    # Infer coupling partners when two signals share a J value within ±0.3 Hz
-    for i in range(len(signals)):
-        for j in range(i + 1, len(signals)):
-            ji = signals[i]["j_values_hz"]
-            jj = signals[j]["j_values_hz"]
-            if any(abs(a - b) <= 0.3 for a in ji for b in jj):
-                signals[i]["coupled_to"].append(signals[j]["label"])
-                signals[j]["coupled_to"].append(signals[i]["label"])
-
+    # A similar J alone does not identify coupling partners. Curate them separately.
     return {
         "frequency_mhz": frequency_mhz,
         "solvent": solvent,
@@ -184,8 +177,8 @@ def validate_nmrexp_entry(
     smiles: str,
     nmr_text: Optional[str] = None,
     structured_peaks: Optional[list[dict[str, Any]]] = None,
-    solvent: str = "CDCl3",
-    frequency_mhz: int = 400,
+    solvent: Optional[str] = None,
+    frequency_mhz: Optional[float] = None,
     source_id: str = "NMRexp",
 ) -> dict[str, Any]:
     """
@@ -199,11 +192,14 @@ def validate_nmrexp_entry(
     ihd = calculate_ihd(canon) or 0.0
     expected_h = _extract_h_count(formula)
 
+    solvent = (solvent or "").strip()
+    if solvent.lower() in ("", "not_known", "unknown", "none", "n/a"):
+        solvent = None
     if nmr_text:
         parsed = parse_hnmr_string(nmr_text)
         signals = parsed["signals"]
-        solvent = parsed["solvent"]
-        frequency_mhz = parsed["frequency_mhz"]
+        solvent = parsed["solvent"] or solvent
+        frequency_mhz = parsed["frequency_mhz"] or frequency_mhz
     elif structured_peaks:
         signals = []
         sorted_peaks = sorted(
@@ -227,15 +223,6 @@ def validate_nmrexp_entry(
                     "shift_category": _infer_shift_category(ppm, mult_norm),
                 }
             )
-        for i in range(len(signals)):
-            for j in range(i + 1, len(signals)):
-                if any(
-                    abs(a - b) <= 0.3
-                    for a in signals[i]["j_values_hz"]
-                    for b in signals[j]["j_values_hz"]
-                ):
-                    signals[i]["coupled_to"].append(signals[j]["label"])
-                    signals[j]["coupled_to"].append(signals[i]["label"])
     else:
         return {"valid": False, "reason": "未提供 ¹H NMR 字符串或峰列表"}
 

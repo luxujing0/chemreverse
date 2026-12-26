@@ -11,6 +11,8 @@ type AtomCounts = Record<string, number>;
 
 const FRAGMENT_ATOMS: Record<string, AtomCounts> = {
   '-CH3': { C: 1, H: 3 },
+  '-CH2-': { C: 1, H: 2 },
+  'Ar-H': { C: 1, H: 1 },
   '-CH2CH3': { C: 2, H: 5 },
   '-CH2CH2CH3': { C: 3, H: 7 },
   '-CH(CH3)2': { C: 3, H: 7 },
@@ -52,20 +54,23 @@ function parseFormula(formula: string): AtomCounts {
 }
 
 export const MolecularBudgetTool: React.FC<Props> = ({ formula, ihd, selectedFragments }) => {
-  const { target, remaining, isBalanced, hasNegative } = useMemo(() => {
+  const { target, remaining, isBalanced, hasNegative, uncounted } = useMemo(() => {
     const tgt = parseFormula(formula);
     const rem: AtomCounts = { ...tgt };
+    const uncounted: string[] = [];
     for (const frag of selectedFragments) {
-      const fa = FRAGMENT_ATOMS[frag];
-      if (!fa) continue;
-      for (const [el, cnt] of Object.entries(fa)) {
+      if (!Object.hasOwn(FRAGMENT_ATOMS, frag)) {
+        uncounted.push(frag);
+        continue;
+      }
+      for (const [el, cnt] of Object.entries(FRAGMENT_ATOMS[frag])) {
         rem[el] = (rem[el] || 0) - cnt;
       }
     }
     const vals = Object.values(rem);
     const neg = vals.some((v) => v < 0);
-    const balanced = !neg && vals.every((v) => v === 0);
-    return { target: tgt, remaining: rem, isBalanced: balanced, hasNegative: neg };
+    const balanced = uncounted.length === 0 && vals.length > 0 && vals.every((v) => v === 0);
+    return { target: tgt, remaining: rem, isBalanced: balanced, hasNegative: neg, uncounted };
   }, [formula, selectedFragments]);
 
   const C = target.C || 0;
@@ -114,6 +119,14 @@ export const MolecularBudgetTool: React.FC<Props> = ({ formula, ihd, selectedFra
           </span>
         )}
       </div>
+      {selectedFragments.includes('Ar-H') && (
+        <p className="text-slate-300">Ar-H 仅扣除一个芳环 CH 位点（1 个 C、1 个 H），其余环原子另计。</p>
+      )}
+      {uncounted.length > 0 && (
+        <p role="status" className="text-amber-300">
+          以下片段的原子数未计入核算，请另行核对：{uncounted.join('、')}
+        </p>
+      )}
     </div>
   );
 };

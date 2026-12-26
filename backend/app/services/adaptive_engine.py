@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from typing import Optional
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from ..models import Attempt, Case, KnowledgePoint, MasteryRecord, Student
 from ..retired_cases import RETIRED_CODES
@@ -61,7 +61,7 @@ def recommend_next_case(
     kp_by_code = {kp.code: kp for kp in all_kps}
     mastery_map = get_mastery_map(db, student_id)
     all_cases = (
-        db.query(Case)
+        db.query(Case.id, Case.difficulty, Case.knowledge_point_codes)
         .filter(Case.code.notin_(RETIRED_CODES))
         .order_by(Case.difficulty.asc(), Case.id.asc())
         .all()
@@ -70,7 +70,7 @@ def recommend_next_case(
         return None
 
     attempts = (
-        db.query(Attempt)
+        db.query(Attempt.case_id, Attempt.is_correct)
         .filter(Attempt.student_id == student_id)
         .order_by(Attempt.created_at.desc(), Attempt.id.desc())
         .all()
@@ -145,11 +145,11 @@ def recommend_next_case(
                 target_kp = all_kps[-1] if all_kps else None
                 reason_mode = "mastery_challenge"
 
-    student = db.query(Student).filter(Student.id == student_id).first()
+    student = db.get(Student, student_id)
     student_level = student.current_level if student else 1
 
     # 2. Score each candidate case for target_kp
-    best_case: Optional[Case] = None
+    best_case = None
     best_score = -1e9
 
     desired_difficulty = (
@@ -257,13 +257,16 @@ def recommend_next_case(
         "mastery_challenge": f"基础与进阶知识点均已掌握良好，推荐高阶综合解析案例检验完整结构推断能力。",
     }
 
+    # Load full public-text inputs for the selected case only, not the entire bank.
+    selected = db.query(Case).options(joinedload(Case.spectrum)).filter(Case.id == best_case.id).one()
+    texts = public_case_texts(selected, revealed=selected.id in solved_case_ids)
     return {
-        "case_id": best_case.id,
-        "case_code": best_case.code,
-        "title": public_case_texts(best_case, revealed=best_case.id in solved_case_ids)["title"],
-        "subtitle": public_case_texts(best_case, revealed=best_case.id in solved_case_ids)["subtitle"],
+        "case_id": selected.id,
+        "case_code": selected.code,
+        "title": texts["title"],
+        "subtitle": texts["subtitle"],
         "difficulty": best_case.difficulty,
-        "formula": best_case.formula,
+        "formula": selected.formula,
         "target_knowledge_point": {
             "code": target_kp.code,
             "name_zh": target_kp.name_zh,

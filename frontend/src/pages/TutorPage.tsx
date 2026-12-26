@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Send, Sparkles, User } from 'lucide-react';
 import { api } from '../api/client';
+import { tutorLabel } from '../utils/tutorLabel';
 import { RichText } from '../utils/richText';
 import type { TutorMessage } from '../types/nmr';
 
@@ -11,7 +12,7 @@ const QUICK_PROMPTS = [
   '怎么利用积分比和分子式换算每组信号对应的氢原子数？',
 ];
 
-export const TutorPage: React.FC<{ studentId: number }> = ({ studentId }) => {
+export const TutorPage: React.FC<{ studentId: number; tutorStatus: string }> = ({ studentId, tutorStatus }) => {
   const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -68,7 +69,7 @@ export const TutorPage: React.FC<{ studentId: number }> = ({ studentId }) => {
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3 py-1 text-xs text-cyan-300">
           <Sparkles className="w-3.5 h-3.5" />
-          已同步你的学习档案
+          {tutorStatus}
         </span>
       </div>
 
@@ -121,7 +122,7 @@ export const TutorPage: React.FC<{ studentId: number }> = ({ studentId }) => {
                 >
                   <RichText text={m.content} />
                   <div className="mt-1.5 text-[10px] text-slate-500">
-                    {m.role === 'tutor' ? `模型: ${m.model_used}` : m.id < 0 ? '发送中…' : '我'}
+                    {m.role === 'tutor' ? tutorLabel(m.model_used) : m.id < 0 ? '发送中…' : '我'}
                   </div>
                 </div>
               </div>

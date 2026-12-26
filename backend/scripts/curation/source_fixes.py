@@ -49,7 +49,8 @@ S = {
 # FairNMR500 cases whose peak list is the same, peak for peak (δ within 0.01 ppm,
 # same integrations and J values), as an NMRexp record from one paper: that paper is
 # the original source.  code -> (DOI, spectrometer MHz or None when not reported).
-# EXP-17 and EXP-20 have no record that matches exactly and keep only the FairNMR id.
+# For EXP-17/20, match the entire ¹H peak list and canonical structure rather than
+# the original SMILES spelling. See tests/test_fairnmr_provenance.py for the rows.
 ORIGINAL_DOI = {
     "EXP-01": ("10.1002/anie.201201409", 500),
     "EXP-02": ("10.1021/acs.orglett.0c02697", 500),
@@ -65,8 +66,10 @@ ORIGINAL_DOI = {
     "EXP-13": ("10.1039/d0ob01966f", 400),
     "EXP-14": ("10.1039/d1gc03440e", 400),
     "EXP-16": ("10.1039/d3sc00060e", 500),
+    "EXP-17": ("10.1021/acs.orglett.3c02838", 400),  # ml_ready/train 1505933
     "EXP-18": ("10.1002/ejoc.201901119", 400),
     "EXP-19": ("10.1021/acs.orglett.2c01675", 400),
+    "EXP-20": ("10.1039/d3qo00599b", 300),  # ml_ready/train 1449763
     "EXP-21": ("10.1021/acscatal.4c07103", 400),
     "EXP-22": ("10.1039/c9qo00400a", None),
     "EXP-23": ("10.1002/adsc.201000499", None),

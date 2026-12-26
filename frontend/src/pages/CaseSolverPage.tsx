@@ -25,10 +25,12 @@ import { api } from '../api/client';
 import { RichText } from '../utils/richText';
 import { PageLoader } from '../components/PageLoader';
 import { RewardBurst } from '../components/GameWidgets';
+import { CarbonSpectrumViewer } from '../components/CarbonSpectrumViewer';
 import { CaseExplorerModal } from '../components/CaseExplorerModal';
 import { MicroQuizModal } from '../components/MicroQuizModal';
 import { MolecularBudgetTool } from '../components/MolecularBudgetTool';
 import { MoleculeSketcher } from '../components/MoleculeSketcher';
+import { tutorLabel } from '../utils/tutorLabel';
 import { NmrSpectrumViewer } from '../components/NmrSpectrumViewer';
 import { SignalAssignmentReview } from '../components/SignalAssignmentReview';
 import { SplittingTreeVisualizer } from '../components/SplittingTreeVisualizer';
@@ -145,8 +147,15 @@ export const CaseSolverPage: React.FC<Props> = ({
       return true;
     }
   });
+  const [spectraView, setSpectraView] = useState<'proton' | 'carbon' | 'both'>('proton');
+  const [showSavedReview, setShowSavedReview] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [submitError, setSubmitError] = useState('');
+  const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
   const startTimeRef = useRef<number>(Date.now());
+  const activeId = useRef(caseId);
+  activeId.current = caseId;
   const workspaceRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
@@ -156,13 +165,19 @@ export const CaseSolverPage: React.FC<Props> = ({
   }, [result?.attempt_id]);
 
   useEffect(() => {
+    let cancelled = false;
+    setLoadError('');
     api.listCases(studentId).then((r) => {
+      if (cancelled) return;
       setCasesList(r.cases);
-      if (!caseId && r.cases.length > 0) {
+      if (!activeId.current && r.cases.length > 0) {
         onSelectCase(r.cases[0].id);
       }
+    }).catch(() => {
+      if (!cancelled && !activeId.current) setLoadError('题库加载失败，请重试。');
     });
-  }, [studentId]);
+    return () => { cancelled = true; };
+  }, [studentId, reload]);
 
   useEffect(() => {
     const trimmed = customSmiles.trim();
@@ -178,7 +193,13 @@ export const CaseSolverPage: React.FC<Props> = ({
 
   useEffect(() => {
     if (!caseId) return;
+    let cancelled = false;
     setLoading(true);
+    setLoadError('');
+    setSubmitError('');
+    setSubmitting(false);
+    setSpectraView('proton');
+    setShowSavedReview(false);
     setResult(null);
     setRightTab('solve');
     setHelperOpen(false);
@@ -195,7 +216,9 @@ export const CaseSolverPage: React.FC<Props> = ({
     api
       .getCaseDetail(caseId, studentId)
       .then((d) => {
+        if (cancelled) return;
         setDetail(d);
+        if (!d.candidate_options.length) setSubmitMode('sketcher');
         const firstSig = d.spectrum.signals[0] || null;
         setSelectedSignal(firstSig);
         const initDrafts: Record<string, SignalAnalysisDraft> = {};
@@ -210,8 +233,10 @@ export const CaseSolverPage: React.FC<Props> = ({
         }
         setDrafts(initDrafts);
       })
-      .finally(() => setLoading(false));
-  }, [caseId, studentId]);
+      .catch(() => { if (!cancelled) setLoadError('谱图暂时无法加载，请重试或选择其他题目。'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [caseId, studentId, reload]);
 
   const analyzedLabels = useMemo(() => {
     return Object.values(drafts)
@@ -263,9 +288,17 @@ export const CaseSolverPage: React.FC<Props> = ({
     setHelperOpen(true);
   };
 
+  // Only the server decides whether the source and review may now be shown.
+  const refreshReview = (id: number) => {
+    api.getCaseDetail(id, studentId).then(d => {
+      if (activeId.current === id) setDetail(d);
+    }).catch(() => { /* The verdict or full hint is already available. */ });
+  };
+
   const handleSubmit = async () => {
     if (!detail) return;
     if (!selectedOptionId && !customSmiles.trim()) return;
+    setSubmitError('');
     setSubmitting(true);
     try {
       const signalAnalyses = Object.values(drafts)
@@ -297,18 +330,66 @@ export const CaseSolverPage: React.FC<Props> = ({
         duration_seconds: Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000)),
         events,
       });
+      if (activeId.current !== detail.id) return;
       setResult(res);
-      api.listCases(studentId).then((r) => setCasesList(r.cases));
+      setCasesList(current => current.map(c => c.id === detail.id
+        ? { ...c, solved: c.solved || res.is_correct, attempts_count: (c.attempts_count || 0) + 1 }
+        : c));
+      if (res.is_correct && !detail.solved) refreshReview(detail.id);
+    } catch (e) {
+      if (activeId.current === detail.id) setSubmitError(e instanceof Error ? e.message : '提交失败，请重试。');
     } finally {
-      setSubmitting(false);
+      if (activeId.current === detail.id) setSubmitting(false);
     }
   };
 
-  if (loading || !detail) {
+  if (loadError) {
+    const alternate = casesList.find(c => c.id !== caseId);
+    return <div role="alert" className="flex flex-wrap items-center gap-3 p-6 text-sm text-amber-200">
+      {loadError}
+      <button className="underline" onClick={() => setReload(n => n + 1)}>重试</button>
+      {alternate && <button className="underline" onClick={() => onSelectCase(alternate.id)}>换一题</button>}
+    </div>;
+  }
+  if (loading || !detail || caseId !== detail.id) {
     return <PageLoader label="正在加载氢谱案件与谱图数据" />;
   }
 
   const activeDraft = selectedSignal ? drafts[selectedSignal.label] : null;
+  const carbon = result?.carbon_spectrum ?? detail.carbon_spectrum;
+  const review = result?.target_smiles ? result : detail.review;
+  const reviewPanel = review && (
+    <>
+      {review.target_smiles && review.target_name_zh && (
+        <SignalAssignmentReview
+          key={`${studentId}-${detail.id}`}
+          studentId={studentId}
+          caseId={detail.id}
+          targetNameZh={review.target_name_zh}
+          targetNameEn={review.target_name_en || ''}
+          targetSmiles={review.target_smiles}
+          signals={result?.revealed_signals ?? detail.spectrum.signals}
+          selectedSignalLabel={selectedSignal?.label || null}
+          onSelectSignal={setSelectedSignal}
+          experimental={detail.spectrum.data_source_type === 'experimental_nmrexp'}
+          theme={theme}
+        />
+      )}
+
+      {review.step_by_step_solution && (
+        <div className="rounded-xl border border-emerald-500/30 bg-slate-950/60 p-4 space-y-1.5">
+          <div className="text-xs font-semibold text-emerald-300">标准解谱推导路径：</div>
+          <ol className="list-decimal list-inside space-y-1 text-xs text-slate-300 leading-relaxed">
+            {review.step_by_step_solution.map((s, i) => (
+              <li key={i}>
+                <ChemText text={s} />
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </>
+  );
   const signals = detail.spectrum.signals;
   const signalIndex = selectedSignal ? signals.findIndex((s) => s.label === selectedSignal.label) : -1;
   const selectSignalAt = (i: number) => {
@@ -328,7 +409,7 @@ export const CaseSolverPage: React.FC<Props> = ({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="font-semibold text-cyan-300">🧪 实验室操作指南：</span>
             <span>① 谱图支持<strong>滚轮缩放 / 框选放大 / 双击复位</strong>（触屏：横向拖动框选、双指缩放）</span>
-            <span>② 点 <strong>D₂O 振摇</strong>按钮（键盘 <strong>D</strong>）检测活泼氢</span>
+            <span>② 支持模拟的题目可按 <strong>D</strong> 观察 <strong>D₂O 交换示意</strong>，实际交换程度因条件而异</span>
             <span>③ <span className="hidden xl:inline">右侧的</span><span className="xl:hidden">底部栏的</span> <strong>AI 导师</strong> 提供 4 级渐进提示，绝不直接剧透</span>
           </div>
           <button
@@ -406,17 +487,35 @@ export const CaseSolverPage: React.FC<Props> = ({
           </div>
 
           {/* Star Visual Centerpiece: Interactive SVG ¹H NMR Spectrum */}
-          <div data-tour="spectrum">
+          {carbon && (
+            <div role="group" aria-label="谱图对照" className="flex flex-wrap items-center gap-2">
+              {([['proton', '¹H 氢谱'], ['carbon', '¹³C 碳谱'], ['both', '上下对照']] as const).map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={spectraView === id}
+                  onClick={() => setSpectraView(id)}
+                  className={`rounded-lg border px-3 py-2 text-xs font-semibold ${spectraView === id
+                    ? 'border-teal-400/60 bg-teal-400/15 text-teal-200'
+                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-teal-500'}`}>
+                  {label}
+                </button>
+              ))}
+              <span className="text-[11px] text-slate-400">同一文献 · 双核实测</span>
+            </div>
+          )}
+          <div data-tour="spectrum" hidden={Boolean(carbon && spectraView === 'carbon')}>
             <NmrSpectrumViewer
               spectrum={detail.spectrum}
               selectedSignalLabel={selectedSignal?.label || null}
               analyzedLabels={analyzedLabels}
               theme={theme}
-              revealed={Boolean(result?.is_correct)}
+              revealed={Boolean(result?.revealed_signals || detail.solved || detail.spectrum.signals.some(s => s.shift_category))}
               onSelectSignal={(sig) => setSelectedSignal(sig)}
               onLogEvent={logEvent}
             />
           </div>
+
+          {carbon && spectraView !== 'proton' && (
+            <CarbonSpectrumViewer key={detail.id} spectrum={carbon} />
+          )}
 
           {/* Collapsible Optional Scaffolding Drawer (逐峰笔记 & 片段 IHD 核算) */}
           <div className="rounded-xl border border-slate-800/90 bg-slate-900/70 overflow-hidden">
@@ -579,6 +678,11 @@ export const CaseSolverPage: React.FC<Props> = ({
 
                 {helperTab === 'fragments' && (
                   <div className="space-y-3">
+                    {detail.code.startsWith('ADV-') && (
+                      <p className="text-xs leading-relaxed text-slate-300">
+                        片段选择是可选笔记，提交时随答案保存，不计分，也不影响掌握度。
+                      </p>
+                    )}
                     <MolecularBudgetTool
                       formula={detail.formula}
                       ihd={detail.degree_of_unsaturation}
@@ -657,7 +761,9 @@ export const CaseSolverPage: React.FC<Props> = ({
               currentAnalysis={drafts}
               reasoningText={reasoningText}
               onHintUsed={(lvl) => {
+                if (activeId.current !== detail.id) return;
                 setHintsUsed((c) => c + 1);
+                if (lvl === 4) refreshReview(detail.id);
                 setMaxHintLevel((m) => Math.max(m, lvl));
                 logEvent('hint_request', { level: lvl });
               }}
@@ -666,6 +772,15 @@ export const CaseSolverPage: React.FC<Props> = ({
 
           {/* Direct Structure Submission Pane */}
           <div className={rightTab === 'solve' ? 'space-y-4' : 'hidden'}>
+            {!result && detail.review && (
+              <div className="space-y-3">
+                <button type="button" className="text-sm font-semibold text-teal-300 hover:underline"
+                  aria-expanded={showSavedReview} onClick={() => setShowSavedReview(!showSavedReview)}>
+                  {showSavedReview ? '收起复盘' : '查看已解锁的复盘'}
+                </button>
+                {showSavedReview && reviewPanel}
+              </div>
+            )}
             {!result?.is_correct && (
               <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3.5">
                 <div>
@@ -676,6 +791,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                     <div className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-xs">
                       <button
                         type="button"
+                        disabled={!detail.candidate_options.length}
                         onClick={() => setSubmitMode('cards')}
                         className={`rounded-md px-2.5 py-1 transition ${
                           submitMode === 'cards'
@@ -724,11 +840,6 @@ export const CaseSolverPage: React.FC<Props> = ({
                     {detail.candidate_options.map((opt, idx) => {
                       const selected = selectedOptionId === opt.id;
                       const letter = String.fromCharCode(65 + idx);
-                      const isExperimentalAutoName =
-                        opt.name_zh.includes('实验分子') ||
-                        opt.name_zh.includes('实验候选') ||
-                        opt.name_zh.includes('候选分子') ||
-                        opt.name_zh.includes('候选结构');
                       return (
                         <button
                           key={opt.id}
@@ -745,24 +856,15 @@ export const CaseSolverPage: React.FC<Props> = ({
                         >
                           <div className="flex items-center justify-center rounded-lg bg-[#0b1220] border border-slate-800/80 mb-2 py-1 overflow-hidden h-[112px]">
                             <img
-                              src={api.getSmilesSvgUrl(opt.smiles, 220, 108)}
+                              src={opt.image_url}
                               alt={`候选结构 ${letter}`}
                               className="max-h-[104px] w-auto object-contain"
                               loading="lazy"
                             />
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <div>
-                              <div className="text-xs font-semibold text-white">
-                                {isExperimentalAutoName ? `候选结构 ${letter}` : `${letter}. ${opt.name_zh}`}
-                              </div>
-                              {!isExperimentalAutoName && (
-                                <div className="text-[11px] text-slate-400">{opt.name_en}</div>
-                              )}
-                            </div>
-                            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-400">
-                              选项 {letter}
-                            </span>
+                            <span className="text-xs font-semibold text-white">候选结构 {letter}</span>
+                            {selected && <span className="text-xs text-cyan-300">已选择</span>}
                           </div>
                         </button>
                       );
@@ -781,7 +883,8 @@ export const CaseSolverPage: React.FC<Props> = ({
                       setCustomSmiles(e.target.value);
                       if (e.target.value.trim()) setSelectedOptionId('');
                     }}
-                    placeholder="例如 CC(=O)C 或 CCOC(=O)C"
+                    aria-label="自定义 SMILES"
+                    placeholder="输入你推断的 SMILES"
                     className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-mono text-slate-100 placeholder-slate-600 focus:border-cyan-500 focus:outline-none"
                   />
                   {smilesPreview && (
@@ -822,11 +925,12 @@ export const CaseSolverPage: React.FC<Props> = ({
                   maxLength={4000}
                   value={reasoningText}
                   onChange={(e) => setReasoningText(e.target.value)}
-                  placeholder="例如：3.43 ppm 2H 四重峰与 1.66 ppm 3H 三重峰 J 值相同，构成乙基..."
+                  placeholder="从哪组信号入手？哪些位移、积分和裂分支持你的判断？"
                   className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-600 focus:border-cyan-500 focus:outline-none"
                 />
               </div>
 
+              {submitError && <p role="alert" className="text-sm text-rose-300">{submitError}</p>}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
@@ -898,7 +1002,7 @@ export const CaseSolverPage: React.FC<Props> = ({
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">
                 <div className="flex items-center gap-1.5 text-cyan-300 font-semibold mb-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
-                  AI 私人导师个性化反馈 ({result.model_used})
+                  导师反馈 · {tutorLabel(result.model_used)}
                 </div>
                 <RichText text={result.ai_feedback} />
               </div>
@@ -971,31 +1075,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                 </div>
               )}
 
-              {result.revealed_signals && result.target_smiles && result.target_name_zh && (
-                <SignalAssignmentReview
-                  targetNameZh={result.target_name_zh}
-                  targetNameEn={result.target_name_en || ''}
-                  targetSmiles={result.target_smiles}
-                  signals={result.revealed_signals}
-                  selectedSignalLabel={selectedSignal?.label || null}
-                  onSelectSignal={setSelectedSignal}
-                  experimental={detail.spectrum.data_source_type === 'experimental_nmrexp'}
-                  theme={theme}
-                />
-              )}
-
-              {result.step_by_step_solution && (
-                <div className="rounded-xl border border-emerald-500/30 bg-slate-950/60 p-4 space-y-1.5">
-                  <div className="text-xs font-semibold text-emerald-300">标准解谱推导路径：</div>
-                  <ol className="list-decimal list-inside space-y-1 text-xs text-slate-300 leading-relaxed">
-                    {result.step_by_step_solution.map((s, i) => (
-                      <li key={i}>
-                        <ChemText text={s} />
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              )}
+              {reviewPanel}
 
               {result.recommended_next_case && (
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
