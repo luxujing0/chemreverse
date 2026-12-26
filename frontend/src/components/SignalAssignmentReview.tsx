@@ -18,22 +18,7 @@ interface Props {
   theme?: 'dark' | 'light';
 }
 
-interface MoleculeMapData {
-  svg: string;
-  width: number;
-  height: number;
-  atoms: Array<{
-    atom_idx: number;
-    symbol: string;
-    x: number;
-    y: number;
-    num_h: number;
-    signal_label: string | null;
-  }>;
-  signal_atom_map: Record<string, number[]>;
-  coupled_atom_map: Record<string, number[]>;
-  coupling_edges: Record<string, [number, number][]>;
-}
+type MoleculeMapData = Awaited<ReturnType<typeof api.getInteractiveMoleculeMap>>;
 
 export const SignalAssignmentReview: React.FC<Props> = ({
   caseId, studentId,
@@ -73,20 +58,7 @@ export const SignalAssignmentReview: React.FC<Props> = ({
   useEffect(() => {
     let cancelled = false;
     api
-      .getInteractiveMoleculeMap(
-        targetSmiles,
-        signals.map((s) => ({
-          label: s.label,
-          ppm: s.ppm,
-          integration: s.integration,
-          coupled_to: s.coupled_to || [],
-          experimental,
-          j_values_hz: s.j_values_hz,
-        })),
-        440,
-        260,
-        theme
-      )
+      .getInteractiveMoleculeMap(caseId, studentId, theme)
       .then((data) => {
         if (!cancelled) setMolMap(data);
       })
@@ -96,7 +68,7 @@ export const SignalAssignmentReview: React.FC<Props> = ({
     return () => {
       cancelled = true;
     };
-  }, [targetSmiles, signals, theme, experimental]);
+  }, [caseId, studentId, theme]);
 
   const selectedAtomSet = useMemo(() => {
     if (!molMap || !activeSignal) return new Set<number>();
@@ -114,11 +86,20 @@ export const SignalAssignmentReview: React.FC<Props> = ({
     return map;
   }, [signals]);
 
-  const handleAtomClick = (signalLabel: string | null) => {
-    if (!signalLabel) return;
-    const sig = signalByLabel.get(signalLabel);
-    if (sig) onSelectSignal(sig);
-  };
+  // One CH₂ site can carry two distinct protons. Follow the displayed peak
+  // order, even if the server assigned those signals in a different order.
+  const signalsByAtom = useMemo(() => {
+    const groups = new Map<number, Signal[]>();
+    for (const signal of signals) {
+      for (const idx of molMap?.signal_atom_map[signal.label] ?? []) {
+        const group = groups.get(idx) ?? [];
+        group.push(signal);
+        groups.set(idx, group);
+      }
+    }
+    return groups;
+  }, [molMap, signals]);
+  const hasSharedAtom = [...signalsByAtom.values()].some(group => group.length > 1);
 
   return (
     <div className="rounded-2xl border border-cyan-500/35 bg-slate-950/85 p-4 space-y-3.5">
@@ -129,12 +110,16 @@ export const SignalAssignmentReview: React.FC<Props> = ({
           <h4 className="text-sm font-bold text-white">分子原子 ↔ 谱图交互归属复盘</h4>
         </div>
         <span className="text-[11px] text-cyan-300/90">
-          点击分子上任意氢原子组，联动高亮谱峰与偶合氢
+          点击含氢原子，联动高亮谱峰与偶合氢。
+          {hasSharedAtom && '同一原子对应多组峰时，重复点击或按 Enter、空格键循环切换。'}
         </span>
       </div>
 
       {experimental && (
         <p className="text-xs text-amber-200">峰表来自实验文献。原子归属和偶合连线为 RDKit 拓扑辅助推断，复杂芳环和重叠峰请结合文献 DOI 复核。</p>
+      )}
+      {molMap?.assignment_note && (
+        <p className="text-xs leading-relaxed text-slate-300">归属依据 · {molMap.assignment_note}</p>
       )}
       <div className="flex flex-wrap gap-2 text-xs">
         {['', ...(activeSignal ? [activeSignal.label] : [])].map(label => (
@@ -163,8 +148,8 @@ export const SignalAssignmentReview: React.FC<Props> = ({
               <svg
                 viewBox={`0 0 ${molMap.width} ${molMap.height}`}
                 className="absolute inset-0 w-full h-full"
-                role="img"
-                aria-label={`${targetNameZh} interactive proton map`}
+                role="group"
+                aria-label={`${targetNameZh} 氢谱归属图`}
               >
                 {/* Dashed coupling curves between selected atoms and coupled H atoms */}
                 {molMap.atoms
@@ -194,23 +179,35 @@ export const SignalAssignmentReview: React.FC<Props> = ({
                 {/* Atom Highlight Rings + Clickable Hotspots */}
                 {molMap.atoms.map((atom) => {
                   const isSel = selectedAtomSet.has(atom.atom_idx);
-                  const isCoupled = coupledAtomSet.has(atom.atom_idx);
+                  const group = signalsByAtom.get(atom.atom_idx) ?? [];
+                  const current = group.findIndex(s => s.label === activeSignal?.label);
+                  const next = group.length ? group[(current + 1) % group.length] : null;
+                  const partnerLabels = group.filter(s => activeSignal?.coupled_to.includes(s.label)).map(s => s.label);
+                  const isCoupled = coupledAtomSet.has(atom.atom_idx) && partnerLabels.length > 0;
                   const isHover = hoveredAtomIdx === atom.atom_idx;
-                  const clickable = Boolean(atom.signal_label);
 
                   return (
                     <g
                       key={atom.atom_idx}
-                      onClick={() => handleAtomClick(atom.signal_label)}
+                      role={next ? 'button' : undefined}
+                      tabIndex={next ? 0 : undefined}
+                      aria-label={next ? `${atom.symbol} 原子 ${atom.atom_idx + 1}，关联 ${group.map(s => s.label).join('、')}，选择 ${next.label}` : undefined}
+                      aria-pressed={next ? isSel : undefined}
+                      onClick={() => next && onSelectSignal(next)}
+                      onKeyDown={e => {
+                        if (!next || (e.key !== 'Enter' && e.key !== ' ')) return;
+                        e.preventDefault();
+                        if (!e.repeat) onSelectSignal(next);
+                      }}
                       onMouseEnter={() => setHoveredAtomIdx(atom.atom_idx)}
                       onMouseLeave={() => setHoveredAtomIdx(null)}
-                      className={clickable ? 'cursor-pointer' : ''}
+                      className={next ? 'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300' : ''}
                     >
                       {/* Invisible generous click hit area */}
                       <circle cx={atom.x} cy={atom.y} r={18} fill="transparent" />
 
                       {/* Subtle passive indicator on non-selected H-bearing atoms */}
-                      {!isSel && !isCoupled && clickable && (
+                      {!isSel && !isCoupled && next && (
                         <circle
                           cx={atom.x}
                           cy={atom.y}
@@ -233,19 +230,17 @@ export const SignalAssignmentReview: React.FC<Props> = ({
                             strokeWidth={2}
                             strokeDasharray="3 2"
                           />
-                          {atom.signal_label && (
-                            <text
-                              x={atom.x}
-                              y={atom.y - 19}
-                              textAnchor="middle"
-                              fill="#fcd34d"
-                              fontSize={10}
-                              fontWeight={700}
-                              fontFamily="ui-monospace, monospace"
-                            >
-                              {atom.signal_label}
-                            </text>
-                          )}
+                          <text
+                            x={atom.x}
+                            y={atom.y - 19}
+                            textAnchor="middle"
+                            fill="#fcd34d"
+                            fontSize={10}
+                            fontWeight={700}
+                            fontFamily="ui-monospace, monospace"
+                          >
+                            {partnerLabels.join(' / ')}
+                          </text>
                         </g>
                       )}
 
@@ -271,7 +266,7 @@ export const SignalAssignmentReview: React.FC<Props> = ({
                               fontWeight={800}
                               fontFamily="ui-monospace, monospace"
                             >
-                              {activeSignal.label}
+                              {activeSignal.label}{group.length > 1 && ` · ${current + 1}/${group.length}`}
                             </text>
                           )}
                         </g>

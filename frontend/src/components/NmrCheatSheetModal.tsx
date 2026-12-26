@@ -80,10 +80,10 @@ export const NmrCheatSheetModal: React.FC<Props> = ({ open, onClose }) => {
             <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-2">
               <h4 className="font-semibold text-amber-300">二、峰裂分 n+1 规则（核心易错点）</h4>
               <p className="text-slate-300 leading-relaxed">
-                <strong className="text-white">裂分峰数 = 相邻碳上等价氢原子数 n + 1</strong>，与该组峰自身的积分氢数无关！
+                一级谱中，若一组氢只与另一组 <strong className="text-white">n 个彼此等价的氢以相同的 J 偶合</strong>，信号就裂分为 n+1 条线。自身积分反映这组氢的相对数量。
               </p>
               <ul className="space-y-1 text-slate-400 list-disc list-inside">
-                <li>单峰 (s)：n = 0（无邻碳氢）</li>
+                <li>单峰 (s)：未分辨出裂分，小 J 或快速交换也可能导致单峰</li>
                 <li>二重峰 (d, 1:1)：n = 1</li>
                 <li>三重峰 (t, 1:2:1)：n = 2</li>
                 <li>四重峰 (q, 1:3:3:1)：n = 3</li>
@@ -92,13 +92,14 @@ export const NmrCheatSheetModal: React.FC<Props> = ({ open, onClose }) => {
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-2">
-              <h4 className="font-semibold text-emerald-300">三、高频结构片段指纹速记</h4>
+              <h4 className="font-semibold text-emerald-300">三、常见结构片段的典型峰形</h4>
+              <p className="text-slate-300">仅凭相近的 J 值不能确定偶合伙伴，还要核对积分、裂分和结构。</p>
               <ul className="space-y-1.5 text-slate-300">
                 <li><span className="font-mono text-cyan-300">-CH2CH3</span>：2H 四重峰 (q) + 3H 三重峰 (t)，且 J 值相等 (~7 Hz)</li>
                 <li><span className="font-mono text-cyan-300">-CH(CH3)2</span>：1H 七重峰 (sept) + 6H 二重峰 (d)，J 值相等 (~6.8 Hz)</li>
-                <li><span className="font-mono text-cyan-300">-C(CH3)3</span>：9H 极高尖锐单峰 (s)</li>
-                <li><span className="font-mono text-cyan-300">para-C6H4-</span>：芳香区对称两组 2H 二重峰 (J ≈ 8–9 Hz)</li>
-                <li><span className="font-mono text-cyan-300">-OH / -NH</span>：宽单峰 (br s)，加入 D2O 振摇消失</li>
+                <li><span className="font-mono text-cyan-300">-C(CH3)3</span>：9H 单峰 (s)</li>
+                <li><span className="font-mono text-cyan-300">para-C6H4-</span>：不同取代基时常见两组 2H 表观二重峰 (J ≈ 8–9 Hz)</li>
+                <li><span className="font-mono text-cyan-300">-OH / -NH</span>：常呈宽单峰 (br s)，加 D₂O 振摇后可消失</li>
               </ul>
             </div>
           </section>

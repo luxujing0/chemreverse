@@ -198,20 +198,7 @@ export const api = {
   getSmilesSvgUrl: (smiles: string, w = 220, h = 120) =>
     `${API_BASE}/chemistry/svg?smiles=${encodeURIComponent(smiles)}&w=${w}&h=${h}`,
 
-  getInteractiveMoleculeMap: (
-    smiles: string,
-    signals: Array<{
-      label: string;
-      ppm: number;
-      integration: number;
-      coupled_to: string[];
-      experimental?: boolean;
-      j_values_hz?: number[];
-    }>,
-    width = 440,
-    height = 280,
-    theme: 'dark' | 'light' = 'dark'
-  ) =>
+  getInteractiveMoleculeMap: (caseId: number, studentId: number, theme: 'dark' | 'light') =>
     request<{
       svg: string;
       width: number;
@@ -225,12 +212,10 @@ export const api = {
         signal_label: string | null;
       }>;
       signal_atom_map: Record<string, number[]>;
+      assignment_note: string | null;
       coupled_atom_map: Record<string, number[]>;
       coupling_edges: Record<string, [number, number][]>;
-    }>('/chemistry/molecule-map', {
-      method: 'POST',
-      body: JSON.stringify({ smiles, signals, width, height, theme }),
-    }),
+    }>(`/cases/${caseId}/molecule-map?student_id=${studentId}&theme=${theme}`),
 
   getDashboard: (studentId = 1) =>
     request<DashboardData>(`/students/${studentId}/dashboard`),

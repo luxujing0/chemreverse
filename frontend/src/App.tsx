@@ -27,7 +27,6 @@ import {
 } from 'lucide-react';
 import { api, setStudentToken } from './api/client';
 import { profileStore, type StoredProfile } from './utils/profileStore';
-import { TeacherPage } from './pages/TeacherPage';
 import { GuidedTour, type TourStep } from './components/GuidedTour';
 import { NmrCheatSheetModal } from './components/NmrCheatSheetModal';
 import { CaseSolverPage } from './pages/CaseSolverPage';
@@ -35,13 +34,16 @@ import { DashboardPage } from './pages/DashboardPage';
 import { DiagnosticPage } from './pages/DiagnosticPage';
 import { LearningPathPage } from './pages/LearningPathPage';
 import { ProfilePage } from './pages/ProfilePage';
-import { BlindStreakPage } from './pages/BlindStreakPage';
-import { QuantumSandboxPage } from './pages/QuantumSandboxPage';
-import { ShiftBlitzPage } from './pages/ShiftBlitzPage';
-import { SpinLabPage } from './pages/SpinLabPage';
 import { TutorPage } from './pages/TutorPage';
 import { DEMO_USERNAMES, markTourSeen, tourSeen } from './utils/tourStore';
 import { downloadText, recoveryCodeText } from './utils/download';
+import { PageLoader } from './components/PageLoader';
+
+const BlindStreakPage = React.lazy(() => import('./pages/BlindStreakPage').then(m => ({ default: m.BlindStreakPage })));
+const QuantumSandboxPage = React.lazy(() => import('./pages/QuantumSandboxPage').then(m => ({ default: m.QuantumSandboxPage })));
+const ShiftBlitzPage = React.lazy(() => import('./pages/ShiftBlitzPage').then(m => ({ default: m.ShiftBlitzPage })));
+const SpinLabPage = React.lazy(() => import('./pages/SpinLabPage').then(m => ({ default: m.SpinLabPage })));
+const TeacherPage = React.lazy(() => import('./pages/TeacherPage').then(m => ({ default: m.TeacherPage })));
 
 type TabKey = 'dashboard' | 'path' | 'case' | 'blitz' | 'blind' | 'sandbox' | 'spinlab' | 'tutor' | 'profile' | 'diagnostic' | 'teacher';
 
@@ -174,7 +176,7 @@ export function App() {
       },
       {
         title: '谱图是你的线索',
-        body: '点击峰即可选中信号；滚轮或双指缩放，横向拖动框选放大，双击复位。「D₂O 振摇」能让活泼氢（OH、NH、COOH）的峰消失。',
+        body: '点击选峰，滚轮或双指缩放，横向拖动框选放大，双击复位。支持模拟的题目可按 D 观察 D₂O 交换示意，实际交换程度因条件而异。',
         targets: ['spectrum'],
         before: () => setActiveTab('case'),
       },
@@ -540,18 +542,21 @@ export function App() {
         {activeTab === 'path' && <LearningPathPage studentId={studentId} onOpenCase={openCase} />}
         {activeTab === 'case' && (
           <CaseSolverPage
+            key={studentId}
             studentId={studentId}
             caseId={activeCaseId}
             theme={theme}
             onSelectCase={setActiveCaseId}
           />
         )}
-        {activeTab === 'blitz' && <ShiftBlitzPage studentId={studentId} />}
-        {activeTab === 'blind' && <BlindStreakPage key={studentId} studentId={studentId} theme={theme} />}
-        {activeTab === 'sandbox' && <QuantumSandboxPage />}
-        {activeTab === 'spinlab' && <SpinLabPage theme={theme} />}
+        <React.Suspense fallback={<PageLoader label="正在加载实验室" cards={1} />}>
+          {activeTab === 'blitz' && <ShiftBlitzPage studentId={studentId} />}
+          {activeTab === 'blind' && <BlindStreakPage key={studentId} studentId={studentId} theme={theme} />}
+          {activeTab === 'sandbox' && <QuantumSandboxPage />}
+          {activeTab === 'spinlab' && <SpinLabPage theme={theme} />}
+          {activeTab === 'teacher' && <TeacherPage onOpenCase={openCase} />}
+        </React.Suspense>
         {activeTab === 'tutor' && <TutorPage key={studentId} studentId={studentId} tutorStatus={tutorStatus} />}
-        {activeTab === 'teacher' && <TeacherPage onOpenCase={openCase} />}
         {activeTab === 'profile' && (
           <ProfilePage
             studentId={studentId}
