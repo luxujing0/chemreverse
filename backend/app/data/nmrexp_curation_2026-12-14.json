@@ -42225,6 +42225,10 @@
         "doi": "10.1039/d3sc00060e",
         "frequency_mhz": 500
       },
+      "EXP-17": {
+        "doi": "10.1021/acs.orglett.3c02838",
+        "frequency_mhz": 400
+      },
       "EXP-18": {
         "doi": "10.1002/ejoc.201901119",
         "frequency_mhz": 400
@@ -42232,6 +42236,10 @@
       "EXP-19": {
         "doi": "10.1021/acs.orglett.2c01675",
         "frequency_mhz": 400
+      },
+      "EXP-20": {
+        "doi": "10.1039/d3qo00599b",
+        "frequency_mhz": 300
       },
       "EXP-21": {
         "doi": "10.1021/acscatal.4c07103",

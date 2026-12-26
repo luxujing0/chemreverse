@@ -39,7 +39,7 @@ def main() -> None:
                 assert x != y, f"{code}: self pair {tok}"
                 pairs.add(f"H-{x}|H-{y}")
             coupling[code] = sorted(pairs)
-    data["coupling"] = dict(sorted(coupling.items()))
+    # Keep the snapshot order: the ADV block follows the original curation batches.
     # J values the importer dropped, restored verbatim from the source (source_fixes.py).
     import source_fixes
     data["_meta"]["source_fixes"] = {source_fixes.BATCH: sorted(source_fixes.S)}
@@ -54,7 +54,7 @@ def main() -> None:
         "doi_unresolved": sorted(source_fixes.DOI_UNRESOLVED),
         "record_swap": dict(sorted(source_fixes.RECORD_SWAP.items())),
     }
-    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"{len(data['cases'])} curated cases; coupling partners for {len(data['coupling'])} cases")
 
 

@@ -2409,7 +2409,7 @@
   {
     "code": "EXP-17",
     "title": "【真实实验谱】C12H14O 未知物解析 (fairnmr500_361)",
-    "subtitle": "NMRexp 真实实验数据 · CDCl3 · IHD = 6.0",
+    "subtitle": "NMRexp 真实实验数据 · 400 MHz · CDCl3 · IHD = 6.0",
     "difficulty": 5,
     "is_diagnostic": false,
     "formula": "C12H14O",
@@ -2417,7 +2417,7 @@
     "solvent": "CDCl3",
     "frequency_mhz": 400,
     "known_clues": [
-      "真实实验谱图 · 来源：NMRexp / FairNMR500 (fairnmr500_361)",
+      "真实实验谱图 · 来源：NMRexp / FairNMR500 (fairnmr500_361)（文献来源 DOI: 10.1021/acs.orglett.3c02838）",
       "分子式 C12H14O，不饱和度 IHD = 6.0，溶剂 CDCl3。",
       "全谱共 6 组实验信号，积分之和 14H 与分子式严格一致。"
     ],
@@ -2462,7 +2462,7 @@
     ],
     "expected_fragments": [],
     "step_by_step_solution": [
-      "分子式 C12H14O 的不饱和度 IHD = 6.0（来源 fairnmr500_361）。",
+      "分子式 C12H14O 的不饱和度 IHD = 6.0（文献来源 DOI: 10.1021/acs.orglett.3c02838）。",
       "全谱共 6 组真实实验信号，积分总和 14H 与分子式总氢数一致（RDKit 核验）。",
       "信号 H-a：δ 7.32 ppm (5H, 多重峰 (multiplet)) → 苄基苯环 5H。",
       "信号 H-b：δ 4.52 ppm (2H, 单峰 (singlet)) → 苄氧基 PhCH2-O-。",
@@ -2477,13 +2477,13 @@
       "1": "先核对分子式 C12H14O（不饱和度 IHD = 6.0）与全谱 6 组真实实验信号：δ 7.32 (5H, m)、δ 4.52 (2H, s)、δ 3.58 (2H, t)、δ 2.33 (2H, td)、δ 1.94 (1H, t)、δ 1.84 (2H, m)。放大查看各组峰的裂分与积分比例。",
       "2": "结合位移特征区（芳香 6.5–8.8、烯烃 4.5–6.5、连 O/N/X α-位 3.0–4.5、羰基 α-位/苄位/连 S 2.0–3.1 ppm）拆分结构片段。比较各组峰的 J 值：相互偶合的两组氢 J 值相等，但 J 相近不等于一定相邻，请结合位移与积分自行配对。",
       "3": "用 IHD = 6.0 和残余原子核算器检验推断片段。所有候选结构分子式都是 C12H14O，必须靠信号组数（对称性）、位移与裂分来区分，不能靠数原子排除。",
-      "4": "完整解析（来源 fairnmr500_361）：分子式 C12H14O (IHD = 6.0)，规范 SMILES 为 C#CCCCOCc1ccccc1。全部 6 组实验信号总氢数守恒且与目标结构拓扑一致。"
+      "4": "完整解析（来源 fairnmr500_361；文献来源 DOI: 10.1021/acs.orglett.3c02838）：分子式 C12H14O (IHD = 6.0)，规范 SMILES 为 C#CCCCOCc1ccccc1。全部 6 组实验信号总氢数守恒且与目标结构拓扑一致。"
     },
     "spectrum": {
       "ppm_min": 0.0,
       "ppm_max": 8.5,
       "data_source_type": "experimental_nmrexp",
-      "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_361, CDCl3)",
+      "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_361, CDCl3) · 400 MHz · 原始文献峰表与 NMRexp 收录记录逐峰一致（文献来源 DOI: 10.1021/acs.orglett.3c02838）",
       "signals": [
         {
           "label": "H-a",
@@ -2875,15 +2875,15 @@
   {
     "code": "EXP-20",
     "title": "【真实实验谱】C9H5F4N 未知物解析 (fairnmr500_406)",
-    "subtitle": "NMRexp 真实实验数据 · CDCl3 · IHD = 6.0",
+    "subtitle": "NMRexp 真实实验数据 · 300 MHz · CDCl3 · IHD = 6.0",
     "difficulty": 5,
     "is_diagnostic": false,
     "formula": "C9H5F4N",
     "degree_of_unsaturation": 6.0,
     "solvent": "CDCl3",
-    "frequency_mhz": 400,
+    "frequency_mhz": 300,
     "known_clues": [
-      "真实实验谱图 · 来源：NMRexp / FairNMR500 (fairnmr500_406)",
+      "真实实验谱图 · 来源：NMRexp / FairNMR500 (fairnmr500_406)（文献来源 DOI: 10.1039/d3qo00599b）",
       "分子式 C9H5F4N，不饱和度 IHD = 6.0，溶剂 CDCl3。",
       "全谱共 3 组实验信号，积分之和 5H 与分子式严格一致。"
     ],
@@ -2928,7 +2928,7 @@
     ],
     "expected_fragments": [],
     "step_by_step_solution": [
-      "分子式 C9H5F4N 的不饱和度 IHD = 6.0（来源 fairnmr500_406）。",
+      "分子式 C9H5F4N 的不饱和度 IHD = 6.0（文献来源 DOI: 10.1039/d3qo00599b）。",
       "全谱共 3 组真实实验信号，积分总和 5H 与分子式总氢数一致（RDKit 核验）。",
       "信号 H-a：δ 7.76 ppm (2H, 二重峰 (doublet), J = 8 Hz) → 氰基邻位 2H。",
       "信号 H-b：δ 7.59 ppm (2H, 二重峰 (doublet), J = 8.1 Hz) → CHF 取代基邻位 2H。",
@@ -2940,13 +2940,13 @@
       "1": "先核对分子式 C9H5F4N（不饱和度 IHD = 6.0）与全谱 3 组真实实验信号：δ 7.76 (2H, d)、δ 7.59 (2H, d)、δ 5.67 (1H, m)。放大查看各组峰的裂分与积分比例。",
       "2": "结合位移特征区（芳香 6.5–8.8、烯烃 4.5–6.5、连 O/N/X α-位 3.0–4.5、羰基 α-位/苄位/连 S 2.0–3.1 ppm）拆分结构片段。比较各组峰的 J 值：相互偶合的两组氢 J 值相等，但 J 相近不等于一定相邻，请结合位移与积分自行配对。",
       "3": "用 IHD = 6.0 和残余原子核算器检验推断片段。所有候选结构分子式都是 C9H5F4N，必须靠信号组数（对称性）、位移与裂分来区分，不能靠数原子排除。",
-      "4": "完整解析（来源 fairnmr500_406）：分子式 C9H5F4N (IHD = 6.0)，规范 SMILES 为 N#Cc1ccc(C(F)C(F)(F)F)cc1。全部 3 组实验信号总氢数守恒且与目标结构拓扑一致。"
+      "4": "完整解析（来源 fairnmr500_406；文献来源 DOI: 10.1039/d3qo00599b）：分子式 C9H5F4N (IHD = 6.0)，规范 SMILES 为 N#Cc1ccc(C(F)C(F)(F)F)cc1。全部 3 组实验信号总氢数守恒且与目标结构拓扑一致。"
     },
     "spectrum": {
       "ppm_min": 0.0,
       "ppm_max": 9.0,
       "data_source_type": "experimental_nmrexp",
-      "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_406, CDCl3)",
+      "data_source_note": "真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: fairnmr500_406, CDCl3) · 300 MHz · 原始文献峰表与 NMRexp 收录记录逐峰一致（文献来源 DOI: 10.1039/d3qo00599b）",
       "signals": [
         {
           "label": "H-a",
