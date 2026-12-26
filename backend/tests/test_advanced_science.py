@@ -114,6 +114,34 @@ def test_resolved_large_j_alkene_pair_and_overlap():
     assert 1 not in mapping["H-a"] and mapping["H-d"] == [1]
 
 
+def test_formamide_formyl_proton_is_not_described_as_an_aldehyde():
+    for code in ("ADV-089", "ADV-090"):
+        formyl, = [s for s in CASES[code]["spectrum"]["signals"] if s["assignment_fragment"] == "-CHO"]
+        assert "甲酰胺" in formyl["chemical_environment"] and "醛基" not in formyl["chemical_environment"]
+
+
+def test_adv090_vinyl_pair_is_distinct_from_the_aromatic_abx_pattern():
+    case = CASES["ADV-090"]
+    sigs = {s["label"]: dict(s, experimental=True) for s in case["spectrum"]["signals"]}
+    review = build_interactive_molecule_map(case["target_smiles"], list(sigs.values()), case_code=case["code"])
+    mapping = review["signal_atom_map"]
+    # NMRexp train row 8492. The atom indices and partners are teaching inferences.
+    assert [sigs[k]["ppm"] for k in ("H-f", "H-g", "H-h")] == [6.45, 5.74, 4.26]
+    assert sigs["H-f"]["j_values_hz"] == [11.0]
+    assert sigs["H-g"]["j_values_hz"] == [11.0, 10.1]
+    assert sigs["H-h"]["j_values_hz"] == [10.1, 6.4, 6.4]
+    assert [mapping[k] for k in ("H-f", "H-g", "H-h", "H-i", "H-k")] == [[6], [7], [8], [9], [9]]
+    assert [mapping[k] for k in ("H-c", "H-d", "H-e")] == [[26], [4], [3]]
+    assert all(sigs[k]["shift_category"] == "aromatic" for k in ("H-c", "H-d", "H-e"))
+    assert all(sigs[k]["shift_category"] == "alkene" for k in ("H-f", "H-g"))
+    assert sigs["H-e"]["coupled_to"] == ["H-c", "H-d"]
+    assert sigs["H-g"]["coupled_to"] == ["H-f", "H-h"]
+    assert sigs["H-h"]["coupled_to"] == ["H-g", "H-i", "H-k"]
+    assert review["coupling_edges"]["H-f"] == [[6, 7]]
+    assert mapping["H-m"] == [19, 20, 21]  # all three methyls of the tert-butyl group
+    assert "教学推断" in review["assignment_note"]
+
+
 def test_mixed_envelope_lists_both_environments_without_grading_one_as_the_answer():
     from scripts.finalize_advanced_pack import describe_atom_and_category
 

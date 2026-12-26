@@ -5,7 +5,8 @@ LLMs never decide whether a molecular structure is chemically correct.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from functools import lru_cache
+from typing import Literal, Optional
 
 from .peak_assignment import fit_experimental_peaks, reviewed_assignment
 
@@ -26,7 +27,7 @@ except ImportError:
 @dataclass
 class StructureVerificationResult:
     valid_smiles: bool
-    is_exact_match: bool
+    match_kind: Literal["exact", "enantiomer", "omitted", "specified", "none"]
     formula_match: bool
     submitted_canonical: Optional[str]
     target_canonical: Optional[str]
@@ -35,6 +36,14 @@ class StructureVerificationResult:
     validator_engine: str
     message: str
     stereo_only_mismatch: bool = False
+
+    @property
+    def is_exact_match(self) -> bool:
+        return self.match_kind == "exact"
+
+    @property
+    def accepted(self) -> bool:
+        return self.match_kind != "none"
 
 
 def canonicalize_smiles(smiles: str) -> Optional[str]:
@@ -515,7 +524,56 @@ def build_interactive_molecule_map(
         return None
 
 
-def verify_structure(submitted_smiles: Optional[str], target_smiles: str) -> StructureVerificationResult:
+@lru_cache(maxsize=64)
+def vinyl_geometry(smiles: str) -> str | None:
+    """A vicinal proton pair can support E/Z only on a single resolved CH=CH."""
+    mol = Chem.MolFromSmiles(smiles) if RDKIT_AVAILABLE else None
+    if not mol:
+        return None
+    sites = [s for s in Chem.FindPotentialStereo(mol) if s.type == Chem.StereoType.Bond_Double]
+    if len(sites) != 1:
+        return None
+    bond = mol.GetBondWithIdx(sites[0].centeredOn)
+    if any(a.GetAtomicNum() != 6 or a.GetTotalNumHs() != 1
+           for a in (bond.GetBeginAtom(), bond.GetEndAtom())):
+        return None
+    return {Chem.BondStereo.STEREOE: "E", Chem.BondStereo.STEREOZ: "Z"}.get(bond.GetStereo())
+
+
+@lru_cache(maxsize=512)
+def single_center_forms(target_smiles: str) -> tuple[str, ...]:
+    """Return the unlabelled form and the pair, changing only one tetrahedral site.
+
+    Enumerate on the reference, never on an arbitrary student molecule. Keeping
+    isomeric SMILES preserves alkene and imine geometry, isotopes and charges.
+    """
+    mol = Chem.MolFromSmiles(target_smiles) if RDKIT_AVAILABLE else None
+    if not mol or mol.GetStereoGroups() or len(Chem.GetMolFrags(mol)) != 1:
+        return ()
+    centers = []
+    for site in Chem.FindPotentialStereo(mol):
+        if site.type == Chem.StereoType.Atom_Tetrahedral:
+            centers.append(site.centeredOn)
+        elif site.type != Chem.StereoType.Bond_Double or site.specified != Chem.StereoSpecified.Specified:
+            return ()
+    if len(centers) != 1:
+        return ()
+    atom = mol.GetAtomWithIdx(centers[0])
+    forms = []
+    for tag in (Chem.ChiralType.CHI_UNSPECIFIED, Chem.ChiralType.CHI_TETRAHEDRAL_CW,
+                Chem.ChiralType.CHI_TETRAHEDRAL_CCW):
+        atom.SetChiralTag(tag)
+        # A potential center on a symmetric ring can disappear on re-parsing.
+        form = canonicalize_smiles(Chem.MolToSmiles(mol, isomericSmiles=True))
+        if not form or form in forms:
+            return ()
+        forms.append(form)
+    return tuple(forms)
+
+
+def verify_structure(
+    submitted_smiles: Optional[str], target_smiles: str, *, allow_single_center: bool = False
+) -> StructureVerificationResult:
     if not RDKIT_AVAILABLE:
         raise RuntimeError("RDKit is required for structure verification")
     target_canon = canonicalize_smiles(target_smiles)
@@ -524,7 +582,7 @@ def verify_structure(submitted_smiles: Optional[str], target_smiles: str) -> Str
     if not submitted_smiles or not submitted_smiles.strip():
         return StructureVerificationResult(
             valid_smiles=False,
-            is_exact_match=False,
+            match_kind="none",
             formula_match=False,
             submitted_canonical=None,
             target_canonical=target_canon,
@@ -538,7 +596,7 @@ def verify_structure(submitted_smiles: Optional[str], target_smiles: str) -> Str
     if sub_canon is None:
         return StructureVerificationResult(
             valid_smiles=False,
-            is_exact_match=False,
+            match_kind="none",
             formula_match=False,
             submitted_canonical=None,
             target_canonical=target_canon,
@@ -549,12 +607,24 @@ def verify_structure(submitted_smiles: Optional[str], target_smiles: str) -> Str
         )
 
     sub_formula = get_molecular_formula(submitted_smiles)
-    is_exact = sub_canon == target_canon
-    formula_match = (sub_formula == target_formula) if (sub_formula and target_formula) else is_exact
+    formula_match = sub_formula == target_formula
     stereo_only_mismatch = False
+    match_kind = "none"
+    forms = single_center_forms(target_smiles) if allow_single_center and formula_match else ()
 
-    if is_exact:
+    if sub_canon == target_canon:
+        match_kind = "exact"
         msg = f"结构验证通过（{sub_formula or ''}，规范 SMILES 匹配）。"
+    elif sub_canon in forms and target_canon in forms:
+        if sub_canon == forms[0]:
+            match_kind = "omitted"
+            msg = "连接方式正确，本题允许省略该手性中心的绝对构型。"
+        elif target_canon == forms[0]:
+            match_kind = "specified"
+            msg = "连接方式正确。你标出了一种可能的构型，本题不要求指定 R/S。"
+        else:
+            match_kind = "enantiomer"
+            msg = "你提交的是参考结构的对映体，本题两种绝对构型都判对。"
     elif formula_match:
         # Remove stereo only for the diagnostic, never for the verdict.
         submitted = Chem.MolFromSmiles(sub_canon)
@@ -563,7 +633,8 @@ def verify_structure(submitted_smiles: Optional[str], target_smiles: str) -> Str
         Chem.RemoveStereochemistry(target)
         if Chem.MolToSmiles(submitted) == Chem.MolToSmiles(target):
             stereo_only_mismatch = True
-            msg = f"分子式（{sub_formula}）和连接方式一致，立体化学标注与参考结构不同。请核对构型或是否需要标注。"
+            msg = (f"分子式（{sub_formula}）和连接方式一致，立体化学标注与参考结构不同。"
+                   + ("请核对双键的 E/Z 构型及标注。" if forms else "请核对构型或是否需要标注。"))
         else:
             msg = f"分子式一致（{sub_formula}），但连接方式/官能团位置与目标结构不同（同分异构体差异）。"
     else:
@@ -571,7 +642,7 @@ def verify_structure(submitted_smiles: Optional[str], target_smiles: str) -> Str
 
     return StructureVerificationResult(
         valid_smiles=True,
-        is_exact_match=is_exact,
+        match_kind=match_kind,
         stereo_only_mismatch=stereo_only_mismatch,
         formula_match=formula_match,
         submitted_canonical=sub_canon,

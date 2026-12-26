@@ -58171,7 +58171,7 @@
           "coupled_to": [],
           "shift_category": "formate_aldehyde",
           "assignment_fragment": "-CHO",
-          "chemical_environment": "醛基质子 -CHO",
+          "chemical_environment": "可能为甲酰胺的甲酰氢 H–C(=O)–N",
           "explanation": "NMRexp 文献实测 (DOI: 10.1002/anie.201004963): δ 9.15 ppm, 积分 1H, 宽单峰 (broad singlet)。｜归属（按位移、积分和 RDKit 成键路径推断，待人工复核）。"
         },
         {
@@ -58425,7 +58425,7 @@
           "coupled_to": [],
           "shift_category": "formate_aldehyde",
           "assignment_fragment": "-CHO",
-          "chemical_environment": "醛基质子 -CHO",
+          "chemical_environment": "可能为甲酰胺的甲酰氢 H–C(=O)–N",
           "explanation": "NMRexp 文献实测 (DOI: 10.1002/anie.201004963): δ 9.54 ppm, 积分 1H, 单峰 (singlet)。｜归属（按位移、积分和 RDKit 成键路径推断，待人工复核）。"
         },
         {
@@ -58467,10 +58467,12 @@
           "j_values_hz": [
             8.2
           ],
-          "coupled_to": [],
-          "shift_category": "alkene",
-          "assignment_fragment": "C=C-H",
-          "chemical_environment": "烯烃质子 C=C-H",
+          "coupled_to": [
+            "H-e"
+          ],
+          "shift_category": "aromatic",
+          "assignment_fragment": "Ar-H",
+          "chemical_environment": "芳香环 C-H",
           "explanation": "NMRexp 文献实测 (DOI: 10.1002/anie.201004963): δ 6.90 ppm, 积分 1H, 二重峰 (doublet), J = 8.2 Hz。｜归属（按位移、积分和 RDKit 成键路径推断，待人工复核）。"
         },
         {
@@ -58484,7 +58486,8 @@
             2.8
           ],
           "coupled_to": [
-            "H-c"
+            "H-c",
+            "H-d"
           ],
           "shift_category": "aromatic",
           "assignment_fragment": "Ar-H",
@@ -58500,10 +58503,12 @@
           "j_values_hz": [
             11.0
           ],
-          "coupled_to": [],
-          "shift_category": "aromatic",
-          "assignment_fragment": "Ar-H",
-          "chemical_environment": "芳香环 C-H",
+          "coupled_to": [
+            "H-g"
+          ],
+          "shift_category": "alkene",
+          "assignment_fragment": "C=C-H",
+          "chemical_environment": "烯烃质子 C=C-H",
           "explanation": "NMRexp 文献实测 (DOI: 10.1002/anie.201004963): δ 6.45 ppm, 积分 1H, 二重峰 (doublet), J = 11.0 Hz。｜归属（按位移、积分和 RDKit 成键路径推断，待人工复核）。"
         },
         {
@@ -58517,6 +58522,7 @@
             10.1
           ],
           "coupled_to": [
+            "H-f",
             "H-h"
           ],
           "shift_category": "alkene",

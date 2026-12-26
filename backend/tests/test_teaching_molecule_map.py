@@ -114,8 +114,10 @@ def test_stereo_only_mismatch_does_not_penalize_aromatic_connectivity():
 
     with TestClient(app) as client, SessionLocal() as db:
         sid = client.post("/api/students", json={"display_name": "立体化学诊断"}).json()["id"]
-        case = db.query(Case).filter_by(code="ADV-024").one()
-        wrong = case.target_smiles.replace("@@", "@")
+        # A flipped alkene remains an error even if absolute configuration is optional.
+        case = db.query(Case).filter_by(code="ADV-090").one()
+        wrong = case.target_smiles.replace("/C=C\\", "/C=C/")
+        assert wrong != case.target_smiles
         result = client.post(f"/api/cases/{case.id}/submit", json={
             "student_id": sid, "submitted_smiles": wrong,
         }).json()
@@ -123,4 +125,5 @@ def test_stereo_only_mismatch_does_not_penalize_aromatic_connectivity():
         error, = result["errors"]
         assert error["knowledge_point_code"] == "stereochemical_nmr"
         assert "立体" in error["detail"] and "官能团连接" not in error["detail"]
+        assert "对映体" not in error["detail"]
         assert {item["code"] for item in result["updated_mastery"]} == {"stereochemical_nmr"}

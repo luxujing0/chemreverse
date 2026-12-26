@@ -28,6 +28,7 @@ from ..services import gamification, ratelimit
 from ..services.micro_lessons import get_micro_lesson
 from ..retired_cases import RETIRED_CODES
 from ..services.provenance import redact_source_ids
+from ..services.stereo_grading import assessed_topics
 from ..services.access import (
     DEMO_USERNAMES,
     ensure_student_access,
@@ -425,6 +426,7 @@ def get_learning_path(
         .all()
     }
 
+    topics = {c.id: assessed_topics(c) for c in all_cases}
     for item in mastery_list:
         code = item["knowledge_point"]["code"]
         related = [
@@ -437,7 +439,7 @@ def get_learning_path(
                 "solved": c.id in solved_ids,
             }
             for c in all_cases
-            if code in (c.knowledge_point_codes or [])
+            if code in topics[c.id]
         ]
         item["related_cases"] = related
 

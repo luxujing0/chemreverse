@@ -9,13 +9,16 @@ from sqlalchemy.orm import Session
 from ..chemistry import validator
 from ..database import get_db
 from ..models import Attempt, Case, ErrorRecord, ReasoningEvent, Spectrum, SpectrumReport, Student
-from ..schemas import AttemptResultOut, AttemptSubmitRequest, ErrorItemOut, SignalOut
+from ..schemas import AttemptResultOut, AttemptSubmitRequest, ErrorItemOut, SignalOut, StereoReviewOut
 from ..services.adaptive_engine import recommend_next_case
 from ..services.carbon_spectra import carbon_spectrum, has_carbon
 from ..services.error_diagnosis import diagnose_attempt
 from ..services import gamification
 from ..services.mastery_engine import update_mastery_from_attempt
 from ..services.provenance import d2o_simulation_labels, public_case_texts, redact_source_ids
+from ..services.stereo_grading import (
+    RETRY_MESSAGE, allows_single_center, assessed_topics, pending_stereo, review_note,
+)
 from ..retired_cases import RETIRED_CODES
 from ..services.access import ensure_student_access, student_token_header
 from ..services.tutor_service import case_answer_revealed, generate_attempt_feedback, served_hint_stats
@@ -88,7 +91,7 @@ def list_cases(
         summary = row._asdict()
         summary["solved"] = bool(summary.pop("wins"))
         summary["attempts_count"] = row.attempts_count or 0
-        summary["knowledge_point_codes"] = row.knowledge_point_codes or []
+        summary["knowledge_point_codes"] = assessed_topics(row)
         summary["data_source_type"] = row.data_source_type or "simulated_pedagogical"
         if row.data_source_type == "experimental_nmrexp" and not summary["solved"]:
             summary["title"] = redact_source_ids(row.title)
@@ -120,12 +123,21 @@ def option_handle(code: str, option_id: str) -> str:
     return "card_" + hashlib.sha256(f"{code}|{option_id}".encode()).hexdigest()[:16]
 
 
+def _card_smiles(smiles: str, optional_center: bool) -> str:
+    # Draw and submit the same structure. A unique wedge would give away the
+    # source molecule. Keep any independently specified double bond geometry.
+    if optional_center and "@" in smiles and (forms := validator.single_center_forms(smiles)):
+        return forms[0]
+    return smiles
+
+
 def _structure_cards(case: Case) -> list[dict]:
     # Keep names and SMILES out of the payload and image URLs. RDKit emits only
     # drawing paths, and <img> keeps the SVG isolated from the document.
     cards = []
+    optional_center = allows_single_center(case)
     for opt in case.candidate_options or []:
-        svg = validator.render_smiles_svg(opt["smiles"], width=220, height=108)
+        svg = validator.render_smiles_svg(_card_smiles(opt["smiles"], optional_center), width=220, height=108)
         if not svg:
             return []  # never single out one candidate on a partial render
         image = base64.b64encode(svg.encode()).decode("ascii")
@@ -205,12 +217,13 @@ def get_case_detail(
         "frequency_mhz": case.frequency_mhz,
         "known_clues": texts["known_clues"],
         "source_revealed": texts["source_revealed"],
-        "knowledge_point_codes": case.knowledge_point_codes or [],
+        "knowledge_point_codes": assessed_topics(case),
         "candidate_options": _structure_cards(case),
         "available_fragments": frag_choices,
         "carbon_spectrum": carbon_spectrum(case, revealed=revealed),
         # Re-open the review after a reload or a server-logged level 4 walkthrough.
         "review": {
+            "stereo_note": review_note(case),
             "target_name_zh": case.target_name_zh,
             "target_name_en": case.target_name_en,
             "target_smiles": case.target_smiles,
@@ -232,7 +245,7 @@ def get_case_detail(
     }
 
 
-@router.post("/{case_id}/submit", response_model=AttemptResultOut)
+@router.post("/{case_id}/submit", response_model=AttemptResultOut | StereoReviewOut)
 def submit_case_attempt(
     case_id: int,
     req: AttemptSubmitRequest,
@@ -248,18 +261,24 @@ def submit_case_attempt(
     if not case or not case.spectrum or case.code in RETIRED_CODES:
         raise HTTPException(status_code=404, detail="未找到该氢谱案件")
 
+    if not validator.RDKIT_AVAILABLE:
+        raise HTTPException(503, "RDKit 暂不可用，本次提交未计分")
+    optional_center = allows_single_center(case)
     # Resolve SMILES from either direct input or selected candidate option
     submitted_smiles = req.submitted_smiles
     if not submitted_smiles and req.submitted_option_id:
         for opt in case.candidate_options or []:
             if req.submitted_option_id in (option_handle(case.code, opt["id"]), opt["id"]):
-                submitted_smiles = opt.get("smiles")
+                submitted_smiles = _card_smiles(opt["smiles"], optional_center)
                 break
 
     # 1. Deterministic RDKit chemical structure verification
-    if not validator.RDKIT_AVAILABLE:
-        raise HTTPException(503, "RDKit 暂不可用，本次提交未计分")
-    verification = validator.verify_structure(submitted_smiles, case.target_smiles)
+    verification = validator.verify_structure(
+        submitted_smiles, case.target_smiles, allow_single_center=optional_center
+    )
+    if verification.stereo_only_mismatch and pending_stereo(case):
+        return StereoReviewOut(message=RETRY_MESSAGE)
+    is_correct = verification.accepted
 
     # 2. Process-level error diagnosis
     diagnosis = diagnose_attempt(
@@ -273,7 +292,6 @@ def submit_case_attempt(
         verification=verification,
     )
 
-    is_correct = verification.is_exact_match
     # Hint usage comes from the server's own hint log, not from the request body.
     hints_used, max_hint_level = served_hint_stats(db, student.id, case.id)
 
@@ -292,6 +310,8 @@ def submit_case_attempt(
         max_hint_level=max_hint_level,
         duration_seconds=req.duration_seconds,
         diagnosis_summary={
+            "match_kind": verification.match_kind,
+            "assessed_kps": list(diagnosis.kp_outcomes),
             "correct_judgments": diagnosis.correct_judgments,
             "error_count": len(diagnosis.errors),
         },
@@ -356,6 +376,7 @@ def submit_case_attempt(
     }
 
     # 5. Personalized AI Tutor feedback
+    stereo_note = review_note(case)
     ai_feedback, model_used = generate_attempt_feedback(
         db=db,
         student=student,
@@ -363,6 +384,7 @@ def submit_case_attempt(
         diagnosis=diagnosis,
         is_correct=is_correct,
         reasoning_text=req.reasoning_text,
+        stereo_note=stereo_note,
     )
 
     db.commit()
@@ -379,9 +401,11 @@ def submit_case_attempt(
         case_id=case.id,
         is_correct=is_correct,
         score=diagnosis.process_score,
+        stereo_note=stereo_note if reveal_answer else None,
         structure_verification={
             "valid_smiles": verification.valid_smiles,
             "is_exact_match": verification.is_exact_match,
+            "match_kind": verification.match_kind,
             "formula_match": verification.formula_match,
             "submitted_canonical": verification.submitted_canonical,
             "submitted_formula": verification.submitted_formula,

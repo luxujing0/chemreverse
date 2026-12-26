@@ -18,6 +18,7 @@ from .micro_lessons import FIRST_ORDER_RULE, get_micro_lesson
 from .carbon_spectra import carbon_spectrum
 from .provenance import redact_source_ids
 from .spoiler_guard import guard_reply
+from .stereo_grading import review_note
 
 
 HINT_LEVEL_LABELS = {
@@ -135,6 +136,9 @@ def generate_progressive_hint(
         spoiler_rule = "不得透露目标分子名称、SMILES、文献 DOI 或指定信号间的偶合配对。只按指定层级引导思考。"
     else:
         spoiler_rule = "现在学生请求第 4 级完整讲解，请清晰给出完整推导步骤、分子结构及每个信号的归属。"
+        if note := review_note(case):
+            base_hint += f"\n{note}"
+            spoiler_rule += "请区分参考图与谱图能确定的立体信息，不要声称能从这些谱峰判定绝对构型。"
 
     system_prompt = (
         "你是 ChemReverse 的大学有机化学 ¹H NMR AI 私人导师。"
@@ -183,6 +187,8 @@ def generate_attempt_feedback(
     diagnosis: DiagnosisResult,
     is_correct: bool,
     reasoning_text: str,
+    *,
+    stereo_note: Optional[str] = None,
 ) -> tuple[str, str]:
     student_ctx = _student_context_summary(db, student.id)
 
@@ -196,8 +202,10 @@ def generate_attempt_feedback(
     )
 
     if is_correct:
+        verdict = ("结构判定通过。复盘展示参考结构和本题的立体判分依据。"
+                   if stereo_note else f"你正确推断出 {case.target_name_zh} ({case.target_name_en})。")
         fallback = (
-            f"解谱成功！你正确推断出 {case.target_name_zh} ({case.target_name_en})，过程得分 {diagnosis.process_score} 分。\n\n"
+            f"解谱成功！{verdict}过程得分 {diagnosis.process_score} 分。\n\n"
             f"做得好的地方：\n{correct_lines}\n\n"
             f"复习建议：可以把每个信号的位移区间和裂分原因再口头复述一遍，巩固迁移能力。"
         )
@@ -220,6 +228,8 @@ def generate_attempt_feedback(
         if is_correct
         else "学生本次未答对，切勿直接公布最终答案分子名或 SMILES！请只指出正确的部分、出错的知识点原因与改进方向。"
     )
+    if is_correct and stereo_note:
+        spoiler_guard += stereo_note + "请尊重 RDKit 判分，不要声称学生确定了绝对构型或把一对对映体称为同一化合物。"
     system_prompt = (
         "你是 ChemReverse 的 ¹H NMR AI 私人导师。请基于结构化诊断结果给出清晰的个性化反馈。"
         f"{spoiler_guard}"
@@ -281,7 +291,10 @@ def chat_with_tutor(
 
     # Smart deterministic pedagogical fallback based on question keywords
     q = message.lower()
-    if "单峰" in q or "singlet" in q:
+    if any(k in q for k in ("构型", "手性", "对映", "顺反", "立体化学", "e/z", "r/s", "stereo", "enantiomer")):
+        lesson = get_micro_lesson("stereochemical_nmr")
+        fallback = lesson["core_rule"] + "\n\n常见误区是" + lesson["common_trap"]
+    elif "单峰" in q or "singlet" in q:
         fallback = (
             "单峰表示当前条件下未分辨出裂分。除了缺少邻氢，小 J、谱线展宽或快速交换也可能造成这种现象。"
             "请结合积分和结构检查可能的偶合路径。"

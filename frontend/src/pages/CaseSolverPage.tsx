@@ -151,6 +151,7 @@ export const CaseSolverPage: React.FC<Props> = ({
   const [showSavedReview, setShowSavedReview] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [submitError, setSubmitError] = useState('');
+  const [reviewMessage, setReviewMessage] = useState('');
   const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
   const startTimeRef = useRef<number>(Date.now());
@@ -197,6 +198,7 @@ export const CaseSolverPage: React.FC<Props> = ({
     setLoading(true);
     setLoadError('');
     setSubmitError('');
+    setReviewMessage('');
     setSubmitting(false);
     setSpectraView('proton');
     setShowSavedReview(false);
@@ -299,6 +301,7 @@ export const CaseSolverPage: React.FC<Props> = ({
     if (!detail) return;
     if (!selectedOptionId && !customSmiles.trim()) return;
     setSubmitError('');
+    setReviewMessage('');
     setSubmitting(true);
     try {
       const signalAnalyses = Object.values(drafts)
@@ -331,6 +334,11 @@ export const CaseSolverPage: React.FC<Props> = ({
         events,
       });
       if (activeId.current !== detail.id) return;
+      if ('status' in res) {
+        setResult(null);
+        setReviewMessage(res.message);
+        return;
+      }
       setResult(res);
       setCasesList(current => current.map(c => c.id === detail.id
         ? { ...c, solved: c.solved || res.is_correct, attempts_count: (c.attempts_count || 0) + 1 }
@@ -358,8 +366,20 @@ export const CaseSolverPage: React.FC<Props> = ({
   const activeDraft = selectedSignal ? drafts[selectedSignal.label] : null;
   const carbon = result?.carbon_spectrum ?? detail.carbon_spectrum;
   const review = result?.target_smiles ? result : detail.review;
+  const acceptedVariant = result?.is_correct && !result.structure_verification.is_exact_match
+    ? result.structure_verification : null;
   const reviewPanel = review && (
     <>
+      {review.stereo_note && (
+        <aside className="space-y-1.5 rounded-xl border border-teal-500/30 bg-teal-500/5 p-4 text-xs leading-relaxed text-slate-200">
+          <h4 className="font-semibold text-teal-300">立体化学判分依据</h4>
+          {acceptedVariant && <p>{acceptedVariant.message}</p>}
+          <p>{review.stereo_note}</p>
+          {acceptedVariant?.submitted_canonical && (
+            <p>你的提交（规范 SMILES） <code className="break-all text-teal-200">{acceptedVariant.submitted_canonical}</code></p>
+          )}
+        </aside>
+      )}
       {review.target_smiles && review.target_name_zh && (
         <SignalAssignmentReview
           key={`${studentId}-${detail.id}`}
@@ -930,6 +950,12 @@ export const CaseSolverPage: React.FC<Props> = ({
                 />
               </div>
 
+              {reviewMessage && (
+                <div role="status" className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-3 text-sm leading-relaxed text-slate-200">
+                  <p className="font-semibold text-sky-300">立体化学待复核 · 本次不计分</p>
+                  <p>{reviewMessage}</p>
+                </div>
+              )}
               {submitError && <p role="alert" className="text-sm text-rose-300">{submitError}</p>}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button
@@ -965,16 +991,16 @@ export const CaseSolverPage: React.FC<Props> = ({
             >
               {result.reward && <RewardBurst reward={result.reward} celebrate={result.is_correct} />}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   {result.is_correct ? (
                     <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                   ) : (
                     <AlertCircle className="w-5 h-5 text-amber-400" />
                   )}
-                  <h3 className="text-base font-bold text-white">
+                  <h3 className="min-w-0 text-base font-bold text-white [overflow-wrap:anywhere]">
                     {result.is_correct ? (
                       <>
-                        解谱成功！目标分子：{result.target_name_zh}{' '}
+                        解谱成功！{review?.stereo_note ? '参考结构' : '目标分子'}：{result.target_name_zh}{' '}
                         <TargetSource label={result.target_name_en} />
                       </>
                     ) : (

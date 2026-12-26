@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session, joinedload
 from ..models import Attempt, Case, KnowledgePoint, MasteryRecord, Student
 from ..retired_cases import RETIRED_CODES
 from .provenance import public_case_texts
+from .stereo_grading import assessed_topics
 
 
 PREREQ_THRESHOLD = 0.50
@@ -61,13 +62,14 @@ def recommend_next_case(
     kp_by_code = {kp.code: kp for kp in all_kps}
     mastery_map = get_mastery_map(db, student_id)
     all_cases = (
-        db.query(Case.id, Case.difficulty, Case.knowledge_point_codes)
+        db.query(Case.id, Case.code, Case.difficulty, Case.knowledge_point_codes)
         .filter(Case.code.notin_(RETIRED_CODES))
         .order_by(Case.difficulty.asc(), Case.id.asc())
         .all()
     )
     if not all_cases:
         return None
+    topics = {c.id: assessed_topics(c) for c in all_cases}
 
     attempts = (
         db.query(Attempt.case_id, Attempt.is_correct)
@@ -118,7 +120,7 @@ def recommend_next_case(
                 recent_ids = [a.case_id for a in attempts[:KP_FATIGUE_WINDOW]]
                 for c in all_cases:
                     if c.id in recent_ids:
-                        for code in c.knowledge_point_codes or []:
+                        for code in topics[c.id]:
                             recent_kp_hits[code] = recent_kp_hits.get(code, 0) + recent_ids.count(c.id)
             unlocked_candidates = []
             for kp in all_kps:
@@ -190,12 +192,14 @@ def recommend_next_case(
             desired_difficulty = min(max(desired_difficulty, lo), hi)
 
     n_attempts = len(attempts)
-    for c in all_cases:
-        if exclude_case_id and c.id == exclude_case_id and len(all_cases) > 1:
-            continue
+    candidates = [c for c in all_cases if c.id != exclude_case_id] or all_cases
+    if target_kp and reason_mode in {"user_selected", "spaced_review"}:
+        # A named drill or due review must be able to update that mastery record.
+        candidates = [c for c in candidates if target_kp.code in topics[c.id]] or candidates
+    for c in candidates:
 
         s = 0.0
-        if target_kp and target_kp.code in (c.knowledge_point_codes or []):
+        if target_kp and target_kp.code in topics[c.id]:
             s += 40.0
         # Prefer never-seen cases (genuine transfer), then unsolved retries, then solved ones
         tries = attempt_counts.get(c.id, 0)
@@ -228,7 +232,7 @@ def recommend_next_case(
         # Bonus if all KPs in the case have their prerequisites met
         prereq_ok = all(
             check_prerequisites_met(kp_by_code[code], mastery_map)
-            for code in (c.knowledge_point_codes or [])
+            for code in topics[c.id]
             if code in kp_by_code
         )
         if prereq_ok:
