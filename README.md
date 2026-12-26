@@ -1,36 +1,46 @@
+# ChemReverse（氢语者）· AI 个性化核磁共振氢谱（¹H NMR）学习平台
+
+> **在线体验（Live Demo）**：👉 **https://chemreverse.onrender.com**
+>
+> *注：托管于 Render 免费容器 + Neon 永久免费 PostgreSQL；若长时间无人访问，首次打开可能需要等待 20–40 秒冷启动唤醒。*
+
+ChemReverse 是一个面向大学化学及相关专业学生的 **¹H NMR 自适应学习与交互解谱平台**。它将 **确定性化学规则验证（RDKit）**、**量子自旋哈密顿裂分模拟**、**过程级错误诊断**、**前置依赖感知的自适应出题引擎** 与 **AI 私人导师（支持 Gemini / DeepSeek / 通义千问等 OpenAI 兼容模型）** 整合进完整的学习闭环中。
+
 ---
-title: ChemReverse 氢语者
-emoji: 🧪
-colorFrom: cyan
-colorTo: indigo
-sdk: docker
-app_port: 7860
+
+## 核心特性
+
+1. **1,009 道严格校验题库（965 道真实文献实验谱 + 44 道教学基础谱）**
+   - 真实实验谱均源自同行评审期刊（NMRexp，附可追溯文献 DOI、实测溶剂与磁场频率），与教学模拟谱严格分离，**绝不将 AI 模拟谱冒充实验谱**。
+   - 覆盖 **Level 1–5+** 全难度梯度（最高 30 重原子、15 组峰，含 257 道手性分子与 411 道 `dd`/`ddd`/`dt`/`td` 精细裂分），每题均经 RDKit 总氢守恒、3 个同分子式结构异构体干扰项、分子图拓扑近程偶合距离过滤及 `audit_case`（CAT / INT / J）全项 0 告警核验。
+   - 通过 [fetch_pubchem_names.py](backend/scripts/fetch_pubchem_names.py) 按精确 InChIKey 同步 PubChem IUPAC 正式命名与 CID（解谱前严格隐藏防剧透，解出后展示并附 PubChem 链接）。
+
+2. **左图右题双栏式交互解谱 + 量子哈密顿精细裂分**
+   - **左图右题双栏布局**：桌面端左侧常驻交互谱图（高 ppm 在左、低 ppm 在右，支持滚轮/框选/双指缩放、D₂O 重水振摇实验、位移参考带与积分曲线），右侧直接进行候选结构选择或 **2D 手绘盲解（JSME + SMILES 实时校验）**；逐峰笔记、片段 IHD 预算与裂分树收纳为可选折叠工具箱。
+   - **量子哈密顿裂分与实战盲看**：主谱接入精确自旋哈密顿对角化求解器（AB / ABX 屋顶效应）与 **高分辨局部裂分放大窗（裂分镜）**；默认隐藏文字裂分与 J 值避免剧透，四重以上及复杂多重峰统一按真实习惯标为 `m`。
+   - **解谱后交互式分子原子联动复盘**：由 RDKit 导出 2D 分子图与含氢重原子精确坐标，点击分子上任意氢原子组即可联动高亮左侧对应谱峰、在分子上高亮其偶合邻近氢，并聚焦展示该氢组的化学环境与裂分树。
+
+3. **AI 私人导师与自适应出题引擎**
+   - **4 级防剧透提示阶梯**（观察谱图 → 核心知识点 → 分析方向 → 完整讲解），前 3 级严禁泄露答案与来源信息。
+   - **6 题分级初始诊断** + **12 项本科 ¹H NMR 知识点画像**，区分偶发失误 (`slip`) 与持续性漏洞 (`recurring_gap`)，结合前置依赖与间隔复习动态推题，并提供 1 分钟薄弱点微课。
+   - 化学对错永远由 **RDKit 确定性判定**，大模型仅负责教学推理与自然语言辅导。
+
+4. **实验室趣味模块、恢复码账号与教师端**
+   - **实验室模块**：60 秒化学位移/裂分 **闪电战**、**精确量子自旋哈密顿模拟实验室**（AB/AX、AA'BB'/AA'XX' 实时交互调参挑战）、每日挑战、段位/连胜/成就系统。
+   - **恢复码加密档案**：新建学生档案自动加密（服务端仅存哈希），支持恢复码（`CR-XXXX-XXXX-XXXX-XXXX`）跨设备找回；三个演示档案始终开放。
+   - **轻量教师端**：支持创建班级码、查看班级学情与薄弱点统计（不展示学生私密对话）、关闭/重开加入、重置学生恢复码及轮换教师密钥；接口内置 IP 频控防暴力枚举。
+
 ---
 
-# ChemReverse · AI 个性化核磁共振氢谱（¹H NMR）学习系统
+## 本地开发与测试
 
-ChemReverse 是一个面向大学化学专业学生的自适应 ¹H NMR 教学辅助平台。它将**确定性化学规则验证（RDKit）**、**过程级错误诊断**、**可解释知识掌握度估计**、**前置依赖感知的自适应出题引擎**与 **AI 私人导师（Gemini API + 本地教学回退引擎）**结合在完整的学习闭环中。
+### 1. 环境变量配置（可选）
+复制 `.env.example` 为 `.env`，按需配置大模型（不配也可直接运行内置教学规则引擎）：
+- **Gemini**：`GEMINI_API_KEY`（可选 `GEMINI_MODEL=gemini-2.5-flash`）
+- **OpenAI 兼容（DeepSeek / 通义千问等）**：`OPENAI_API_KEY`、`OPENAI_BASE_URL`（默认 `https://api.deepseek.com/v1`）、`OPENAI_MODEL`（默认 `deepseek-chat`）
+- **数据库**：默认使用本地 SQLite；生产环境设置 `DATABASE_URL` 指向 PostgreSQL（部署指南见 [DEPLOY.md](DEPLOY.md)）。
 
-## 核心能力（Phase 1 MVP）
-
-1. **交互式 ¹H NMR 谱图解谜（CASE）**
-   - 严格遵循 NMR 习惯（高 ppm 在左，低 ppm 在右）的 SVG 交互式谱图。
-   - 基于洛伦兹线型与帕斯卡峰强比实时绘制多重峰（`s / d / t / q / sept`），支持点击选峰、局部放大、积分显示与偶合关系高亮。
-   - 10 道覆盖 Level 1–5 的核心教学案例（所有谱图均明确标注为 `simulated_pedagogical` 教学模拟谱图，分子式与总氢积分均经 RDKit 校验）。
-2. **AI 私人导师（AI Personal Tutor）**
-   - 4 级循序渐进提示阶梯（观察谱图 → 核心知识点 → 分析方向 → 完整讲解），前 3 级严禁直接剧透答案。
-   - 过程级错误诊断，区分**偶发失误 (`slip`)** 与 **持续性知识漏洞 (`recurring_gap`)**，并自动捕捉典型有机波谱概念混淆（如将自身积分误作 `n+1` 规则中的邻碳氢数）。
-   - 支持 Gemini API（通过 `.env` 配置 `GEMINI_API_KEY`），未配置或网络异常时无缝回退至本地教学规则引擎。
-3. **AI 自适应出题引擎（Adaptive Question Engine）**
-   - 初始 4 题能力诊断，快速初始化 10 项核心 ¹H NMR 知识点画像。
-   - 掌握度综合评估正确率、连续错误、提示依赖度与信心度，并结合前置依赖与间隔复习自动推荐下一道最合适的案件。
-
-## 快速启动
-
-### 1. 配置环境变量（可选）
-复制 `.env.example` 为 `.env`，填入 `GEMINI_API_KEY` 即可启用 Gemini 实时个性化讲解；不填亦可完整使用内置教学引擎。
-
-### 2. 启动后端（FastAPI + SQLite + RDKit）
+### 2. 启动后端（FastAPI + RDKit）
 ```powershell
 cd backend
 .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
@@ -39,35 +49,22 @@ cd backend
 ### 3. 启动前端（React + TypeScript + Vite + Tailwind）
 ```powershell
 cd frontend
+npm install
 npm run dev
 ```
+本地开发访问 `http://localhost:5173`。
 
-打开浏览器访问 `http://localhost:5173`。
-
-### 4. 运行后端自动化测试
+### 4. 运行自动化测试
 ```powershell
+# 后端测试（pytest，含 RDKit 校验、防剧透、来源追溯与账号安全）
 cd backend
-.\.venv\Scripts\python.exe -m pytest -v
-```
+.\.venv\Scripts\python.exe -m pytest -q
 
-### 5. 运行前端自动化测试
-```powershell
+# 前端测试与生产构建（Vitest + Testing Library + Vite）
 cd frontend
 npm test
+npm run build
 ```
-Vitest + Testing Library（jsdom）：API 客户端的令牌发送、本地档案存储、富文本渲染、闪电战题库、新手引导，以及解谱页、教师端、建档/恢复码登录三条关键流程。
 
-### 账号、班级与教师端（2026-12-17）
-- 新建的学生档案自动加密：服务器只保存令牌的哈希，浏览器记住令牌；换设备时在顶栏钥匙图标输入**恢复码**（`CR-XXXX-XXXX-XXXX-XXXX`）。早期创建的档案仍然开放，可在「知识画像」页一键加密；三个演示档案始终开放。
-- 老师在「教师端」创建班级，得到**班级码**（发给学生）和**教师密钥**（自己保存，用来打开班级学情）。教师端只显示做题统计、知识点掌握与易错题，不显示学生的推理文字和 AI 导师对话。
-- 恢复码可以复制或下载成文本文件。学生丢了恢复码，若已加入班级，老师可在教师端为他重新生成（旧码立即失效）。
-- 教师端还可以：停止/重新开放加入（学生到齐后关闭班级码）、随时查看/下载教师密钥、更换教师密钥（旧密钥立即失效）。
-- 班级码、恢复码、教师密钥输错过多会被暂时拒绝：同一 IP 每种码 10 分钟内失败 20 次后返回 429（只计失败，整班在同一出口 IP 下一起加入不受影响）。可用环境变量 `CODE_FAILURE_LIMIT`、`CODE_FAILURE_WINDOW_SECONDS`、`TRUSTED_PROXY_HOPS` 调整，见 `DEPLOY.md`。
-- 新手引导按档案记录：每个档案在一个浏览器里第一次使用时出现一次（三个演示档案算一个；用恢复码登录的老用户不再弹出）。
-- 全部是新增数据表（`student_credentials`、`classrooms`、`classroom_members`），启动时 `create_all` 自动建表，现有数据库不需要迁移。
-
-### 自动检查（GitHub Actions）
-`.github/workflows/ci.yml`：每次推送和 PR 自动在 **PostgreSQL 16** 上跑后端 `pytest -v` 与实验快照校验，并跑前端 `npm ci`、`npm run build`、`npm test`。不需要任何密钥。
-
-### 实验题化合物名称
-`backend/scripts/fetch_pubchem_names.py` 用 RDKit 计算 InChIKey，到 PubChem 按完整 InChIKey 精确匹配，取 PubChem 的 IUPAC 名称和 CID，结果存在 `backend/app/data/compound_names_pubchem.json`，建库时叠加到实验题上（只在解出后显示）。PubChem 未收录的分子保留原占位名。
+### 5. 持续集成（GitHub Actions）
+[.github/workflows/ci.yml](.github/workflows/ci.yml) 在每次推送与 PR 时自动在 **PostgreSQL 16** 上运行全量后端 `pytest` 与实验快照科学审计，并运行前端 `npm ci`、`npm run build`、`npm test`。
