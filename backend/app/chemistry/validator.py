@@ -631,7 +631,9 @@ def verify_structure(
         target = Chem.MolFromSmiles(target_canon)
         Chem.RemoveStereochemistry(submitted)
         Chem.RemoveStereochemistry(target)
-        if Chem.MolToSmiles(submitted) == Chem.MolToSmiles(target):
+        # RDKit keeps an explicit H that defines imine geometry. Only after
+        # clearing stereo can it be folded into N-H. Isotopic H stays distinct.
+        if Chem.MolToSmiles(Chem.RemoveHs(submitted)) == Chem.MolToSmiles(Chem.RemoveHs(target)):
             stereo_only_mismatch = True
             msg = (f"分子式（{sub_formula}）和连接方式一致，立体化学标注与参考结构不同。"
                    + ("请核对双键的 E/Z 构型及标注。" if forms else "请核对构型或是否需要标注。"))
