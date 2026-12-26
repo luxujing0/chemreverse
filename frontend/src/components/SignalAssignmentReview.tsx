@@ -5,13 +5,15 @@ import type { Signal } from '../types/nmr';
 import { SplittingTreeVisualizer } from './SplittingTreeVisualizer';
 
 interface Props {
+  caseId: number;
+  studentId: number;
   targetNameZh: string;
   targetNameEn: string;
   targetSmiles: string;
   signals: Signal[];
   selectedSignalLabel: string | null;
   onSelectSignal: (signal: Signal) => void;
-  /** Experimental (NMRexp) coupling partners were inferred from equal J values, not curated. */
+  /** Experimental peak lists and inferred assignments have different provenance. */
   experimental?: boolean;
   theme?: 'dark' | 'light';
 }
@@ -30,9 +32,11 @@ interface MoleculeMapData {
   }>;
   signal_atom_map: Record<string, number[]>;
   coupled_atom_map: Record<string, number[]>;
+  coupling_edges: Record<string, [number, number][]>;
 }
 
 export const SignalAssignmentReview: React.FC<Props> = ({
+  caseId, studentId,
   targetNameZh,
   targetNameEn,
   targetSmiles,
@@ -44,6 +48,23 @@ export const SignalAssignmentReview: React.FC<Props> = ({
 }) => {
   const [molMap, setMolMap] = useState<MoleculeMapData | null>(null);
   const [hoveredAtomIdx, setHoveredAtomIdx] = useState<number | null>(null);
+
+  const [reported, setReported] = useState<string[]>([]);
+  const [sending, setSending] = useState(false);
+  const [reportError, setReportError] = useState(false);
+
+  async function report(label: string) {
+    setSending(true);
+    setReportError(false);
+    try {
+      await api.reportSpectrum(caseId, studentId, label);
+      setReported(prev => [...prev, label]);
+    } catch {
+      setReportError(true);
+    } finally {
+      setSending(false);
+    }
+  }
 
   const activeSignal = useMemo(() => {
     return signals.find((s) => s.label === selectedSignalLabel) || signals[0] || null;
@@ -59,6 +80,8 @@ export const SignalAssignmentReview: React.FC<Props> = ({
           ppm: s.ppm,
           integration: s.integration,
           coupled_to: s.coupled_to || [],
+          experimental,
+          j_values_hz: s.j_values_hz,
         })),
         440,
         260,
@@ -73,7 +96,7 @@ export const SignalAssignmentReview: React.FC<Props> = ({
     return () => {
       cancelled = true;
     };
-  }, [targetSmiles, signals, theme]);
+  }, [targetSmiles, signals, theme, experimental]);
 
   const selectedAtomSet = useMemo(() => {
     if (!molMap || !activeSignal) return new Set<number>();
@@ -104,17 +127,25 @@ export const SignalAssignmentReview: React.FC<Props> = ({
         <div className="flex items-center gap-2">
           <Atom className="w-4 h-4 text-cyan-400" />
           <h4 className="text-sm font-bold text-white">分子原子 ↔ 谱图交互归属复盘</h4>
-          {experimental && (
-            <span className="rounded-md bg-slate-800/90 border border-slate-700 px-2 py-0.5 text-[10px] text-slate-300">
-              RDKit 拓扑自动归属 · 复杂芳环请结合文献 DOI 复核
-            </span>
-          )}
         </div>
         <span className="text-[11px] text-cyan-300/90">
           点击分子上任意氢原子组，联动高亮谱峰与偶合氢
         </span>
       </div>
 
+      {experimental && (
+        <p className="text-xs text-amber-200">峰表来自实验文献。原子归属和偶合连线为 RDKit 拓扑辅助推断，复杂芳环和重叠峰请结合文献 DOI 复核。</p>
+      )}
+      <div className="flex flex-wrap gap-2 text-xs">
+        {['', ...(activeSignal ? [activeSignal.label] : [])].map(label => (
+          <button key={label} type="button" disabled={sending || reported.includes(label)}
+            onClick={() => report(label)}
+            className="rounded-lg border border-slate-600 px-3 py-2 text-slate-300 hover:border-amber-400 disabled:opacity-60">
+            {label ? `${label} 归属` : '谱图'}{reported.includes(label) ? '已反馈' : '存疑 · 报错'}
+          </button>
+        ))}
+        {reportError && <span role="alert">反馈未送达，请重试</span>}
+      </div>
       {/* Enlarged Interactive 2D Molecule Stage */}
       <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-3 space-y-2.5">
         <div className="relative w-full overflow-hidden rounded-lg border border-slate-800/90 bg-[#070d1a]">
@@ -140,7 +171,9 @@ export const SignalAssignmentReview: React.FC<Props> = ({
                   .filter((a) => selectedAtomSet.has(a.atom_idx))
                   .flatMap((selA) =>
                     molMap.atoms
-                      .filter((c) => coupledAtomSet.has(c.atom_idx))
+                      .filter((c) => activeSignal && molMap.coupling_edges?.[activeSignal.label]?.some(
+                        ([from, to]) => from === selA.atom_idx && to === c.atom_idx
+                      ))
                       .map((cplA) => {
                         const mx = (selA.x + cplA.x) / 2;
                         const my = (selA.y + cplA.y) / 2 - 14;
@@ -368,7 +401,7 @@ export const SignalAssignmentReview: React.FC<Props> = ({
                 );
               })}
               {experimental && (
-                <span className="text-[10px] text-slate-500">（依据结构与 J 值核对）</span>
+                <span className="text-[10px] text-slate-500">（结构与 J 值推断，待复核）</span>
               )}
             </div>
           )}

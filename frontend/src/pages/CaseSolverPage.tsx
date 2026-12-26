@@ -29,6 +29,7 @@ import { CaseExplorerModal } from '../components/CaseExplorerModal';
 import { MicroQuizModal } from '../components/MicroQuizModal';
 import { MolecularBudgetTool } from '../components/MolecularBudgetTool';
 import { MoleculeSketcher } from '../components/MoleculeSketcher';
+import { tutorLabel } from '../utils/tutorLabel';
 import { NmrSpectrumViewer } from '../components/NmrSpectrumViewer';
 import { SignalAssignmentReview } from '../components/SignalAssignmentReview';
 import { SplittingTreeVisualizer } from '../components/SplittingTreeVisualizer';
@@ -898,7 +899,7 @@ export const CaseSolverPage: React.FC<Props> = ({
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">
                 <div className="flex items-center gap-1.5 text-cyan-300 font-semibold mb-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
-                  AI 私人导师个性化反馈 ({result.model_used})
+                  导师反馈 · {tutorLabel(result.model_used)}
                 </div>
                 <RichText text={result.ai_feedback} />
               </div>
@@ -973,6 +974,9 @@ export const CaseSolverPage: React.FC<Props> = ({
 
               {result.revealed_signals && result.target_smiles && result.target_name_zh && (
                 <SignalAssignmentReview
+                  key={`${studentId}-${detail.id}`}
+                  studentId={studentId}
+                  caseId={detail.id}
                   targetNameZh={result.target_name_zh}
                   targetNameEn={result.target_name_en || ''}
                   targetSmiles={result.target_smiles}

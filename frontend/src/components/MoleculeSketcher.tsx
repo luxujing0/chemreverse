@@ -50,10 +50,11 @@ function loadJsmeScript(onReady: () => void, onError: () => void) {
 }
 
 interface Props {
+  blind?: boolean;
   onSmilesChange: (smiles: string) => void;
 }
 
-export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange }) => {
+export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange, blind }) => {
   const rawId = useId();
   const containerId = `jsme_${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
   const appletRef = useRef<{
@@ -156,14 +157,14 @@ export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange }) => {
         {status === 'error' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/95 p-4 text-center text-xs text-amber-300 z-10">
             <div>画板资源加载失败（可能受当前网络环境限制）。</div>
-            <div className="text-slate-400 mt-1">你可以直接使用下方 SMILES 输入框或上方候选分子卡片提交。</div>
+            <div className="text-slate-400 mt-1">{blind ? '请切换到 SMILES 输入。' : '你可以直接使用下方 SMILES 输入框或上方候选分子卡片提交。'}</div>
           </div>
         )}
         <div id={containerId} className="w-full h-[310px]" />
       </div>
 
       <div className="border-t border-slate-800 bg-slate-950/80 px-3 py-1.5 text-[11px] text-slate-400">
-        提示：在画板中画出分子后会自动同步 SMILES 并由 RDKit 实时校验分子式与不饱和度，直接点击下方「提交解谱」即可判题！
+        {blind ? '画好结构后提交，RDKit 将核对结构。' : '提示：在画板中画出分子后会自动同步 SMILES 并由 RDKit 实时校验分子式与不饱和度，直接点击下方「提交解谱」即可判题！'}
       </div>
     </div>
   );

@@ -442,3 +442,39 @@ def test_reseed_updates_coupling_partners_on_existing_database():
         assert sig.coupled_to == ["H-f"]
     finally:
         db.close()
+
+
+def test_review_reports_require_reveal_and_deduplicate():
+    from app.database import SessionLocal
+    from app.models import SpectrumReport
+
+    with TestClient(app) as client:
+        sid = _new_student(client, "反馈测试")
+        cid = _case_id(client, "ADV-178")
+        path = f"/api/cases/{cid}/report?student_id={sid}"
+        assert client.post(path).status_code == 403
+        case = next(c for c in EXPERIMENTAL if c["code"] == "ADV-178")
+        assert _submit(client, sid, cid, case["target_smiles"])["is_correct"]
+        assert client.post(path, headers={"X-Student-Token": ""}).status_code == 403
+        assert client.post(path + "&signal_label=unknown").status_code == 422
+        for suffix in ("", "&signal_label=H-h", "&signal_label=H-h"):
+            assert client.post(path + suffix).json() == {"reported": True}
+        with SessionLocal() as db:
+            assert db.query(SpectrumReport).filter_by(student_id=sid, case_id=cid).count() == 2
+
+
+def test_no_string_fallback_when_rdkit_is_unavailable(monkeypatch):
+    from app.chemistry import validator
+    from app.database import SessionLocal
+    from app.models import Attempt
+
+    with TestClient(app) as client:
+        sid = _new_student(client, "判题测试")
+        cid = _case_id(client, "CASE-13")
+        monkeypatch.setattr(validator, "RDKIT_AVAILABLE", False)
+        result = client.post(f"/api/cases/{cid}/submit", json={
+            "student_id": sid, "submitted_smiles": _seed("CASE-13")["target_smiles"],
+        })
+        assert result.status_code == 503
+        with SessionLocal() as db:
+            assert not db.query(Attempt).filter_by(student_id=sid).count()

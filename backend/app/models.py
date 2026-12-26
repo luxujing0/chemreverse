@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from uuid import uuid4
 from sqlalchemy import (
     Boolean,
     Column,
@@ -38,6 +39,18 @@ class Student(Base):
     mastery_records = relationship("MasteryRecord", back_populates="student", cascade="all, delete-orphan")
     error_records = relationship("ErrorRecord", back_populates="student", cascade="all, delete-orphan")
     conversations = relationship("TutorConversation", back_populates="student", cascade="all, delete-orphan")
+
+
+class BlindStreak(Base):
+    __tablename__ = "blind_streaks"
+
+    student_id = Column(Integer, ForeignKey("students.id"), primary_key=True)
+    case_id = Column(Integer, ForeignKey("cases.id"), nullable=True)
+    current = Column(Integer, nullable=False, default=0)
+    best = Column(Integer, nullable=False, default=0)
+    # A round can only be scored once, including simultaneous submissions on SQLite.
+    round_id = Column(String(32), nullable=False)
+    __mapper_args__ = {"version_id_col": round_id, "version_id_generator": lambda _: uuid4().hex}
 
 
 class KnowledgePoint(Base):
@@ -263,3 +276,13 @@ class ClassroomMember(Base):
     joined_at = Column(DateTime, default=utcnow, nullable=False)
 
     classroom = relationship("Classroom", back_populates="members")
+
+
+class SpectrumReport(Base):
+    """One vote per learner and case, optionally scoped to a signal."""
+    __tablename__ = "spectrum_reports"
+
+    case_id = Column(Integer, ForeignKey("cases.id", ondelete="CASCADE"), primary_key=True)
+    student_id = Column(Integer, ForeignKey("students.id", ondelete="CASCADE"), primary_key=True)
+    signal_label = Column(String(32), primary_key=True, default="")
+    created_at = Column(DateTime, default=utcnow, nullable=False)

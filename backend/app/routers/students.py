@@ -1,13 +1,14 @@
-from collections import Counter
 from typing import Optional
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import (
     Attempt,
+    BlindStreak,
     Case,
     Classroom,
     ClassroomMember,
@@ -237,6 +238,7 @@ def reset_student_progress(
 ):
     ensure_student_access(db, student_id, token)
     student = _get_student_or_404(db, student_id)
+    db.query(BlindStreak).filter_by(student_id=student.id).delete()
     db.query(ErrorRecord).filter(ErrorRecord.student_id == student.id).delete()
     db.query(Attempt).filter(Attempt.student_id == student.id).delete()
     db.query(TutorConversation).filter(TutorConversation.student_id == student.id).delete()
@@ -300,6 +302,32 @@ def _build_mastery_list(db: Session, student_id: int) -> list[dict]:
     return result
 
 
+def _recent_attempts(db: Session, student_id: int, limit: int, *, include_hint_level: bool = False) -> list[dict]:
+    # Keep withdrawn attempts in history but never reveal the paper identifier.
+    rows = (
+        db.query(Attempt.id, Attempt.case_id, Attempt.is_correct, Attempt.score, Attempt.hints_used,
+                 Attempt.max_hint_level, Attempt.created_at, Case.code, Case.title)
+        .outerjoin(Case, Case.id == Attempt.case_id)
+        .filter(Attempt.student_id == student_id)
+        .order_by(Attempt.created_at.desc(), Attempt.id.desc())
+        .limit(limit)
+    )
+    return [
+        {
+            "id": a.id,
+            "case_id": a.case_id,
+            "case_code": a.code or "",
+            "case_title": redact_source_ids(a.title) or "",
+            "is_correct": a.is_correct,
+            "score": a.score,
+            "hints_used": a.hints_used,
+            **({"max_hint_level": a.max_hint_level} if include_hint_level else {}),
+            "created_at": a.created_at,
+        }
+        for a in rows
+    ]
+
+
 @router.get("/{student_id}/dashboard")
 def get_dashboard(
     student_id: int,
@@ -309,14 +337,12 @@ def get_dashboard(
     ensure_student_access(db, student_id, token)
     student = _get_student_or_404(db, student_id)
     mastery_list = _build_mastery_list(db, student_id)
-    attempts = (
-        db.query(Attempt)
+    total_attempts, solved_cases = (
+        db.query(func.count(Attempt.id), func.count(Attempt.case_id.distinct()).filter(Attempt.is_correct))
         .filter(Attempt.student_id == student_id)
-        .order_by(Attempt.created_at.desc())
-        .all()
+        .one()
     )
-    solved_case_ids = {a.case_id for a in attempts if a.is_correct}
-    total_cases = db.query(Case).filter(Case.code.notin_(RETIRED_CODES)).count()
+    total_cases = db.query(func.count(Case.id)).filter(Case.code.notin_(RETIRED_CODES)).scalar()
 
     avg_mastery = (
         round(sum(m["mastery_score"] for m in mastery_list) / len(mastery_list), 3)
@@ -333,22 +359,6 @@ def get_dashboard(
     recommended = recommend_next_case(db, student_id)
     game = gamification.summary(db, student)
 
-    # Recent attempts with case info
-    case_map = {c.id: c for c in db.query(Case).all()}
-    recent_attempts = [
-        {
-            "id": a.id,
-            "case_id": a.case_id,
-            "case_code": case_map[a.case_id].code if a.case_id in case_map else "",
-            "case_title": redact_source_ids(case_map[a.case_id].title) if a.case_id in case_map else "",
-            "is_correct": a.is_correct,
-            "score": a.score,
-            "hints_used": a.hints_used,
-            "created_at": a.created_at,
-        }
-        for a in attempts[:6]
-    ]
-
     return {
         "student": {
             "id": student.id,
@@ -364,16 +374,16 @@ def get_dashboard(
         "game": game,
         "stats": {
             "avg_mastery": avg_mastery,
-            "solved_cases": len(solved_case_ids),
+            "solved_cases": solved_cases,
             "total_cases": total_cases,
-            "total_attempts": len(attempts),
+            "total_attempts": total_attempts,
             "mastered_kps": sum(1 for m in mastery_list if m["status"] in ("proficient", "mastered")),
             "total_kps": len(mastery_list),
         },
         "mastery": mastery_list,
         "weak_spots": weak_spots[:4],
         "recommended_next_case": recommended,
-        "recent_attempts": recent_attempts,
+        "recent_attempts": _recent_attempts(db, student_id, 6),
     }
 
 
@@ -399,14 +409,14 @@ def get_learning_path(
     _get_student_or_404(db, student_id)
     mastery_list = _build_mastery_list(db, student_id)
     all_cases = (
-        db.query(Case)
+        db.query(Case.id, Case.code, Case.title, Case.difficulty, Case.formula, Case.knowledge_point_codes)
         .filter(Case.code.notin_(RETIRED_CODES))
         .order_by(Case.difficulty.asc(), Case.id.asc())
         .all()
     )
     solved_ids = {
         a.case_id
-        for a in db.query(Attempt)
+        for a in db.query(Attempt.case_id)
         .filter(Attempt.student_id == student_id, Attempt.is_correct == True)  # noqa: E712
         .all()
     }
@@ -439,20 +449,12 @@ def get_profile_analytics(
     ensure_student_access(db, student_id, token)
     student = _get_student_or_404(db, student_id)
     mastery_list = _build_mastery_list(db, student_id)
-    errors = (
-        db.query(ErrorRecord)
+    err_type_counts = dict(
+        db.query(ErrorRecord.error_type, func.count(ErrorRecord.id))
         .filter(ErrorRecord.student_id == student_id)
-        .order_by(ErrorRecord.created_at.desc())
+        .group_by(ErrorRecord.error_type)
         .all()
     )
-    attempts = (
-        db.query(Attempt)
-        .filter(Attempt.student_id == student_id)
-        .order_by(Attempt.created_at.desc())
-        .all()
-    )
-
-    err_type_counts = Counter(e.error_type for e in errors)
     recurring_gaps = [
         {
             "knowledge_point_code": e.knowledge_point_code,
@@ -460,9 +462,11 @@ def get_profile_analytics(
             "detail": e.detail,
             "created_at": e.created_at,
         }
-        for e in errors
-        if e.severity == "recurring_gap"
-    ][:8]
+        for e in db.query(ErrorRecord)
+        .filter(ErrorRecord.student_id == student_id, ErrorRecord.severity == "recurring_gap")
+        .order_by(ErrorRecord.created_at.desc(), ErrorRecord.id.desc())
+        .limit(8)
+    ]
 
     # Actionable next-stage advice
     weak_kps = [m["knowledge_point"]["name_zh"] for m in mastery_list if m["mastery_score"] < 0.5]
@@ -473,22 +477,6 @@ def get_profile_analytics(
         advice = f"当前首要突破点为：{', '.join(weak_kps[:3])}。建议优先攻克前置基础题，避免过度依赖第 3-4 级提示，通过独立分析位移与偶合关系提升真实掌握度。"
     else:
         advice = f"你在 {', '.join(strong_kps[:3]) or '核心知识点'} 上表现扎实，建议进入 Level 4–5 综合结构推断案件，检验完整解谱迁移能力。"
-
-    case_map = {c.id: c for c in db.query(Case).all()}
-    attempt_history = [
-        {
-            "id": a.id,
-            "case_id": a.case_id,
-            "case_code": case_map[a.case_id].code if a.case_id in case_map else "",
-            "case_title": redact_source_ids(case_map[a.case_id].title) if a.case_id in case_map else "",
-            "is_correct": a.is_correct,
-            "score": a.score,
-            "hints_used": a.hints_used,
-            "max_hint_level": a.max_hint_level,
-            "created_at": a.created_at,
-        }
-        for a in attempts[:20]
-    ]
 
     return {
         "student": {
@@ -502,10 +490,10 @@ def get_profile_analytics(
             "streak_days": gamification.current_streak(gamification.activity_days(db, student.id), gamification.local_day(None)),
         },
         "mastery": mastery_list,
-        "error_breakdown": dict(err_type_counts),
+        "error_breakdown": err_type_counts,
         "recurring_gaps": recurring_gaps,
-        "total_errors": len(errors),
-        "attempt_history": attempt_history,
+        "total_errors": sum(err_type_counts.values()),
+        "attempt_history": _recent_attempts(db, student_id, 20, include_hint_level=True),
         "learning_advice": advice,
     }
 
@@ -519,16 +507,16 @@ def get_error_notebook(
     ensure_student_access(db, student_id, token)
     _get_student_or_404(db, student_id)
     errors = (
-        db.query(ErrorRecord)
+        db.query(ErrorRecord, Case.code, Case.title)
+        .outerjoin(Case, Case.id == ErrorRecord.case_id)
         .filter(ErrorRecord.student_id == student_id)
-        .order_by(ErrorRecord.created_at.desc())
+        .order_by(ErrorRecord.created_at.desc(), ErrorRecord.id.desc())
         .all()
     )
     kp_map = {kp.code: kp for kp in db.query(KnowledgePoint).all()}
-    case_map = {c.id: c for c in db.query(Case).all()}
 
     grouped: dict[str, dict] = {}
-    for err in errors:
+    for err, case_code, case_title in errors:
         code = err.knowledge_point_code
         if code not in grouped:
             kp = kp_map.get(code)
@@ -545,14 +533,13 @@ def get_error_notebook(
         g["total_count"] += 1
         if err.severity == "recurring_gap":
             g["recurring_count"] += 1
-        c = case_map.get(err.case_id)
         if len(g["items"]) < 8:
             g["items"].append(
                 {
                     "id": err.id,
                     "case_id": err.case_id,
-                    "case_code": c.code if c else "",
-                    "case_title": redact_source_ids(c.title) if c else "",
+                    "case_code": case_code or "",
+                    "case_title": redact_source_ids(case_title) or "",
                     "error_type": err.error_type,
                     "severity": err.severity,
                     "detail": err.detail,

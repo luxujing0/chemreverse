@@ -38,6 +38,7 @@ interface Props {
   theme?: 'dark' | 'light';
   /** Whether the case has been solved/revealed (controls realistic m-folding & spoiler labels). */
   revealed?: boolean;
+  blindOnly?: boolean;
   onSelectSignal: (signal: Signal) => void;
   onLogEvent?: (eventType: string, payload: Record<string, unknown>) => void;
 }
@@ -257,6 +258,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   analyzedLabels = [],
   theme = 'dark',
   revealed = false,
+  blindOnly = false,
   onSelectSignal,
   onLogEvent,
 }) => {
@@ -754,13 +756,14 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
           </button>
           <button
             type="button"
+            disabled={blindOnly}
             onClick={() => setShowPeakSpecs((v) => !v)}
             className={`inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border transition ${
               showPeakSpecs || revealed
                 ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
                 : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
             }`}
-            title="默认隐藏文字裂分与 J 值避免剧透；点击可切换显示（4 重及以上统一标 m）"
+            title={blindOnly ? '挑战中不显示文字裂分和 J 值' : '默认隐藏文字裂分与 J 值避免剧透；点击可切换显示（4 重及以上统一标 m）'}
           >
             {showPeakSpecs || revealed ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
             {showPeakSpecs || revealed ? '显示 J 值' : '实战盲看'}
@@ -1100,7 +1103,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
             </div>
             <p className="text-[11px] text-slate-400">
               量子哈密顿精细裂分窗（δ {insetZoomData.leftP.toFixed(2)} → {insetZoomData.rightP.toFixed(2)} ppm）
-              {!revealed && !showPeakSpecs ? ' · 实战盲看模式：请直接观察峰形裂分，或点右上角「实战盲看」显示 J 值' : ''}
+              {blindOnly ? ' · 实战盲看，请直接观察峰形裂分' : !revealed && !showPeakSpecs ? ' · 实战盲看模式：请直接观察峰形裂分，或点右上角「实战盲看」显示 J 值' : ''}
             </p>
           </div>
           <svg
@@ -1160,7 +1163,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
           const displayMult = formatDisplayMultiplicity(sig.multiplicity, revealed);
           const isZoomedOnSignal =
             ppmLeft - ppmRight <= 1.2 && sig.ppm <= ppmLeft && sig.ppm >= ppmRight;
-          const revealChipMult = revealed || showPeakSpecs || isZoomedOnSignal;
+          const revealChipMult = !blindOnly && (revealed || showPeakSpecs || isZoomedOnSignal);
           return (
             <button
               key={sig.id}
