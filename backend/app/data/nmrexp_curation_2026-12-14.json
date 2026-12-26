@@ -11382,7 +11382,7 @@
       "H-a": {
         "shift_category": "formate_aldehyde",
         "assignment_fragment": "-CHO",
-        "chemical_environment": "醛基质子 -CHO"
+        "chemical_environment": "可能为甲酰胺的甲酰氢 H–C(=O)–N"
       },
       "H-b": {
         "shift_category": "exchangeable_amide",
@@ -11439,7 +11439,7 @@
       "H-a": {
         "shift_category": "formate_aldehyde",
         "assignment_fragment": "-CHO",
-        "chemical_environment": "醛基质子 -CHO"
+        "chemical_environment": "可能为甲酰胺的甲酰氢 H–C(=O)–N"
       },
       "H-b": {
         "shift_category": "exchangeable_amide",
@@ -11452,9 +11452,9 @@
         "chemical_environment": "芳香环 C-H"
       },
       "H-d": {
-        "shift_category": "alkene",
-        "assignment_fragment": "C=C-H",
-        "chemical_environment": "烯烃质子 C=C-H"
+        "shift_category": "aromatic",
+        "assignment_fragment": "Ar-H",
+        "chemical_environment": "芳香环 C-H"
       },
       "H-e": {
         "shift_category": "aromatic",
@@ -11462,9 +11462,9 @@
         "chemical_environment": "芳香环 C-H"
       },
       "H-f": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
+        "shift_category": "alkene",
+        "assignment_fragment": "C=C-H",
+        "chemical_environment": "烯烃质子 C=C-H"
       },
       "H-g": {
         "shift_category": "alkene",
@@ -39537,6 +39537,14 @@
       [
         "H-c",
         "H-e"
+      ],
+      [
+        "H-d",
+        "H-e"
+      ],
+      [
+        "H-f",
+        "H-g"
       ],
       [
         "H-g",

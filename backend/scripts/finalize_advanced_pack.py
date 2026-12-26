@@ -52,6 +52,8 @@ def describe_atom_and_category(mol, atom_idxs: list[int], ppm: float, mult: str)
             ring_hetero = any(n.GetSymbol() in ("N", "O", "S") for n in a.GetNeighbors())
             return ("杂芳环邻位 C-H" if ring_hetero else "芳香环 C-H"), "Ar-H", "aromatic"
         if any(b.GetBondTypeAsDouble() == 2.0 and b.GetOtherAtom(a).GetSymbol() == "O" for b in a.GetBonds()):
+            if any(n.GetAtomicNum() == 7 for n in a.GetNeighbors()):
+                return "可能为甲酰胺的甲酰氢 H–C(=O)–N", "-CHO", "formate_aldehyde"
             return "醛基质子 -CHO", "-CHO", "formate_aldehyde"
         if "SP2" in str(a.GetHybridization()):
             return "烯烃质子 C=C-H", "C=C-H", "alkene"
@@ -129,7 +131,7 @@ def finalize_advanced(cases: list[dict], cur: dict) -> tuple[int, int, int]:
                 peak["explanation"] = peak["explanation"].replace("8.7, 8.7, 2.1 Hz", "8.7, 2.1 Hz（原文重复列出 8.7 Hz）")
         mol = Chem.MolFromSmiles(c["target_smiles"])
         mol_map = build_interactive_molecule_map(
-            c["target_smiles"], [dict(s, experimental=True) for s in sigs], width=400, height=240
+            c["target_smiles"], [dict(s, experimental=True) for s in sigs], width=400, height=240, case_code=c["code"]
         ) or {}
         sig_atom_map = mol_map.get("signal_atom_map", {})
 

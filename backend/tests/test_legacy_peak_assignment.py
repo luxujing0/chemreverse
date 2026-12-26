@@ -18,7 +18,11 @@ def test_legacy_maps_match_the_exact_structure_order_and_do_not_force_long_range
     root = Path(__file__).resolve().parents[1] / "app" / "data"
     records = json.loads((root / "review_atom_maps.json").read_text(encoding="utf8"))
     cases = json.loads((root / "nmrexp_imported.json").read_text(encoding="utf8"))
-    active = {c["code"]: c for c in cases if c["code"] not in RETIRED_CODES and c["code"].startswith(("EXP-", "NMR-"))}
+    active = {
+        c["code"]: c for c in cases
+        if c["code"] not in RETIRED_CODES
+        and (c["code"].startswith(("EXP-", "NMR-")) or c["code"] in records)
+    }
     assert records.keys() <= active.keys()
     suppressed = set()
     for code, case in active.items():
