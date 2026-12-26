@@ -11,9 +11,14 @@ tests/test_accounts.py relies on that to check that missing or wrong tokens are 
 """
 from __future__ import annotations
 
+import os
 import re
 
 from fastapi.testclient import TestClient
+
+# dotenv must not pick up paid provider keys when the app is first imported.
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["OPENAI_API_KEY"] = ""
 
 _TOKENS: dict[int, str] = {}
 _PATH_ID = re.compile(r"/api/students/(\d+)(?:/|$)")

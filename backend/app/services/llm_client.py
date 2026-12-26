@@ -1,6 +1,6 @@
 """
 Pluggable LLM client interface.
-Uses Gemini REST API when GEMINI_API_KEY is configured, with graceful fallback.
+Uses Gemini REST and explicitly configured OpenAI-compatible chat endpoints.
 
 Every call is metered.  When a per-student or a global budget is exhausted the
 client returns the curated rule-based fallback instead of calling the API, so
@@ -8,6 +8,7 @@ abuse cannot run up API cost and the learning flow is never blocked.
 """
 from __future__ import annotations
 
+import re
 import threading
 import time
 from collections import defaultdict, deque
@@ -62,6 +63,10 @@ class CallBudget:
 
 
 class LLMClient:
+    # TutorConversation.model_used is 64 characters including the optional
+    # "+spoiler_guard" suffix. Only shorten the stored label, never the API ID.
+    MODEL_LABEL_LIMIT = 64 - len("+spoiler_guard")
+
     def __init__(
         self,
         api_key: Optional[str] = None,
@@ -71,7 +76,7 @@ class LLMClient:
         openai_model: Optional[str] = None,
     ):
         self.api_key = (api_key if api_key is not None else settings.GEMINI_API_KEY).strip()
-        self.model = (model if model is not None else settings.GEMINI_MODEL).strip()
+        self.model = (model if model is not None else settings.GEMINI_MODEL).strip().removeprefix("models/")
         self.openai_api_key = (
             openai_api_key if openai_api_key is not None else settings.OPENAI_API_KEY
         ).strip()
@@ -89,11 +94,48 @@ class LLMClient:
 
     @property
     def is_configured(self) -> bool:
+        """Legacy credential-presence flag. Use provider for actual routing."""
         return bool(self.api_key or self.openai_api_key)
 
+    def _contains_secret(self, value: str) -> bool:
+        # Reject a pasted credential in public metadata or an echoed auth header.
+        return any(key and key in value for key in (self.api_key, self.openai_api_key))
+
+    @property
+    def gemini_ready(self) -> bool:
+        return bool(
+            self.api_key and re.fullmatch(r"[A-Za-z0-9_.-]+", self.model)
+            and not self._contains_secret(self.model)
+        )
+
+    @property
+    def compat_ready(self) -> bool:
+        if not self.openai_api_key or not self.openai_model or not self.openai_base_url:
+            return False
+        try:
+            url = httpx.URL(self.openai_base_url)
+        except httpx.InvalidURL:
+            return False
+        # A configured endpoint may point to a local development server.
+        secure = url.scheme == "https" or (
+            url.scheme == "http" and url.host in {"localhost", "127.0.0.1", "::1"}
+        )
+        return bool(
+            secure and url.host and not url.userinfo and not url.query and not url.fragment
+            and not self._contains_secret(self.openai_model)
+            and not self._contains_secret(self.openai_base_url)
+        )
+
+    @property
+    def provider(self) -> str:
+        """First configured route, without spending tokens on a health probe."""
+        if self.gemini_ready:
+            return "gemini"
+        if self.compat_ready:
+            return "openai_compatible"
+        return "pedagogical_rule_engine"
+
     def _call_openai_compat(self, system_prompt: str, user_prompt: str) -> Optional[tuple[str, str]]:
-        if not self.openai_api_key:
-            return None
         url = f"{self.openai_base_url}/chat/completions"
         headers = {
             "Authorization": f"Bearer {self.openai_api_key}",
@@ -116,8 +158,8 @@ class LLMClient:
                 choices = data.get("choices", [])
                 if choices:
                     text = (choices[0].get("message", {}).get("content") or "").strip()
-                    if text:
-                        return text, self.openai_model
+                    if text and not self._contains_secret(text):
+                        return text, self.openai_model[:self.MODEL_LABEL_LIMIT]
         except Exception:
             pass
         return None
@@ -131,16 +173,15 @@ class LLMClient:
     ) -> tuple[str, str]:
         """
         Returns (response_text, model_used).
-        Uses Gemini if GEMINI_API_KEY is set, otherwise OpenAI-compatible endpoint
-        (DeepSeek / Qwen / OpenAI) if OPENAI_API_KEY is set. Falls back cleanly on
-        missing key, exhausted budget, or API error.
+        Try Gemini, then an explicitly configured compatible endpoint.
+        Missing credentials, exhausted budgets and upstream errors use rules.
         """
-        if not self.is_configured:
+        if self.provider == "pedagogical_rule_engine":
             return fallback_text, "pedagogical_rule_engine"
-        if not self.budget.try_acquire(rate_key):
-            return fallback_text, "pedagogical_rule_engine_rate_limited"
 
-        if self.api_key:
+        if self.gemini_ready:
+            if not self.budget.try_acquire(rate_key):
+                return fallback_text, "pedagogical_rule_engine_rate_limited"
             # The key goes in a header, not the query string, so it never appears in URLs
             # that proxies, error messages or access logs may record.
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
@@ -161,14 +202,17 @@ class LLMClient:
                     candidates = data.get("candidates", [])
                     if candidates:
                         parts = candidates[0].get("content", {}).get("parts", [])
-                        text = "".join(p.get("text", "") for p in parts).strip()
-                        if text:
-                            return text, self.model
+                        text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+                        if text and not self._contains_secret(text):
+                            return text, self.model[:self.MODEL_LABEL_LIMIT]
             except Exception:
                 # Fall through to OpenAI-compatible or rule-based fallback
                 pass
 
-        if self.openai_api_key:
+        if self.compat_ready:
+            # A failover request counts as a second upstream call.
+            if not self.budget.try_acquire(rate_key):
+                return fallback_text, "pedagogical_rule_engine_rate_limited"
             res = self._call_openai_compat(system_prompt, user_prompt)
             if res is not None:
                 return res

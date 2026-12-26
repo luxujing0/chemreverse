@@ -18,8 +18,9 @@ class Settings:
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
     # Optional OpenAI-compatible provider (e.g. DeepSeek, Qwen/DashScope, OpenAI, SiliconFlow)
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "").strip()
-    OPENAI_BASE_URL: str = os.getenv("OPENAI_BASE_URL", "https://api.deepseek.com/v1").strip().rstrip("/")
-    OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "deepseek-chat").strip()
+    # Never send a generic API key to an implicitly selected third party.
+    OPENAI_BASE_URL: str = os.getenv("OPENAI_BASE_URL", "").strip().rstrip("/")
+    OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "").strip()
     # LLM call budget; beyond it the tutor answers with the rule-based fallback.
     LLM_PER_STUDENT_PER_MINUTE: int = int(os.getenv("LLM_PER_STUDENT_PER_MINUTE", "6"))
     LLM_GLOBAL_PER_MINUTE: int = int(os.getenv("LLM_GLOBAL_PER_MINUTE", "60"))
