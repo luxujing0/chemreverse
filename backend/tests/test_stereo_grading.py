@@ -201,6 +201,22 @@ def test_anonymous_cards_score_the_structure_actually_drawn_and_keep_alkene_geom
             assert result["target_smiles"] == case.target_smiles
 
 
+def test_explicit_imine_hydrogen_preserves_stereo_but_not_a_false_connectivity_error():
+    # RDKit keeps the N-H bond when it carries the direction of C=N.
+    target = "N=C(N)c1ccncc1"
+    marked = "[H]/N=C(/N)c1ccncc1"
+    reverse = r"[H]/N=C(\N)c1ccncc1"
+    for answer, reference in [(marked, target), (target, marked), (marked, reverse)]:
+        check = validator.verify_structure(answer, reference)
+        assert check.formula_match and check.stereo_only_mismatch
+        assert not check.accepted and not check.is_exact_match
+    assert validator.verify_structure(marked, marked).is_exact_match
+    for different in ("[2H]/N=C(/N)c1ccncc1", "[H]/N=C(/N)c1ccccn1"):
+        check = validator.verify_structure(different, target)
+        assert check.valid_smiles and check.formula_match
+        assert not check.accepted and not check.stereo_only_mismatch
+
+
 def test_only_unresolved_stereo_differences_pause_before_any_grading_side_effects():
     with TestClient(app) as client, SessionLocal() as db:
         sid = client.post("/api/students", json={"display_name": "暂缓记分"}).json()["id"]
@@ -209,6 +225,10 @@ def test_only_unresolved_stereo_differences_pause_before_any_grading_side_effect
             ("ADV-159", lambda s: s.replace("C/C(=C\\", "C/C(=C/")),
             ("ADV-046", lambda s: s.replace(")C=Cc", ")/C=C/c")),
             ("NMR-048", lambda s: s.replace("/", "")),
+            ("EXP-03", lambda s: s.replace("N=C(N)", "[H]/N=C(/N)")),
+            ("EXP-03", lambda s: s.replace("N=C(N)", r"[H]/N=C(\N)")),
+            ("ADV-239", lambda s: s.replace("OC(=N)", "O/C(=N/[H])")),
+            ("ADV-239", lambda s: s.replace("OC(=N)", r"O/C(=N\[H])")),
             ("EXP-23", lambda s: s.replace("C(C)(F)", "[C@](C)(F)")),
         ]:
             case = db.query(Case).filter_by(code=code).one()
