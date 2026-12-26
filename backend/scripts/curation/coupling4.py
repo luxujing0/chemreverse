@@ -11,7 +11,7 @@ P = {
     "NMR-159": "f-g",
     "NMR-161": "a-b c-e f-g",
     "NMR-162": "a-b d-e",
-    "NMR-163": "a-b a-c b-c d-f",   # H-4/H-7 para 0.4 Hz
+    "NMR-163": "a-b b-c d-f",   # omit one-sided para J
     "NMR-164": "a-b a-c b-c d-f",
     "NMR-165": "c-d",
     "NMR-166": "c-f",

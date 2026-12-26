@@ -11,7 +11,7 @@ Run `python scripts/curation/merge.py`, then `python scripts/refine_nmrexp_snaps
 
 BATCH = "2026-12-16 偶合第 1 批"
 P = {
-    "EXP-01": "c-e d-a d-b",        # CH2OH–SCH2; allylic CH2 with =CH (7.2) and =CH2 (0.9)
+    "EXP-01": "d-a d-b",        # omit discordant CH2OH–SCH2; allylic CH2 with =CH (7.2) and =CH2 (0.9)
     "EXP-02": "a-c",                # 5J ring CH2 / vinyl CH3 (1.4 Hz)
     "EXP-04": "d-e",                # cyclopropyl CH / CH2
     "EXP-05": "a-d b-d",            # each N-CH2 with its own CH2OH; the two chains are not coupled
@@ -27,7 +27,7 @@ P = {
     "EXP-17": "c-f d-f d-e",
     "EXP-18": "b-c c-d",
     "EXP-20": "a-b",
-    "EXP-23": "a-b",                # CH3 doublets are H–F couplings
+    "EXP-23": "",                # CH3 doublets are H–F couplings
     "EXP-24": "d-e",
     "EXP-25": "a-c a-e",            # S-CH with C≡CH (4J) and the cyclohexyl CH (in H-e)
     "EXP-27": "",                   # 31.4 Hz "d" is two singlets; no H–H splitting reported
@@ -46,7 +46,7 @@ P = {
     "NMR-014": "b-c",
     "NMR-015": "a-c b-c",
     "NMR-016": "a-b a-c b-c",       # 3-substituted thiophene: all three ring H couple
-    "NMR-018": "b-c b-d c-d e-f",
+    "NMR-018": "b-c c-d e-f",
     "NMR-019": "a-e b-c d-f",
     "NMR-020": "e-f",
     "NMR-025": "b-c",

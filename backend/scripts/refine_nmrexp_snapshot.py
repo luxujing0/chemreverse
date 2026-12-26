@@ -48,6 +48,7 @@ sys.path.insert(0, str(ROOT))
 from app.chemistry.isomers import flat_canonical_smiles, generate_isomer_distractors  # noqa: E402
 from app.chemistry.validator import get_molecular_formula  # noqa: E402
 from app.services.nmrexp_parser import parse_hnmr_string  # noqa: E402
+from scripts.finalize_advanced_pack import finalize_advanced  # noqa: E402
 
 SNAPSHOT = ROOT / "app" / "data" / "nmrexp_imported.json"
 # Per-signal assignments from the 2026-12-14 chemistry review (structure-based; the
@@ -293,7 +294,9 @@ def _apply_provenance(case: dict, prov: dict) -> None:
 
 
 def refine(cases: list[dict]) -> list[dict]:
-    bank = [c["target_smiles"] for c in cases]
+    # Preserve the original candidate pool for the legacy experiment cohort.
+    # ADV already has independently generated RDKit distractors and pair arrays.
+    bank = [c["target_smiles"] for c in cases if not c["code"].startswith("ADV-")]
     cur_doc = json.loads(CURATION.read_text(encoding="utf-8")) if CURATION.exists() else {}
     curation = cur_doc.get("cases", {})
     coupling = cur_doc.get("coupling", {})
@@ -304,6 +307,13 @@ def refine(cases: list[dict]) -> list[dict]:
             continue
         target_formula = get_molecular_formula(case["target_smiles"])
         assert target_formula == case["formula"], f"{case['code']}: target formula mismatch"
+        if case["code"].startswith("ADV-"):
+            options = case["candidate_options"]
+            smiles = [o["smiles"] for o in options]
+            assert len(options) == 4 and case["target_smiles"] in smiles, case["code"]
+            assert len({flat_canonical_smiles(v) for v in smiles}) == 4, case["code"]
+            assert all(get_molecular_formula(v) == target_formula for v in smiles), case["code"]
+            continue
         for s in case["spectrum"]["signals"]:
             if s["multiplicity"] in MULT_ZH_FIX:
                 old_zh = s["multiplicity_zh"]
@@ -321,6 +331,10 @@ def refine(cases: list[dict]) -> list[dict]:
         case["candidate_options"] = _build_options(case, bank)
         case["hints"] = _build_hints(case)
         case["step_by_step_solution"] = _build_steps(case, curated=bool(curated))
+    if any(c["code"].startswith("ADV-") for c in cases):
+        finalize_advanced(cases, cur_doc)
+        if cur_doc != json.loads(CURATION.read_text(encoding="utf-8")):
+            raise ValueError("ADV curation is stale. Run scripts/finalize_advanced_pack.py and review the diff.")
     return cases
 
 
@@ -328,7 +342,7 @@ def main() -> None:
     raw = SNAPSHOT.read_text(encoding="utf-8")
     cases = json.loads(raw)
     refined = refine(cases)
-    out = json.dumps(refined, ensure_ascii=False)
+    out = json.dumps(refined, ensure_ascii=False, indent=2)
     if "--check" in sys.argv:
         print("up-to-date" if out == raw else "snapshot would change")
         sys.exit(0 if out == raw else 1)

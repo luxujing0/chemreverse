@@ -156,7 +156,7 @@ def audit_case(case: dict) -> list[str]:
             js, jo = s.get("j_values_hz") or [], other.get("j_values_hz") or []
             if not js and not jo:
                 flags.append(f"CPL {s['label']}↔{p} neither signal reports a J value")
-            elif s["label"] < p and js and jo and not any(abs(a - b) <= 1.0 for a in js for b in jo):
+            elif s["label"] < p and js and jo and not any(abs(a - b) <= 1.0 + 1e-9 for a in js for b in jo):
                 flags.append(f"CPL {s['label']}↔{p} share no J value ({js} vs {jo})")
 
     mol = Chem.MolFromSmiles(case["target_smiles"])
@@ -203,16 +203,20 @@ def main() -> None:
     flagged = [(c, f) for c, f in results if f]
     kinds = Counter(fl.split()[0] for _, f in flagged for fl in f)
     print(f"cases: {len(cases)}  flagged: {len(flagged)}  by check: {dict(kinds)}")
+    for name, retired in (("active", False), ("retired", True)):
+        subset = [(c, flags) for c, flags in results if (c["code"] in RETIRED_CODES) == retired]
+        print(f"{name}: {len(subset)} cases, {sum(len(f) for _, f in subset)} warnings")
     if not args.write:
         return
     lines = [
-        "# NMRexp 实验题标注一致性审计（2026-12-14 建立，2026-12-17 更新）",
+        "# NMRexp 实验题标注一致性审计（2026-12-14 建立，2026-12-22 更新）",
         "",
         "由 `backend/scripts/audit_nmrexp_assignments.py` 自动生成，**只读，不修改数据**。",
         "列出的是确定性规则发现的内部不一致，需要化学老师逐条核对原始文献后再改 `nmrexp_imported.json`。",
         "",
         f"- 实验题总数：{len(cases)}",
-        f"- 有至少一条提示的题：{len(flagged)}",
+        f"- 在用实验题 {sum(c['code'] not in RETIRED_CODES for c in cases)} 道，告警 {sum(len(f) for c, f in flagged if c['code'] not in RETIRED_CODES)} 条。",
+        f"- 归档实验题 {sum(c['code'] in RETIRED_CODES for c in cases)} 道，告警 {sum(len(f) for c, f in flagged if c['code'] in RETIRED_CODES)} 条。",
         "- 按检查项统计：" + "，".join(f"{k} {v} 条" for k, v in sorted(kinds.items())),
         "",
         "检查项说明：",
@@ -221,7 +225,7 @@ def main() -> None:
         "- **CPL**：偶合对象不互相对应、两个信号都没有报告 J，或两者都报告了 J 却没有相同的值（±1.0 Hz）。2026-12-16 起偶合对象已依据结构核对（`coupling` 字段），剩下的提示是来源数据 J 值本身不一致或只在一侧报告，逐条说明见 REVIEW 第十六节；学生作答时不计分。",
         "- **INT**：积分无法由分子中各原子上的氢组合得到（CH3 必须整组 3H；CH2、NH2 允许拆成 1H + 1H；旋转受阻与非对映异位已考虑）。出现这条通常说明目标结构与谱图不符，是最需要优先核对的一类。",
         "- 2026-12-14 化学审查已对原先 CAT 提示的 35 道题逐峰归属（`app/data/nmrexp_curation_2026-12-14.json`），并下架 EXP-15、NMR-017。",
-        "- **J**：2026-12-16 版本的 9 条 J 提示经 2026-12-17 与 NMRexp 原文逐峰比对，并非来源不完整，而是旧解析器只读到第一个 J（`J = 7.5 Hz, 1.6 Hz`、`J = 5.0, J = 2.9 Hz` 等写法）；解析器已修复，7 道题的 9 个峰已按原文补全（`source_fixes.py`），现在没有 J 提示。",
+        "- **J**：2026-12-16 版本的 9 条 J 提示经 2026-12-17 与 NMRexp 原文逐峰比对，并非来源不完整，而是旧解析器只读到第一个 J（`J = 7.5 Hz, 1.6 Hz`、`J = 5.0, J = 2.9 Hz` 等写法）；解析器已修复，7 道题的 9 个峰已按原文补全（`source_fixes.py`）。",
         "- **CAT**：位移类别需要的结构特征在分子里不存在（如无氧分子标成“连氧 α-位”）。这些类别是导入时按 ppm 阈值生成的，解题后会显示给学生，判分已改为按 ppm 区间，不受影响。",
         "",
         "| 题号 | 目标 SMILES | 提示 |",
@@ -230,8 +234,19 @@ def main() -> None:
     for c, f in flagged:
         code = f"{c['code']}（已下架）" if c["code"] in RETIRED_CODES else c["code"]
         lines.append(f"| {code} | `{c['target_smiles']}` | " + "<br>".join(x.replace("|", "\\|") for x in f) + " |")
-    lines += ["", "## 剩余提示逐条核实（2026-12-17）", ""]
-    lines += [f"- **{code}**：{note}" for code, note in VERIFIED.items() if any(c["code"] == code for c, _ in flagged)]
+    lines += [
+        "", "## ADV 原始记录复核（2026-12-22）", "",
+        "按 DOI 和 RDKit 规范结构匹配 [NMRexp](https://huggingface.co/datasets/structure-epflai/nmrexp) 的 "
+        "`ml_ready/train`，行号从 0 开始。保留文献实验峰表与教学归属的区别。", "",
+        "- ADV-178（13118）原文 `6.72 (d, J = 3.2 Hz，1H)`，修复全角逗号造成的漏读。",
+        "- ADV-719（15557）原文 `7.58 (dt, 2H, J = 8.7 Hz, J = 8.7 Hz, 2.1 Hz)`，重复值只列一次。",
+        "- ADV-010（8033）、ADV-107（8571）、ADV-675（15188）的原文与表中异常一致，无法唯一修正，暂时下架。ADV-519 积分不匹配，暂时下架。",
+        "- ADV 配对要求两侧 J 值相差不超过 0.35 Hz。含氢重原子图距离为 0 或 1 时允许配对，"
+        "图距离为 2 时要求对应的两个 J 值都不超过 3 Hz。位移和原子归属仍是教学推断。",
+        "", "## 旧题复核记录（2026-12-17）", "",
+        "2026-12-22 撤下以下前四题中双方没有共同 J 值支持的连线。NMR-173 的差值恰为 1.0 Hz，按原容差保留。所有实验读数保持不变。", "",
+    ]
+    lines += [f"- **{code}**：{note}" for code, note in VERIFIED.items()]
     lines += ["- **EXP-15、NMR-017**：已下架，恢复前需要核对原始文献。"]
     REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {REPORT}")

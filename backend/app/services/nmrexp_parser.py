@@ -95,7 +95,7 @@ def parse_hnmr_string(nmr_text: str) -> dict[str, Any]:
     """
     Parse a standard experimental ¹H NMR literature string into structured metadata + signals.
     """
-    text = nmr_text.strip()
+    text = nmr_text.strip().replace("，", ",")
 
     # Extract frequency (MHz) and solvent if present in header
     freq_match = re.search(r"(\d{2,4})\s*MHz", text, flags=re.IGNORECASE)
