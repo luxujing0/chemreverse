@@ -5,7 +5,7 @@ literature chemical shift & J-coupling tables (400 MHz, CDCl3).
 """
 import json
 from pathlib import Path
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from .models import Case, KnowledgePoint, MasteryRecord, Signal, Spectrum, Student
 from .retired_cases import RETIRED_CODES
@@ -3500,13 +3500,18 @@ def seed_database(db: Session) -> None:
             pass
     all_cases_to_seed = [apply_pubchem_name(c) for c in all_cases_to_seed]
 
-    existing_cases = {c.code: c for c in db.query(Case).all()}
+    # Join the one-to-one spectrum, then fetch signals in bounded batches. A
+    # collection join would repeat the large case JSON for every signal.
+    existing_cases = {
+        c.code: c
+        for c in db.query(Case).options(joinedload(Case.spectrum).selectinload(Spectrum.signals))
+    }
     for cdata in all_cases_to_seed:
         if cdata["code"] in RETIRED_CODES and cdata["code"] not in existing_cases:
             continue  # withdrawn case: data kept in the snapshot, not seeded (see retired_cases.py)
         if cdata["code"] in existing_cases:
             # Keep already-seeded databases in sync with curated teaching content
-            # (options, hints, solution text). Spectra/signals and student data are untouched.
+            # (options, hints, solution text) without replacing IDs or student history.
             existing = existing_cases[cdata["code"]]
             for field in (
                 "title", "subtitle", "candidate_options", "hints", "step_by_step_solution", "known_clues",
@@ -3564,11 +3569,9 @@ def seed_database(db: Session) -> None:
             step_by_step_solution=cdata["step_by_step_solution"],
             hints=cdata["hints"],
         )
-        db.add(case)
-        db.flush()
-
-        spectrum = Spectrum(
-            case_id=case.id,
+        # The unit of work assigns parent IDs and batches PostgreSQL INSERTs at commit.
+        case.spectrum = Spectrum(
+            signals=[Signal(**sig) for sig in signals_data],
             nucleus="1H",
             solvent=cdata["solvent"],
             frequency_mhz=cdata["frequency_mhz"],
@@ -3577,10 +3580,6 @@ def seed_database(db: Session) -> None:
             data_source_type=spec_data["data_source_type"],
             data_source_note=spec_data["data_source_note"],
         )
-        db.add(spectrum)
-        db.flush()
-
-        for sig in signals_data:
-            db.add(Signal(spectrum_id=spectrum.id, **sig))
+        db.add(case)
 
     db.commit()

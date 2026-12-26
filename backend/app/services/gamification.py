@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
-from ..models import Attempt, Case, Student
+from ..models import Attempt, Case, Spectrum, Student
 from ..retired_cases import RETIRED_CODES
 from .provenance import redact_source_ids
 
@@ -85,19 +85,27 @@ def current_streak(days: set[date], today: date) -> int:
     return _runs(days)[1]
 
 
-def daily_case(db: Session, day: date) -> Case | None:
-    """Same case for everyone on a given day; rotates through the active non-diagnostic cases."""
-    cases = (
-        db.query(Case)
-        .filter(Case.is_diagnostic == False, Case.code.notin_(RETIRED_CODES))  # noqa: E712
+def _daily_ids(db: Session) -> list[int]:
+    # Preserve the code-ordered rotation, without loading each spectrum separately.
+    return [
+        case_id for (case_id,) in db.query(Case.id)
+        .join(Case.spectrum)
+        .filter(Case.is_diagnostic.is_(False), Case.code.notin_(RETIRED_CODES))
         .order_by(Case.code.asc())
-        .all()
-    )
-    cases = [c for c in cases if c.spectrum is not None]
-    if not cases:
+    ]
+
+
+def _daily_id(ids: list[int], day: date) -> int | None:
+    if not ids:
         return None
     idx = int(hashlib.sha256(f"chemreverse-daily-{day.isoformat()}".encode()).hexdigest(), 16)
-    return cases[idx % len(cases)]
+    return ids[idx % len(ids)]
+
+
+def daily_case(db: Session, day: date) -> Case | None:
+    """Same case for everyone on a given day; rotates through the active non-diagnostic cases."""
+    case_id = _daily_id(_daily_ids(db), day)
+    return db.get(Case, case_id) if case_id is not None else None
 
 
 @dataclass(frozen=True)
@@ -126,43 +134,45 @@ ACHIEVEMENTS: list[Achievement] = [
 
 def _progress(db: Session, student_id: int) -> dict[str, int]:
     attempts = (
-        db.query(Attempt)
+        db.query(Attempt.case_id, Attempt.is_correct, Attempt.hints_used, Attempt.submitted_option_id,
+                 Attempt.created_at, Case.difficulty, Spectrum.data_source_type)
+        .outerjoin(Case, Case.id == Attempt.case_id)
+        .outerjoin(Spectrum, Spectrum.case_id == Case.id)
         .filter(Attempt.student_id == student_id)
         .order_by(Attempt.created_at.asc(), Attempt.id.asc())
         .all()
     )
-    cases = {c.id: c for c in db.query(Case).filter(Case.id.in_({a.case_id for a in attempts})).all()}
     solved: set[int] = set()
+    levels: set[int] = set()
+    experimental: set[int] = set()
     wrong_before: dict[int, int] = {}
     p = {a.code: 0 for a in ACHIEVEMENTS}
     days: set[date] = set()
-    daily_cache: dict[date, int | None] = {}
+    daily_ids = _daily_ids(db) if any(a.is_correct for a in attempts) else []
     for a in attempts:
         day = local_day(a.created_at)
         days.add(day)
         if not a.is_correct:
             wrong_before[a.case_id] = wrong_before.get(a.case_id, 0) + 1
             continue
-        solved.add(a.case_id)
+        if a.difficulty is not None:
+            solved.add(a.case_id)
+            levels.add(a.difficulty)
+            if a.data_source_type == "experimental_nmrexp":
+                experimental.add(a.case_id)
         if a.hints_used == 0:
             p["no_hint"] = 1
         if not a.submitted_option_id:
             p["sketcher"] = 1
         if wrong_before.get(a.case_id, 0) >= 2:
             p["persistent"] = 1
-        if day not in daily_cache:
-            dc = daily_case(db, day)
-            daily_cache[day] = dc.id if dc else None
-        if daily_cache[day] == a.case_id:
+        if not p["daily"] and _daily_id(daily_ids, day) == a.case_id:
             p["daily"] = 1
-    solved_cases = [cases[i] for i in solved if i in cases]
-    p["first_solve"] = min(1, len(solved_cases))
-    p["solved_10"] = len(solved_cases)
-    p["solved_50"] = len(solved_cases)
-    p["experimental_5"] = sum(
-        1 for c in solved_cases if c.spectrum and c.spectrum.data_source_type == "experimental_nmrexp"
-    )
-    p["all_levels"] = len({c.difficulty for c in solved_cases} & {1, 2, 3, 4, 5})
+    p["first_solve"] = min(1, len(solved))
+    p["solved_10"] = len(solved)
+    p["solved_50"] = len(solved)
+    p["experimental_5"] = len(experimental)
+    p["all_levels"] = len(levels & {1, 2, 3, 4, 5})
     longest = _runs(days)[0]
     p["streak_3"] = longest
     p["streak_7"] = longest
@@ -201,7 +211,7 @@ def daily_challenge(db: Session, student_id: int) -> dict | None:
         return None
     solved_today = any(
         local_day(a.created_at) == today
-        for a in db.query(Attempt)
+        for a in db.query(Attempt.created_at)
         .filter(Attempt.student_id == student_id, Attempt.case_id == case.id, Attempt.is_correct == True)  # noqa: E712
         .all()
     )
@@ -244,7 +254,7 @@ def submission_xp(
     )
     if solved_before:
         return {"xp": XP_REPEAT_SOLVE, "first_solve": False, "no_hint_bonus": 0, "daily_bonus": 0}
-    dc = daily_case(db, local_day(None))
+    daily_id = _daily_id(_daily_ids(db), local_day(None))
     no_hint = XP_NO_HINT_BONUS if hints_used == 0 else 0
-    daily = XP_DAILY_BONUS if dc is not None and dc.id == case.id else 0
+    daily = XP_DAILY_BONUS if daily_id == case.id else 0
     return {"xp": XP_FIRST_SOLVE + no_hint + daily, "first_solve": True, "no_hint_bonus": no_hint, "daily_bonus": daily}
