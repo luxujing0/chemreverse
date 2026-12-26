@@ -1,4 +1,6 @@
 """Server-scored blind challenge. Never return case identifiers, candidates or assignments."""
+import json
+from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -13,7 +15,10 @@ from ..database import get_db
 from ..models import BlindStreak, Case, Student
 from ..retired_cases import RETIRED_CODES
 from ..services.access import ensure_student_access, student_token_header
-from ..services.provenance import is_d2o_exchangeable
+
+# Use the audited exclusions in addition to the runtime stereochemistry guard.
+_AUDIT = Path(__file__).resolve().parents[1] / "data" / "answer_audit.json"
+_EXCLUDED = RETIRED_CODES.union(json.loads(_AUDIT.read_text(encoding="utf-8"))["blind_excluded_codes"])
 
 router = APIRouter(prefix="/students/{student_id}/blind-streak", tags=["blind-streak"])
 
@@ -33,8 +38,9 @@ def _run(student_id: int, db: Session = Depends(get_db), token: Optional[str] = 
 def _pool(db):
     # Absolute configuration cannot be inferred from an achiral 1H spectrum.
     return db.query(Case).filter(
-        Case.difficulty >= 4, Case.code.notin_(RETIRED_CODES),
-        ~Case.target_smiles.contains("@"), Case.spectrum.has(),
+        Case.difficulty >= 4, Case.code.notin_(_EXCLUDED),
+        ~Case.target_smiles.contains("@"), Case.frequency_mhz > 0,
+        Case.solvent != "未注明", Case.spectrum.has(),
     )
 
 
@@ -42,8 +48,6 @@ def _question(case, round_id):
     spectrum = case.spectrum
     experimental = spectrum.data_source_type == "experimental_nmrexp"
     note = "NMRexp 文献实验数据 · 重绘谱图" if experimental else "教学模拟谱"
-    if "频率未注明" in spectrum.data_source_note:
-        note += " · 频率未注明"
     return {
         "round_id": round_id, "difficulty": case.difficulty, "formula": case.formula,
         "spectrum": {
@@ -56,7 +60,8 @@ def _question(case, round_id):
                     "id": i, "label": s.label, "ppm": s.ppm, "integration": s.integration,
                     "multiplicity": s.multiplicity, "multiplicity_zh": s.multiplicity_zh,
                     "j_values_hz": s.j_values_hz or [], "coupled_to": [], "shift_category": None,
-                    "d2o_exchangeable": is_d2o_exchangeable(s),
+                    # No inferred exchange sites or assignment text in the challenge.
+                    "d2o_exchangeable": False,
                 }
                 for i, s in enumerate(spectrum.signals)
             ],

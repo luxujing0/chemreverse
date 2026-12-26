@@ -29,7 +29,8 @@ def test_blind_streak(monkeypatch):
         q = state["question"]
         assert q["difficulty"] >= 4
         assert set(q) == {"formula", "difficulty", "round_id", "spectrum"}
-        assert all(not s["coupled_to"] and not s["shift_category"] for s in q["spectrum"]["signals"])
+        assert all(not s["coupled_to"] and not s["shift_category"] and not s["d2o_exchangeable"]
+                   for s in q["spectrum"]["signals"])
         with SessionLocal() as db:
             case = db.get(Case, db.get(BlindStreak, sid).case_id)
             assert case.code not in RETIRED_CODES and "@" not in case.target_smiles
@@ -54,3 +55,15 @@ def test_blind_streak(monkeypatch):
         assert client.post(path + "/start").json()["best"] == 1
         client.post(f"/api/students/{sid}/reset")
         assert client.get(path).json()["best"] == 0
+
+
+def test_blind_pool_obeys_audit_beyond_smiles(monkeypatch):
+    from app.routers import blind_streak
+
+    with TestClient(app), SessionLocal() as db:
+        pool = blind_streak._pool(db)
+        assert not pool.filter(Case.code.in_(blind_streak._EXCLUDED)).count()
+        case = pool.first()
+        assert case is not None and "@" not in case.target_smiles
+        monkeypatch.setattr(blind_streak, "_EXCLUDED", blind_streak._EXCLUDED | {case.code})
+        assert not blind_streak._pool(db).filter(Case.id == case.id).count()

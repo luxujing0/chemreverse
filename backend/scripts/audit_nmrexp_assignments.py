@@ -1,5 +1,5 @@
 """
-Deterministic consistency audit of the experimental (NMRexp) case snapshot.
+Deterministic consistency audit of the active bank and archived NMRexp records.
 
 It does NOT change any data.  It flags cases whose signal annotations are
 internally inconsistent or incompatible with the RDKit structure, so that a
@@ -17,6 +17,7 @@ chemist can curate them.  Checks:
 
 Usage (from backend/):
     python scripts/audit_nmrexp_assignments.py            # print summary
+    python scripts/audit_nmrexp_assignments.py --check    # fail for any active warning
     python scripts/audit_nmrexp_assignments.py --write    # also write ../AUDIT_nmrexp_2026-12-14.md
 """
 from __future__ import annotations
@@ -196,9 +197,12 @@ VERIFIED = {
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    from app.seed_data import CASES_SEED
+
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
-    cases = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+    cases = CASES_SEED + json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     results = [(c, audit_case(c)) for c in cases]
     flagged = [(c, f) for c, f in results if f]
     kinds = Counter(fl.split()[0] for _, f in flagged for fl in f)
@@ -206,18 +210,23 @@ def main() -> None:
     for name, retired in (("active", False), ("retired", True)):
         subset = [(c, flags) for c, flags in results if (c["code"] in RETIRED_CODES) == retired]
         print(f"{name}: {len(subset)} cases, {sum(len(f) for _, f in subset)} warnings")
+    active_flags = [(c["code"], flags) for c, flags in flagged if c["code"] not in RETIRED_CODES]
+    if args.check and active_flags:
+        raise SystemExit(f"Active assignment warnings: {active_flags}")
     if not args.write:
         return
+    active = [c for c in cases if c["code"] not in RETIRED_CODES]
+    experimental = sum(c["spectrum"]["data_source_type"] == "experimental_nmrexp" for c in active)
     lines = [
-        "# NMRexp 实验题标注一致性审计（2026-12-14 建立，2026-12-22 更新）",
+        "# 氢谱题库标注一致性审计（2026-12-14 建立，2026-12-26 更新）",
         "",
         "由 `backend/scripts/audit_nmrexp_assignments.py` 自动生成，**只读，不修改数据**。",
-        "列出的是确定性规则发现的内部不一致，需要化学老师逐条核对原始文献后再改 `nmrexp_imported.json`。",
+        "检查范围包括基础题和导入快照。零告警只说明通过下列规则，逐峰归属与结构唯一性仍需人工复核。",
         "",
-        f"- 实验题总数：{len(cases)}",
-        f"- 在用实验题 {sum(c['code'] not in RETIRED_CODES for c in cases)} 道，告警 {sum(len(f) for c, f in flagged if c['code'] not in RETIRED_CODES)} 条。",
+        f"- 在用 {len(active):,} 道，其中实验题 {experimental} 道、模拟题 {len(active) - experimental} 道，告警 {sum(len(f) for _, f in active_flags)} 条。",
         f"- 归档实验题 {sum(c['code'] in RETIRED_CODES for c in cases)} 道，告警 {sum(len(f) for c, f in flagged if c['code'] in RETIRED_CODES)} 条。",
-        "- 按检查项统计：" + "，".join(f"{k} {v} 条" for k, v in sorted(kinds.items())),
+        "- 含归档题的统计为 " + "，".join(f"{k} {v} 条" for k, v in sorted(kinds.items())) + "。",
+        "- 复核 EXP-17 与 EXP-20 后，全部在用实验题均已关联 DOI。10 道频率未注明，EXP-23 还缺溶剂。",
         "",
         "检查项说明：",
         "",

@@ -13,6 +13,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
+from sqlalchemy.types import TypeDecorator
 
 from .database import Base
 
@@ -69,6 +70,22 @@ class KnowledgePoint(Base):
     mastery_records = relationship("MasteryRecord", back_populates="knowledge_point")
 
 
+class SpectrometerMHz(TypeDecorator):
+    """The deployed INTEGER NOT NULL columns reserve 0 for an unreported frequency.
+
+    Keep that storage detail out of source records, Python and public JSON. Only
+    the spectrum viewer chooses a reference field for drawing a missing value.
+    """
+    impl = Integer
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        return 0 if value is None else value
+
+    def process_result_value(self, value, dialect):
+        return value or None
+
+
 class Case(Base):
     __tablename__ = "cases"
 
@@ -80,8 +97,8 @@ class Case(Base):
     is_diagnostic = Column(Boolean, default=False, nullable=False)
     formula = Column(String(64), nullable=False)
     degree_of_unsaturation = Column(Float, nullable=False)
-    solvent = Column(String(32), default="CDCl3", nullable=False)
-    frequency_mhz = Column(Integer, default=400, nullable=False)
+    solvent = Column(String(32), default="未注明", nullable=False)
+    frequency_mhz = Column(SpectrometerMHz, nullable=False)
     known_clues = Column(JSON, default=list, nullable=False)
     knowledge_point_codes = Column(JSON, default=list, nullable=False)  # list of KP codes
     # Verified canonical structure & pedagogical metadata
@@ -104,8 +121,8 @@ class Spectrum(Base):
     id = Column(Integer, primary_key=True, index=True)
     case_id = Column(Integer, ForeignKey("cases.id"), unique=True, nullable=False)
     nucleus = Column(String(16), default="1H", nullable=False)
-    solvent = Column(String(32), default="CDCl3", nullable=False)
-    frequency_mhz = Column(Integer, default=400, nullable=False)
+    solvent = Column(String(32), default="未注明", nullable=False)
+    frequency_mhz = Column(SpectrometerMHz, nullable=False)
     ppm_min = Column(Float, default=0.0, nullable=False)
     ppm_max = Column(Float, default=10.5, nullable=False)
     # Explicit data provenance

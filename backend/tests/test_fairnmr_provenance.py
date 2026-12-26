@@ -67,5 +67,7 @@ def test_every_active_experimental_case_attributes_the_doi_and_reports_missing_m
         assert re.search(r"10\.\d{4,9}/[^\s,，·)）]+", note), code
         assert ("频率未注明" in note) == (code in known_missing), code
         assert ("溶剂未注明" in note) == (case["solvent"] == "未注明"), code
-        if code not in known_missing:
+        if code in known_missing:
+            assert case["frequency_mhz"] is None, code
+        else:
             assert f"{case['frequency_mhz']} MHz" in note, code

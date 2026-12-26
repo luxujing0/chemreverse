@@ -13,8 +13,18 @@ from __future__ import annotations
 
 import os
 import re
+import tempfile
+from pathlib import Path
 
 from fastapi.testclient import TestClient
+
+# A filename-selected test may import app.database before other test modules
+# have created their fixtures. Never inherit a developer's production URL.
+if os.environ.get("TEST_DATABASE_URL"):
+    os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
+else:
+    _db_path = Path(tempfile.mkdtemp(prefix="chemreverse_suite_")) / "suite.db"
+    os.environ["DATABASE_URL"] = f"sqlite:///{_db_path.as_posix()}"
 
 # dotenv must not pick up paid provider keys when the app is first imported.
 os.environ["GEMINI_API_KEY"] = ""

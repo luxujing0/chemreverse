@@ -47,6 +47,7 @@ def health_check():
     return {
         "status": "ok",
         "service": "ChemReverse Backend",
+        "revision": os.getenv("RENDER_GIT_COMMIT", "")[:12] or None,
         "rdkit_available": RDKIT_AVAILABLE,
         "llm_provider": provider,
         "llm_configured": provider != "pedagogical_rule_engine",

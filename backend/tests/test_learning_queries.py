@@ -86,7 +86,8 @@ def test_daily_rotation_and_history_are_bounded(learning_db):
 
     dash, count = _read(db, students.get_dashboard, 1, db, None)
     assert count <= 20
-    assert dash["stats"]["solved_cases"] == 17 and dash["stats"]["total_attempts"] == 25
+    # The withdrawn solve still counts toward lifetime achievements and history.
+    assert dash["stats"]["solved_cases"] == 16 and dash["stats"]["total_attempts"] == 25
     assert len(dash["recent_attempts"]) == 6
     assert dash["recent_attempts"][0]["case_code"] == "ADV-519"
     assert dash["game"] == game

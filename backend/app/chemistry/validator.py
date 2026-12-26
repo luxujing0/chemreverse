@@ -7,6 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+from .peak_assignment import fit_experimental_peaks, reviewed_assignment
+
 try:
     from rdkit import Chem
     from rdkit.Chem import AllChem, rdMolDescriptors
@@ -32,6 +34,7 @@ class StructureVerificationResult:
     target_formula: Optional[str]
     validator_engine: str
     message: str
+    stereo_only_mismatch: bool = False
 
 
 def canonicalize_smiles(smiles: str) -> Optional[str]:
@@ -244,12 +247,83 @@ def plausible_hh_pair(mol, i: int, j: int, js: list[float], other_js: list[float
     )
 
 
+def _teaching_assignment(mol, signals, estimates, ranks):
+    """Fit small teaching spectra jointly so a 1H peak cannot steal part of a 5H overlap."""
+    # CH2 protons can have different shifts. Keep every methyl together, even
+    # where two methyls have different shifts (e.g. restricted amide rotation).
+    if not signals or len(signals) > 7 or len(estimates) > 8 or mol.GetNumAtoms() > 32:
+        return None
+    counts = {i: mol.GetAtomWithIdx(i).GetTotalNumHs() for i in estimates}
+    split = sorted(s["integration"] for s in signals) != sorted(counts.values())
+    units = []
+    for i, n in counts.items():
+        units.extend([(i, 1), (i, 1)] if split and n == 2 else [(i, n)])
+    if len(units) > 8:
+        return None  # Bound the exact search; use the general assignment otherwise.
+
+    dist = Chem.GetDistanceMatrix(mol)
+    labels = {s["label"] for s in signals}
+    pairs = {tuple(sorted((s["label"], p))) for s in signals for p in (s.get("coupled_to") or [])
+             if p in labels and s["label"] != p}
+    small_j = {s["label"] for s in signals if any(0 < j <= 3 for j in (s.get("j_values_hz") or []))}
+    # A textbook approximate multiplet may omit a small J on one side.
+    limits = {(a, b): 2 if a in small_j or b in small_j else 1 for a, b in pairs}
+    # Lower terminal vinyl shifts distinguish CH2=CH from its internal CH.
+    shifts = dict(estimates)
+    for idx in shifts:
+        atom = mol.GetAtomWithIdx(idx)
+        if atom.GetHybridization() == Chem.HybridizationType.SP2 and atom.GetTotalNumHs() == 2:
+            shifts[idx] = 5.2
+
+    # Enumerate the possible peak integrals once; each bit represents one
+    # indivisible unit. A complete assignment uses each unit exactly once.
+    candidates = {}
+    for mask in range(1, 1 << len(units)):
+        group = [unit for i, unit in enumerate(units) if mask & (1 << i)]
+        total = sum(n for _, n in group)
+        indices = sorted({i for i, _ in group})
+        rank_count = len({ranks[i] for i in indices})
+        candidates.setdefault(total, []).append((mask, indices, rank_count, group))
+
+    best = None
+    best_score = None
+    assigned = {}
+
+    def search(pos, remaining, rank_count, shift_error):
+        nonlocal best, best_score
+        if pos == len(signals):
+            if remaining:
+                return
+            # Preserve symmetry and avoid impossible paths. Prefer shorter
+            # paths only when shifts cannot distinguish two assignments.
+            invalid = long_paths = 0
+            for (a, b), limit in limits.items():
+                distance = min(dist[i, j] for i in assigned[a] for j in assigned[b])
+                invalid += int(distance > limit)
+                long_paths += int(distance == 2)
+            score = (rank_count, invalid, round(shift_error, 6), long_paths)
+            if best_score is None or score < best_score:
+                best, best_score = assigned.copy(), score
+            return
+        sig = signals[pos]
+        for mask, indices, count, group in candidates.get(sig["integration"], []):
+            if mask & remaining == mask:
+                assigned[sig["label"]] = indices
+                error = sum(n * (shifts[i] - sig["ppm"]) ** 2 for i, n in group)
+                search(pos + 1, remaining ^ mask, rank_count + count, shift_error + error)
+
+    search(0, (1 << len(units)) - 1, 0, 0.0)
+    return best
+
+
 def build_interactive_molecule_map(
     smiles: str,
     signals: list[dict],
     width: int = 440,
     height: int = 280,
     theme: str = "dark",
+    *,
+    case_code: Optional[str] = None,
 ) -> Optional[dict]:
     """
     Render a 2D RDKit SVG and return exact pixel coordinates for H-bearing atoms,
@@ -380,6 +454,14 @@ def build_interactive_molecule_map(
                     break
             signal_atom_map[str(sig.get("label", ""))] = indices if not need else []
 
+        reviewed = reviewed_assignment(case_code, smiles, sorted_signals)
+        if reviewed:
+            signal_atom_map = reviewed["atoms"]
+        elif any(s.get("experimental") for s in sorted_signals):
+            signal_atom_map = fit_experimental_peaks(mol, sorted_signals, estimates, ranks) or signal_atom_map
+        else:
+            signal_atom_map = _teaching_assignment(mol, sorted_signals, estimates, ranks) or signal_atom_map
+
         # Populate atom -> signal_label (for click-to-select)
         for lbl, idxs in signal_atom_map.items():
             for idx in idxs:
@@ -393,7 +475,7 @@ def build_interactive_molecule_map(
         coupled_atom_map: dict[str, list[int]] = {}
         for sig in sorted_signals:
             lbl = str(sig.get("label", ""))
-            partners = sig.get("coupled_to") or []
+            partners = dict.fromkeys(sig.get("coupled_to") or [])
             edges = []
             coupling_edges[lbl] = edges
             coupled_idxs: set[int] = set()
@@ -402,7 +484,12 @@ def build_interactive_molecule_map(
                     for src in signal_atom_map.get(lbl, []):
                         if idx == src:
                             continue
-                        if sig.get("experimental") and not plausible_hh_pair(
+                        # Adjacent teaching partners are specified explicitly,
+                        # even when one side is unresolved. All experimental
+                        # paths and all ⁴J links need a matching small-enough J.
+                        experimental = sig.get("experimental") or by_label[p_lbl].get("experimental")
+                        adjacent = mol.GetBondBetweenAtoms(src, idx) is not None
+                        if (experimental or not adjacent) and not plausible_hh_pair(
                             mol, src, idx, sig.get("j_values_hz") or [],
                             by_label[p_lbl].get("j_values_hz") or [],
                         ):
@@ -420,6 +507,7 @@ def build_interactive_molecule_map(
             "height": height,
             "atoms": [a for a in atom_coords.values() if a["num_h"] > 0],
             "signal_atom_map": signal_atom_map,
+            "assignment_note": reviewed["basis"] if reviewed else None,
             "coupled_atom_map": coupled_atom_map,
             "coupling_edges": coupling_edges,
         }
@@ -463,17 +551,28 @@ def verify_structure(submitted_smiles: Optional[str], target_smiles: str) -> Str
     sub_formula = get_molecular_formula(submitted_smiles)
     is_exact = sub_canon == target_canon
     formula_match = (sub_formula == target_formula) if (sub_formula and target_formula) else is_exact
+    stereo_only_mismatch = False
 
     if is_exact:
         msg = f"结构验证通过（{sub_formula or ''}，规范 SMILES 匹配）。"
     elif formula_match:
-        msg = f"分子式一致（{sub_formula}），但连接方式/官能团位置与目标结构不同（同分异构体差异）。"
+        # Remove stereo only for the diagnostic, never for the verdict.
+        submitted = Chem.MolFromSmiles(sub_canon)
+        target = Chem.MolFromSmiles(target_canon)
+        Chem.RemoveStereochemistry(submitted)
+        Chem.RemoveStereochemistry(target)
+        if Chem.MolToSmiles(submitted) == Chem.MolToSmiles(target):
+            stereo_only_mismatch = True
+            msg = f"分子式（{sub_formula}）和连接方式一致，立体化学标注与参考结构不同。请核对构型或是否需要标注。"
+        else:
+            msg = f"分子式一致（{sub_formula}），但连接方式/官能团位置与目标结构不同（同分异构体差异）。"
     else:
         msg = f"分子式不匹配：提交结构为 {sub_formula or '未知'}，目标分子式为 {target_formula or '未知'}。"
 
     return StructureVerificationResult(
         valid_smiles=True,
         is_exact_match=is_exact,
+        stereo_only_mismatch=stereo_only_mismatch,
         formula_match=formula_match,
         submitted_canonical=sub_canon,
         target_canonical=target_canon,

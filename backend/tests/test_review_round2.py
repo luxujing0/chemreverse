@@ -31,7 +31,7 @@ from app.seed_data import CASES_SEED  # noqa: E402
 from app.seed_foundation_cases import FOUNDATION_CASES  # noqa: E402
 from app.services import tutor_service  # noqa: E402
 from app.services.llm_client import CallBudget, LLMClient  # noqa: E402
-from app.services.spoiler_guard import _name_variants, find_spoilers  # noqa: E402
+from app.services.spoiler_guard import find_spoilers  # noqa: E402
 
 SNAPSHOT = Path(__file__).resolve().parents[1] / "app" / "data" / "nmrexp_imported.json"
 EXPERIMENTAL = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
@@ -89,26 +89,18 @@ def test_find_spoilers_catches_names_aliases_and_any_smiles_spelling():
 
 
 def test_presolve_texts_never_name_the_answer():
-    """Hints 1–3 and titles must not name the target. Subtitles / clues may name it only
-    in a side-by-side comparison with another listed candidate (the options are shown by
-    name anyway, so that reveals nothing about which one is correct)."""
+    """Even a candidate comparison must not name the answer before reveal."""
     problems = []
     for c in ALL_CASES:
         names = [c["target_name_zh"], c["target_name_en"]]
-        other_names = [
-            v
-            for o in c["candidate_options"]
-            if canonicalize_smiles(o["smiles"]) != canonicalize_smiles(c["target_smiles"])
-            for v in _name_variants(o.get("name_zh", "")) | _name_variants(o.get("name_en", ""))
-        ]
         for k in ("1", "2", "3"):
             text = c["hints"].get(k, "")
-            if find_spoilers(text, c["target_smiles"], names) and not any(n in text for n in other_names):
+            if find_spoilers(text, c["target_smiles"], names):
                 problems.append((c["code"], f"hint{k}"))
         if find_spoilers(c["title"], c["target_smiles"], names):
             problems.append((c["code"], "title"))
         for i, text in enumerate([c["subtitle"]] + list(c.get("known_clues", []))):
-            if find_spoilers(text, c["target_smiles"], names) and not any(n in text for n in other_names):
+            if find_spoilers(text, c["target_smiles"], names):
                 problems.append((c["code"], f"subtitle/clue{i}"))
     assert problems == []
 
@@ -187,7 +179,10 @@ def test_candidate_option_position_varies():
             n += 1
             det = client.get(f"/api/cases/{c['id']}", params={"student_id": 1}).json()
             target = canonicalize_smiles(_seed(c["code"])["target_smiles"])
-            positions[next(i for i, o in enumerate(det["candidate_options"]) if canonicalize_smiles(o["smiles"]) == target)] += 1
+            from app.routers.cases import option_handle
+            original = next(o for o in _seed(c["code"])["candidate_options"] if canonicalize_smiles(o["smiles"]) == target)
+            handle = option_handle(c["code"], original["id"])
+            positions[next(i for i, o in enumerate(det["candidate_options"]) if o["id"] == handle)] += 1
             exp = _seed(c["code"])["expected_fragments"]
             assert set(exp) <= set(det["available_fragments"])
             if det["available_fragments"][: len(exp)] == exp:
@@ -398,7 +393,9 @@ def test_all_active_experimental_cases_are_curated():
     assert {"NMR-029", "NMR-129", "NMR-130", "NMR-193"} <= RETIRED_CODES
     for c in EXPERIMENTAL:
         if c["code"] in active:
-            assert all("｜归属（AI 化学审查" in s["explanation"] for s in c["spectrum"]["signals"]), c["code"]
+            method = "按位移、积分和 RDKit 成键路径推断" if c["code"].startswith("ADV-") else "AI 化学审查"
+            assert all(f"｜归属（{method}" in s["explanation"] and "待人工复核" in s["explanation"]
+                       for s in c["spectrum"]["signals"]), c["code"]
 
 
 def test_experimental_coupling_partners_are_curated():
@@ -478,3 +475,39 @@ def test_no_string_fallback_when_rdkit_is_unavailable(monkeypatch):
         assert result.status_code == 503
         with SessionLocal() as db:
             assert not db.query(Attempt).filter_by(student_id=sid).count()
+
+
+def test_anonymous_structure_cards_work_without_sending_names_or_smiles():
+    with TestClient(app) as client:
+        sid = _new_student(client, "匿名候选")
+        cid = _case_id(client, "CASE-01")
+        det = client.get(f"/api/cases/{cid}?student_id={sid}").json()
+        cards = det["candidate_options"]
+        assert len({o["id"] for o in cards}) == len(cards) == 4
+        assert all(set(o) == {"id", "image_url"} for o in cards)
+        assert all(o["image_url"].startswith("data:image/svg+xml;base64,") for o in cards)
+        assert all(re.fullmatch("card_[a-f0-9]{16}", o["id"]) for o in cards)
+        assert "丙酮" not in str(cards) and "acetone" not in str(cards)
+        results = [client.post(f"/api/cases/{cid}/submit", json={
+            "student_id": sid, "submitted_option_id": o["id"],
+        }).json() for o in cards]
+        assert sum(r["is_correct"] for r in results) == 1
+        assert next(r["target_smiles"] for r in results if r["is_correct"]) == _seed("CASE-01")["target_smiles"]
+
+
+def test_hint_blocks_doi_and_unverified_couplings(monkeypatch):
+    with TestClient(app) as client:
+        sid = _new_student(client, "来源保护")
+        cid = _case_id(client, "ADV-001")
+        for level, leak in [
+            (1, "https://doi.org/10.1039/c8qo00368h"),
+            (2, "H-a ↔ H-b"),
+            (1, "H-a 与 H-b 相互偶合。"),
+            (2, "H-a ⇄ H-b"),
+            (3, "H-a 和 **H-b** 是一对耦合伙伴。"),
+        ]:
+            monkeypatch.setattr(tutor_service.llm_client, "generate", _leaky_llm(leak))
+            hint = client.post("/api/tutor/hint", json={
+                "student_id": sid, "case_id": cid, "hint_level": level,
+            }).json()
+            assert leak not in hint["content"] and hint["model_used"].endswith("+spoiler_guard")

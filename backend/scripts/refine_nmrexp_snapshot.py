@@ -118,7 +118,7 @@ def _build_steps(case: dict, curated: bool = False) -> list[str]:
         f"全谱共 {len(sigs)} 组真实实验信号，积分总和 {total_h}H 与分子式总氢数一致（RDKit 核验）。",
         *lines,
         note,
-        f"综合对称性、化学位移、积分与裂分，确证目标结构 SMILES：{case['target_smiles']}。",
+        f"文献参考结构的 SMILES 为 {case['target_smiles']}。仅凭这份氢谱不一定能唯一确定结构或立体构型。",
     ]
 
 
@@ -270,15 +270,14 @@ def _apply_provenance(case: dict, prov: dict) -> None:
                 "NMRexp 真实实验数据 · ", f"NMRexp 真实实验数据 · {freq} MHz · " if freq else "NMRexp 真实实验数据 · 频率未注明 · ", 1
             )
             case["hints"]["4"] = re.sub(r"（来源 (fairnmr500_\d+)）", rf"（来源 \1；文献来源 DOI: {doi}）", case["hints"]["4"], count=1)
-        if freq:
-            case["frequency_mhz"] = freq
+        case["frequency_mhz"] = freq
     if code in prov.get("frequency_not_reported", []):
         _sub_all(case, f"· {DRAW_MHZ} MHz ·", "· 频率未注明 ·")
         _sub_all(case, f", {DRAW_MHZ} MHz,", f", {FREQ_NOTE},")
         _sub_all(case, f" ({DRAW_MHZ} MHz)", "（频率未注明）")
         _sub_all(case, f"({DRAW_MHZ} MHz)", "（频率未注明）")
         assert "频率未注明" in spec["data_source_note"], f"{code}: frequency text not found"
-        case["frequency_mhz"] = DRAW_MHZ
+        case["frequency_mhz"] = None
     if code in prov.get("solvent_not_reported", []):
         _sub_all(case, "溶剂 not_known", "溶剂未注明")
         _sub_all(case, "not_known", "溶剂未注明")

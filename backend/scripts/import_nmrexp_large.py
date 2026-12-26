@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import re
 import sys
 from pathlib import Path
 
@@ -31,17 +32,9 @@ from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.models import Case, Signal, Spectrum  # noqa: E402
 from app.seed_data import seed_database  # noqa: E402
 from app.services.nmrexp_parser import validate_nmrexp_entry  # noqa: E402
+from scripts.import_nmrexp_advanced import _format_doi  # noqa: E402
 
 ALLOWED_ELEMENTS = {"C", "H", "O", "N", "F", "Cl", "Br", "S"}
-
-
-def _format_doi(filename: str) -> str:
-    if not filename:
-        return "NMRexp"
-    # Filenames in NMRexp encode DOI slashes as underscores, e.g. 10.1021_acs.orglett.3c00718
-    if "_" in filename and filename.startswith("10."):
-        return filename.replace("_", "/", 1)
-    return filename
 
 
 def _infer_kps(signals: list[dict], ihd: float, difficulty: int) -> list[str]:
@@ -88,11 +81,9 @@ def _build_hints(formula: str, ihd: float, signals: list[dict], canon: str, doi:
     sig_preview = "、".join(
         f"δ {s['ppm']:.2f} ({s['integration']}H, {s['multiplicity']})" for s in signals[:4]
     )
-    coupled = [f"{s['label']}↔{','.join(s['coupled_to'])}" for s in signals if s["coupled_to"]]
-    pair_text = "；".join(coupled[:3]) if coupled else "重点关注单峰对称性与位移特征区间"
     return {
         "1": f"先核对分子式 {formula}（不饱和度 IHD = {ihd}）与全谱 {len(signals)} 组真实实验信号：{sig_preview}。",
-        "2": f"结合位移特征区（芳香 6.5–8.8、烯烃 4.8–6.5、α-O/X 3.2–4.5、α-C=O/苄位 2.0–2.9 ppm）与偶合关系（{pair_text}）拆分结构片段。",
+        "2": "结合位移特征区（芳香 6.5–8.8、烯烃 4.8–6.5、α-O/X 3.2–4.5、α-C=O/苄位 2.0–2.9 ppm）与裂分规律拆分结构片段，不能仅凭相近的 J 值确定偶合伙伴。",
         "3": f"用 IHD = {ihd} 和残余原子核算器检验推断片段，对比候选分子 2D 键线式结构排除对称性或官能团不符的选项。",
         "4": f"完整解析（文献来源 DOI: {doi}）：分子式 {formula} (IHD = {ihd})，规范 SMILES 为 {canon}，全谱 {len(signals)} 组实验信号总氢数严格守恒。",
     }
@@ -101,14 +92,14 @@ def _build_hints(formula: str, ihd: float, signals: list[dict], canon: str, doi:
 def _build_steps(formula: str, ihd: float, signals: list[dict], canon: str, doi: str) -> list[str]:
     steps = [
         f"分子式 {formula} 的不饱和度 IHD = {ihd}（实验文献来源 DOI: {doi}）。",
-        f"全谱共 {len(signals)} 组经 RDKit 核验的真实实验信号，总氢积分严格守恒。",
+        f"文献共报告 {len(signals)} 组信号，总积分与 RDKit 计算的氢原子数一致。",
     ]
     for s in signals[:4]:
         j_str = f", J = {', '.join(str(x) for x in s['j_values_hz'])} Hz" if s["j_values_hz"] else ""
         steps.append(
             f"信号 {s['label']}：δ {s['ppm']:.2f} ppm ({s['integration']}H, {s['multiplicity_zh']}{j_str})。"
         )
-    steps.append(f"综合化学位移、积分与偶合关系，确证目标结构 SMILES：{canon}。")
+    steps.append(f"文献参考结构的 SMILES 为 {canon}。仅凭这份氢谱不一定能唯一确定结构或立体构型。")
     return steps
 
 
@@ -158,26 +149,21 @@ def stream_nmrexp_records(target_count: int, max_heavy_atoms: int, max_pages: in
                 if not elems.issubset(ALLOWED_ELEMENTS):
                     continue
 
-                freq_raw = str(row.get("NMR_frequency") or "400")
-                freq_digits = "".join(ch for ch in freq_raw if ch.isdigit())
-                # Records without a frequency are drawn at 400 MHz but labelled "频率未注明";
-                # records without a solvent are labelled "未注明" (never silently CDCl3 / 400 MHz).
-                freq_mhz = int(freq_digits) if freq_digits else 400
-                freq_short = f"{freq_mhz} MHz" if freq_digits else "频率未注明"
-                solvent = str(row.get("NMR_solvent") or "").strip()
-                if solvent.lower() in ("", "not_known", "unknown"):
-                    solvent = "未注明"
-                doi = _format_doi(str(row.get("Filename") or ""))
-
-                # Prepend header so parse_hnmr_string captures MHz and solvent cleanly
-                full_text = f"1H NMR ({freq_mhz} MHz, {solvent}) δ {shift_text}"
+                doi = _format_doi(row.get("Filename") or "")
+                if not doi:
+                    continue
+                freq = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(?:MHz)?", str(row.get("NMR_frequency") or "").strip(), re.I)
                 val = validate_nmrexp_entry(
                     smiles=smi,
-                    nmr_text=full_text,
-                    solvent=solvent,
-                    frequency_mhz=freq_mhz,
+                    nmr_text=shift_text,
+                    solvent=row.get("NMR_solvent"),
+                    frequency_mhz=float(freq[1]) if freq else None,
                     source_id=doi,
                 )
+                # The legacy database stores whole MHz only. Never truncate a reported value.
+                mhz = val.get("frequency_mhz")
+                if mhz is not None and (mhz <= 0 or not mhz.is_integer()):
+                    continue
                 if not val["valid"]:
                     continue
                 if not (2 <= len(val["signals"]) <= 7):
@@ -189,9 +175,9 @@ def stream_nmrexp_records(target_count: int, max_heavy_atoms: int, max_pages: in
                 seen_canon.add(canon)
                 val["heavy_atoms"] = heavy
                 val["doi"] = doi
-                val["solvent"] = solvent
-                val["freq_short"] = freq_short
-                val["freq_note"] = freq_short if freq_digits else "频率未注明（谱图按 400 MHz 绘制）"
+                val["solvent"] = val["solvent"] or "未注明"
+                val["frequency_mhz"] = int(mhz) if mhz is not None else None
+                val["freq_short"] = f"{int(mhz)} MHz" if mhz is not None else "频率未注明"
                 collected.append(val)
                 if len(collected) >= target_count:
                     break
@@ -255,6 +241,7 @@ def import_into_db(records: list[dict]) -> int:
             )
             kps = _infer_kps(signals, rec["degree_of_unsaturation"], difficulty)
             doi = rec["doi"]
+            solvent_label = rec["solvent"] if rec["solvent"] != "未注明" else "溶剂未注明"
 
             distractors = []
             seen_d = {canon}
@@ -297,7 +284,7 @@ def import_into_db(records: list[dict]) -> int:
             case = Case(
                 code=code,
                 title=f"【真实实验谱】{rec['formula']} ({rec['heavy_atoms']}重原子 · {len(signals)}组峰)",
-                subtitle=f"NMRexp 文献实测 · DOI: {doi} · {rec['freq_short']} · {rec['solvent'] if rec['solvent'] != '未注明' else '溶剂未注明'}",
+                subtitle=f"NMRexp 文献实测 · DOI: {doi} · {rec['freq_short']} · {solvent_label}",
                 difficulty=difficulty,
                 is_diagnostic=False,
                 formula=rec["formula"],
@@ -333,7 +320,7 @@ def import_into_db(records: list[dict]) -> int:
                 ppm_min=0.0,
                 ppm_max=ppm_max,
                 data_source_type="experimental_nmrexp",
-                data_source_note=f"真实实验谱图 · 来源：NMRexp (DOI: {doi}, {rec['freq_note']}, {rec['solvent']})",
+                data_source_note=f"真实实验谱图 · 来源：NMRexp (DOI: {doi}, {rec['freq_short']}, {solvent_label})",
             )
             db.add(spectrum)
             db.flush()

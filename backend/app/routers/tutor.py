@@ -4,11 +4,20 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Case, Student, TutorConversation
+from ..retired_cases import RETIRED_CODES
 from ..schemas import HintRequest, TutorChatRequest, TutorMessageOut
 from ..services.access import ensure_student_access, student_token_header
-from ..services.tutor_service import chat_with_tutor, generate_progressive_hint
+from ..services.spoiler_guard import SAFE_GUIDANCE, guard_reply
+from ..services.tutor_service import chat_with_tutor, generate_progressive_hint, revealed_case_ids
 
 router = APIRouter(prefix="/tutor", tags=["tutor"])
+
+
+def _active_case(db: Session, case_id: int) -> Case:
+    case = db.get(Case, case_id)
+    if not case or case.code in RETIRED_CODES:
+        raise HTTPException(status_code=404, detail="未找到该案件")
+    return case
 
 
 @router.post("/hint", response_model=TutorMessageOut)
@@ -21,9 +30,7 @@ def request_hint(
     if not student:
         raise HTTPException(status_code=404, detail="未找到该学生")
     ensure_student_access(db, student.id, token)
-    case = db.query(Case).filter(Case.id == req.case_id).first()
-    if not case:
-        raise HTTPException(status_code=404, detail="未找到该案件")
+    case = _active_case(db, req.case_id)
 
     msg = generate_progressive_hint(
         db=db,
@@ -49,9 +56,7 @@ def tutor_chat(
         raise HTTPException(status_code=404, detail="未找到该学生")
     ensure_student_access(db, student.id, token)
 
-    case = None
-    if req.case_id is not None:
-        case = db.query(Case).filter(Case.id == req.case_id).first()
+    case = _active_case(db, req.case_id) if req.case_id is not None else None
 
     user_msg, reply_msg = chat_with_tutor(
         db=db,
@@ -81,5 +86,22 @@ def get_tutor_history(
     q = db.query(TutorConversation).filter(TutorConversation.student_id == student_id)
     if case_id is not None:
         q = q.filter(TutorConversation.case_id == case_id)
-    messages = q.order_by(TutorConversation.created_at.asc()).limit(limit).all()
-    return {"messages": [TutorMessageOut.model_validate(m) for m in messages]}
+    messages = q.order_by(TutorConversation.created_at.asc(), TutorConversation.id.asc()).limit(limit).all()
+    # Older hints may still contain the answer. Recheck only response objects:
+    # preserve the student's text and the original stored conversation.
+    case_ids = {m.case_id for m in messages if m.role == "tutor" and m.case_id is not None}
+    revealed = revealed_case_ids(db, student_id, case_ids)
+    cases = {}
+    if case_ids:
+        targets = db.query(Case.id, Case.target_smiles, Case.target_name_zh, Case.target_name_en)
+        cases = {c.id: c for c in targets.filter(Case.id.in_(case_ids))}
+    result = []
+    for message in messages:
+        dto = TutorMessageOut.model_validate(message)
+        early_hint = message.message_type == "hint" and message.hint_level != 4
+        if message.role == "tutor" and message.case_id in cases and (early_hint or message.case_id not in revealed):
+            dto.content, dto.model_used = guard_reply(
+                dto.content, cases[message.case_id], SAFE_GUIDANCE, dto.model_used
+            )
+        result.append(dto)
+    return {"messages": result}

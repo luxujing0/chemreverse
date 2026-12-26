@@ -5,6 +5,11 @@ or launched directly from the student's Error Notebook.
 """
 from __future__ import annotations
 
+FIRST_ORDER_RULE = (
+    "一级谱中，若一组氢只与另一组 n 个彼此等价的氢以相同的 J 偶合，信号就裂分为 n+1 条线。"
+    "自身积分反映这组氢的相对数量。"
+)
+
 MICRO_LESSONS: dict[str, dict] = {
     "chemical_shift": {
         "kp_code": "chemical_shift",
@@ -39,7 +44,7 @@ MICRO_LESSONS: dict[str, dict] = {
     "multiplicity": {
         "kp_code": "multiplicity",
         "title": "微课特训 · 峰裂分与 n+1 规则避坑",
-        "core_rule": "一级谱中，某组信号的裂分峰数 = 相邻碳上非等价氢原子数 n + 1。记住口诀：「积分看自己，裂分看邻居」！",
+        "core_rule": FIRST_ORDER_RULE,
         "common_trap": "最常见误区是看到积分 2H 就误以为裂分为 2+1=3 重峰——其实 -CH2-CH3 中 2H 的邻居是 3 个甲基氢，所以裂分为 3+1=4 重峰 (q)！",
         "questions": [
             {
@@ -55,7 +60,7 @@ MICRO_LESSONS: dict[str, dict] = {
             },
             {
                 "id": "ml_mult_2",
-                "prompt": "某信号积分 2H 且呈四重峰 (q)，这说明它的相邻碳上连接了几个等价氢？",
+                "prompt": "在适用 n+1 规则的一级谱中，某信号积分 2H 且呈四重峰 (q)。参与裂分的等价邻氢有几个？",
                 "options": [
                     {"id": "a", "label": "2 个氢"},
                     {"id": "b", "label": "3 个氢 (如 -CH3)"},
@@ -69,30 +74,30 @@ MICRO_LESSONS: dict[str, dict] = {
     "spin_coupling": {
         "kp_code": "spin_coupling",
         "title": "微课特训 · 自旋偶合配对与 J 值追踪",
-        "core_rule": "相互偶合的两组信号必定拥有完全相等的偶合常数 J (Hz)。找到 J 值相同的两组峰，就等于在碳骨架上连起了一条相邻 C-C 键！",
+        "core_rule": "彼此偶合的两个核共享同一个 J 值。其他核的偶合常数也可能恰好相近，不能仅凭 J 值配对，还要核对裂分、积分和结构中的成键路径。",
         "common_trap": "忽略 J 值只看位移高低，容易把孤立单峰错误配对到邻近峰组。",
         "questions": [
             {
                 "id": "ml_sc_1",
-                "prompt": "谱图中有 A (δ 4.12, q, J=7.1 Hz)、B (δ 2.05, s) 和 C (δ 1.26, t, J=7.1 Hz)，哪两组信号属于同一自旋偶合体系？",
+                "prompt": "谱图中有 A (δ 4.12, 2H, q, J=7.1 Hz)、B (δ 2.05, 3H, s) 和 C (δ 1.26, 3H, t, J=7.1 Hz)，哪两组最可能属于同一乙基？",
                 "options": [
                     {"id": "a", "label": "A 与 B"},
                     {"id": "b", "label": "A 与 C"},
                     {"id": "c", "label": "B 与 C"},
                 ],
                 "correct_option": "b",
-                "explanation": "A 与 C 的偶合常数均为 7.1 Hz，且四重峰与三重峰互补，确证二者互偶合构成乙基。",
+                "explanation": "A 与 C 的 J 均为 7.1 Hz，2H 四重峰和 3H 三重峰的积分与裂分互相吻合，支持乙基的归属。",
             },
             {
                 "id": "ml_sc_2",
-                "prompt": "为什么单峰 (s) 不存在偶合伙伴？",
+                "prompt": "仅凭一个信号呈单峰 (s)，能得出什么结论？",
                 "options": [
-                    {"id": "a", "label": "相邻碳上没有非等价氢原子（或隔着氧/羰基/季碳）"},
-                    {"id": "b", "label": "因为仪器分辨率不够"},
-                    {"id": "c", "label": "因为积分一定是 1H"},
+                    {"id": "a", "label": "在当前条件下未分辨出裂分"},
+                    {"id": "b", "label": "它一定没有偶合伙伴"},
+                    {"id": "c", "label": "它的积分一定是 1H"},
                 ],
                 "correct_option": "a",
-                "explanation": "当相邻碳为季碳、羰基碳或隔着杂原子 O 时，n = 0，因此不发生邻位偶合，呈单峰。",
+                "explanation": "没有邻氢时常见单峰。即使存在偶合，较小的 J、谱线展宽或快速交换也可能使裂分无法分辨。",
             },
         ],
     },
@@ -117,7 +122,7 @@ MICRO_LESSONS: dict[str, dict] = {
                 "id": "ml_cc_2",
                 "prompt": "双二重峰 (dd) 与四重峰 (q) 虽然都有 4 条谱线，最直观的区别是？",
                 "options": [
-                    {"id": "a", "label": "dd 为 1:1:1:1 等高四线且有两个不同间距；q 为 1:3:3:1 且等间距"},
+                    {"id": "a", "label": "一级谱中 dd 的四线强度比为 1:1:1:1，q 为 1:3:3:1 且等间距"},
                     {"id": "b", "label": "dd 只出现在烷烃区"},
                     {"id": "c", "label": "q 的积分一定大于 dd"},
                 ],
@@ -159,19 +164,19 @@ MICRO_LESSONS: dict[str, dict] = {
     "exchangeable_protons": {
         "kp_code": "exchangeable_protons",
         "title": "微课特训 · 活泼氢与 D₂O 重水交换实验",
-        "core_rule": "连在 O 或 N 上的活泼氢（醇 -OH、酚 -OH、羧酸 -COOH、胺 -NH2）容易发生氢键与快速质子交换，常呈宽单峰 (br s)，加入 D₂O 振摇后会迅速交换为 -OD/-ND 而在 ¹H NMR 中消失！",
-        "common_trap": "忘记羧酸 -COOH (10.5–13.0 ppm) 与分子内氢键酚羟基 (10.5–12.0 ppm) 也会出现在极低场，误当成醛基 -CHO (9.5–10.2 ppm，不与 D₂O 交换！)。",
+        "core_rule": "醇、酚、羧酸和胺等的 O–H 或 N–H 可与 D₂O 交换，¹H 信号常会减弱或消失。交换程度受溶剂、温度、酸碱性和时间影响。仅凭峰宽不能判断是否发生交换。",
+        "common_trap": "羧酸和形成分子内氢键的酚羟基都可能出现在 10–13 ppm。仅凭低场位移与 D₂O 交换，难以区分二者，还需核对分子式和其他信号。",
         "questions": [
             {
                 "id": "ml_ex_1",
-                "prompt": "某未知物在 δ 11.4 ppm 出现 1H 宽单峰，加入一滴 D₂O 振摇后该峰完全消失，这最确凿地证明存在哪种官能团？",
+                "prompt": "某未知物在 δ 11.4 ppm 出现 1H 宽单峰，室温下加入一滴 D₂O 振摇后该峰消失。下列哪一项最符合这一现象？",
                 "options": [
                     {"id": "a", "label": "羧酸基 (-COOH)"},
                     {"id": "b", "label": "醛基 (-CHO)"},
                     {"id": "c", "label": "甲酸酯基 (H-C(=O)O-)"},
                 ],
                 "correct_option": "a",
-                "explanation": "醛基与甲酸酯的 C-H 键不发生重水交换；只有羧酸 -COOH 同时满足 10.5–13 ppm 超低场与 D₂O 振摇消失两大判据。",
+                "explanation": "在给出的三个选项中，羧酸 O–H 最符合。醛基与甲酸酯的甲酰氢在常规振摇条件下通常不交换。形成分子内氢键的酚羟基也可能出现类似现象，因此不能仅凭这一观察确认羧酸。",
             },
             {
                 "id": "ml_ex_2",

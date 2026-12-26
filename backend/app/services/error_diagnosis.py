@@ -5,6 +5,7 @@ and RDKit structure verification, distinguishing single slips from recurring gap
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 from sqlalchemy.orm import Session
@@ -12,6 +13,7 @@ from sqlalchemy.orm import Session
 from ..chemistry.validator import StructureVerificationResult
 from ..models import Attempt, Case, ErrorRecord, Signal
 from ..schemas import SignalAnalysisInput
+from .micro_lessons import FIRST_ORDER_RULE
 
 
 SHIFT_CATEGORY_LABELS = {
@@ -183,7 +185,8 @@ def diagnose_attempt(
             continue
 
         # Chemical shift category
-        if item.shift_category:
+        # A mixed envelope cannot be graded as a single chemical environment.
+        if item.shift_category and not (experimental and sig.shift_category == "overlap"):
             total_checks += 1
             evidenced_kps.add("chemical_shift")
             if shift_category_acceptable(item.shift_category, sig, experimental):
@@ -248,7 +251,7 @@ def diagnose_attempt(
                     and sig.integration == 3
                     and sig.multiplicity == "t"
                 ):
-                    extra_diag = " 你可能混淆了“自身积分氢数”与“相邻碳氢原子数 n”：n+1 规则中的 n 指的是邻碳上的等价氢数量，而非该组信号自身的积分！"
+                    extra_diag = " " + FIRST_ORDER_RULE
                 errors.append(
                     DiagnosedError(
                         knowledge_point_code="multiplicity",
@@ -263,7 +266,7 @@ def diagnose_attempt(
         # still awaiting human review, so they are recorded but not graded as right/wrong.
         if item.coupled_to_guess and experimental:
             correct_judgments.append(
-                f"信号 {sig.label} 的偶合配对已记录（实验题的偶合对象由 AI 依据结构核对、尚待人工复核，暂不计分；请用相等 J 值与相邻关系自行核对）。"
+                f"信号 {sig.label} 的偶合配对已记录（实验题的偶合对象由 AI 依据结构核对、尚待人工复核，暂不计分；请结合 J 值、裂分与成键路径核对）。"
             )
         elif item.coupled_to_guess:
             total_checks += 1
@@ -275,13 +278,17 @@ def diagnose_attempt(
                 correct_judgments.append(f"信号 {sig.label} 的自旋偶合配对判断准确（与 {', '.join(sig.coupled_to) or '无'} 偶合）。")
             else:
                 sev = _classify_severity(db, student_id, "spin_coupling", "coupling_error")
-                j_hint = f"（注意 J = {sig.j_values_hz[0]} Hz 的信号互为偶合对）" if sig.j_values_hz else "（该信号为单峰，不与其他信号偶合）"
+                if sig.j_values_hz:
+                    values = "、".join(map(str, sig.j_values_hz))
+                    j_hint = f"该峰的 J 为 {values} Hz。仅凭相近的 J 不能确定偶合伙伴。"
+                else:
+                    j_hint = "该峰未报告 J 值，不能据此排除偶合。"
                 errors.append(
                     DiagnosedError(
                         knowledge_point_code="spin_coupling",
                         error_type="coupling_error",
                         severity=sev,
-                        detail=f"信号 {sig.label} 的偶合对象判断有偏差：你选择了 {', '.join(sorted(given_set))}，请通过比较相同偶合常数 J 来配对。{j_hint}",
+                        detail=f"信号 {sig.label} 的偶合对象判断有偏差：你选择了 {', '.join(sorted(given_set))}。{j_hint}请核对裂分、积分与成键路径。",
                     )
                 )
                 kp_outcomes["spin_coupling"] = False
@@ -294,7 +301,9 @@ def diagnose_attempt(
         correct_judgments.append(
             f"已记录你选择的结构片段：{', '.join(selected_fragments)}（本题无人工片段标准答案，不计分）。"
         )
-    elif selected_fragments:
+    # ADV stores a shared palette, not a curated key. The attempt retains
+    # the notes without presenting a student's guesses as correct judgments.
+    elif selected_fragments and not case.code.startswith("ADV-"):
         expected_frags = set(case.expected_fragments)
         given_frags = set(selected_fragments)
         matched = expected_frags & given_frags
@@ -326,15 +335,21 @@ def diagnose_attempt(
 
     # 3. Natural-language reasoning misconception heuristic check
     if reasoning_text.strip():
-        rt = reasoning_text.lower()
-        if ("自身" in reasoning_text and "裂分" in reasoning_text) or ("2h所以三重" in rt):
+        # Require an explicit causal claim. A correct explanation can mention both
+        # 自身 and 裂分, or infer a triplet from two *neighboring* protons.
+        rt = "".join(reasoning_text.lower().split())
+        if re.search(
+            r"自身(?:有|含|积分(?:为|是)?)?\d+(?:个?氢|h)[，,]?"
+            r"(?:所以|因此|故)(?:会|应)?(?:裂分|[二三四五六七]重峰)",
+            rt,
+        ):
             sev = _classify_severity(db, student_id, "multiplicity", "concept_error")
             errors.append(
                 DiagnosedError(
                     knowledge_point_code="multiplicity",
                     error_type="concept_error",
                     severity=sev,
-                    detail="在你的推理说明中检测到概念混淆：峰裂分由“相邻碳上非等价氢原子数 n”决定 (n+1)，而不是由自身氢数决定。",
+                    detail="请区分自身积分和参与裂分的氢数。" + FIRST_ORDER_RULE,
                 )
             )
             kp_outcomes["multiplicity"] = False
@@ -354,6 +369,9 @@ def diagnose_attempt(
         err_type = "structure_error"
         if not verification.formula_match and verification.valid_smiles:
             detail = f"{verification.message} 请先确认所有信号积分之和与分子式 {case.formula} 一致。"
+        elif verification.stereo_only_mismatch:
+            primary_kp = "stereochemical_nmr"
+            detail = verification.message + " 普通非手性溶剂中的氢谱通常不能区分一对对映体。"
         elif verification.formula_match:
             detail = f"{verification.message} 你的分子式正确，说明主要差距在于官能团连接位置、对称性或取代模式判断。"
             if "aromatic_substitution" in case.knowledge_point_codes:
@@ -376,9 +394,15 @@ def diagnose_attempt(
         # Only knowledge points without independent sub-skill evidence fail with the final
         # structure. Sub-skills the student demonstrably got right (e.g. every multiplicity
         # correct) keep their own outcome instead of being penalised for the final answer.
-        for kp in case.knowledge_point_codes:
-            if kp not in evidenced_kps or kp == primary_kp:
-                kp_outcomes[kp] = False
+        if verification.stereo_only_mismatch:
+            # Matching connectivity rules out a general structure failure.
+            # Preserve separately assessed notes without grading unrelated topics.
+            kp_outcomes = {kp: passed for kp, passed in kp_outcomes.items() if kp in evidenced_kps or not passed}
+            kp_outcomes[primary_kp] = False
+        else:
+            for kp in case.knowledge_point_codes:
+                if kp not in evidenced_kps or kp == primary_kp:
+                    kp_outcomes[kp] = False
 
     process_score = round((passed_checks / max(total_checks, 1)) * 100.0, 1)
     return DiagnosisResult(

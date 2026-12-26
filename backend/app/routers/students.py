@@ -338,7 +338,11 @@ def get_dashboard(
     student = _get_student_or_404(db, student_id)
     mastery_list = _build_mastery_list(db, student_id)
     total_attempts, solved_cases = (
-        db.query(func.count(Attempt.id), func.count(Attempt.case_id.distinct()).filter(Attempt.is_correct))
+        db.query(
+            func.count(Attempt.id),
+            func.count(Attempt.case_id.distinct()).filter(Attempt.is_correct, Case.code.notin_(RETIRED_CODES)),
+        )
+        .join(Case, Case.id == Attempt.case_id)
         .filter(Attempt.student_id == student_id)
         .one()
     )

@@ -14,6 +14,8 @@ from sqlalchemy.orm import Session
 from ..models import Attempt, Case, ErrorRecord, KnowledgePoint, MasteryRecord, Student, TutorConversation
 from .error_diagnosis import DiagnosisResult
 from .llm_client import llm_client
+from .micro_lessons import FIRST_ORDER_RULE, get_micro_lesson
+from .carbon_spectra import carbon_spectrum
 from .provenance import redact_source_ids
 from .spoiler_guard import guard_reply
 
@@ -26,33 +28,27 @@ HINT_LEVEL_LABELS = {
 }
 
 
-def case_answer_revealed(db: Session, student_id: int, case_id: int) -> bool:
-    """True once the student has solved the case or been served the Level-4 walkthrough.
+def revealed_case_ids(db: Session, student_id: int, case_ids: set[int]) -> set[int]:
+    """Batch server-recorded solves and walkthroughs, independent of the history page."""
+    if not case_ids:
+        return set()
+    solved = db.query(Attempt.case_id).filter(
+        Attempt.student_id == student_id,
+        Attempt.case_id.in_(case_ids),
+        Attempt.is_correct.is_(True),
+    )
+    level4 = db.query(TutorConversation.case_id).filter(
+        TutorConversation.student_id == student_id,
+        TutorConversation.case_id.in_(case_ids),
+        TutorConversation.role == "tutor",
+        TutorConversation.message_type == "hint",
+        TutorConversation.hint_level == 4,
+    )
+    return {cid for cid, in solved.union(level4)}
 
-    Uses server-side records only, never a client-reported hint level.
-    """
-    solved = (
-        db.query(Attempt.id)
-        .filter(
-            Attempt.student_id == student_id,
-            Attempt.case_id == case_id,
-            Attempt.is_correct == True,  # noqa: E712
-        )
-        .first()
-    )
-    if solved is not None:
-        return True
-    level4 = (
-        db.query(TutorConversation.id)
-        .filter(
-            TutorConversation.student_id == student_id,
-            TutorConversation.case_id == case_id,
-            TutorConversation.message_type == "hint",
-            TutorConversation.hint_level >= 4,
-        )
-        .first()
-    )
-    return level4 is not None
+
+def case_answer_revealed(db: Session, student_id: int, case_id: int) -> bool:
+    return case_id in revealed_case_ids(db, student_id, {case_id})
 
 
 def served_hint_stats(db: Session, student_id: int, case_id: int) -> tuple[int, int]:
@@ -125,8 +121,18 @@ def generate_progressive_hint(
         for s in (case.spectrum.signals if case.spectrum else [])
     )
 
+    carbon = carbon_spectrum(case, revealed=False)
+    if carbon and hint_level >= 2:
+        shifts = carbon["shifts_ppm"]
+        signal_desc += f"；¹³C 实测位移（ppm）{shifts}"
+        if hint_level == 2:
+            base_hint += (
+                f" 另有 {len(shifts)} 个实测碳位移。比较各候选的碳环境数，"
+                "考虑对称与重叠，不要把碳谱线高当作积分。"
+            )
+
     if hint_level < 4:
-        spoiler_rule = "严禁直接说出目标分子的中文名、英文名或 SMILES！只按指定层级引导思考。"
+        spoiler_rule = "不得透露目标分子名称、SMILES、文献 DOI 或指定信号间的偶合配对。只按指定层级引导思考。"
     else:
         spoiler_rule = "现在学生请求第 4 级完整讲解，请清晰给出完整推导步骤、分子结构及每个信号的归属。"
 
@@ -275,13 +281,20 @@ def chat_with_tutor(
 
     # Smart deterministic pedagogical fallback based on question keywords
     q = message.lower()
-    if any(k in q for k in ["裂分", "n+1", "多重", "四重", "三重", "七重", "multiplicity"]):
+    if "单峰" in q or "singlet" in q:
+        fallback = (
+            "单峰表示当前条件下未分辨出裂分。除了缺少邻氢，小 J、谱线展宽或快速交换也可能造成这种现象。"
+            "请结合积分和结构检查可能的偶合路径。"
+        )
+    elif any(k in q for k in ["裂分", "n+1", "多重", "四重", "三重", "七重", "multiplicity"]):
         fallback = (
             "关于【峰裂分与 n+1 规则】：\n"
-            "1. 一级谱中，某组氢的裂分峰数 = **相邻碳上非等价氢原子数 n + 1**，与该组氢自身的积分个数无关！\n"
+            f"1. {FIRST_ORDER_RULE}\n"
             "2. 经典例子：乙基 `-CH2-CH3` 中，`-CH2-` 自身是 2H，但邻碳有 3 个氢，所以裂分为 3+1=4 重峰 (q)；`-CH3` 自身是 3H，邻碳有 2 个氢，所以裂分为 2+1=3 重峰 (t)。\n"
-            "3. 验证技巧：相互偶合的两组峰，其偶合常数 J (Hz) 必定相等。"
+            "3. 相近的 J 值不能单独证明偶合，还要核对积分、裂分和结构。"
         )
+    elif any(k in q for k in ["偶合", "耦合", "j 值", "j值", "coupling"]):
+        fallback = get_micro_lesson("spin_coupling")["core_rule"]
     elif any(k in q for k in ["位移", "ppm", "去屏蔽", "屏蔽", "shift"]):
         fallback = (
             "关于【化学位移 δ (ppm) 速记框架】：\n"

@@ -1,10 +1,13 @@
 """
 Verified pedagogical ¹H NMR knowledge graph and teaching cases.
-All spectra are explicitly labeled as simulated_pedagogical based on standard
-literature chemical shift & J-coupling tables (400 MHz, CDCl3).
+Simulations use reference shifts and J values. Literature peak lists are
+separately labeled experimental_nmrexp and keep their reported conditions.
 """
 import json
+from collections import defaultdict
 from pathlib import Path
+
+from sqlalchemy import update
 from sqlalchemy.orm import Session, joinedload
 
 from .models import Case, KnowledgePoint, MasteryRecord, Signal, Spectrum, Student
@@ -48,7 +51,7 @@ KNOWLEDGE_POINTS_SEED = [
         "name_en": "Multiplicity (n+1 Rule)",
         "level": 3,
         "order_index": 4,
-        "description": "掌握一级谱 n+1 规则，区分单峰(s)、二重峰(d)、三重峰(t)、四重峰(q)、七重峰(sept)与多重峰(m)，明确裂分由相邻非等价氢数决定而非自身积分。",
+        "description": "一级谱中，观测氢只与一组 n 个彼此等价的氢以相同 J 偶合时，可见 n+1 条谱线。积分反映该信号对应的氢数。",
         "prerequisites": ["integration"],
         "key_concepts": ["n+1 规则", "帕斯卡三角形峰强比", "区分自身积分与邻碳氢数"],
     },
@@ -58,7 +61,7 @@ KNOWLEDGE_POINTS_SEED = [
         "name_en": "Spin-Spin Coupling",
         "level": 3,
         "order_index": 5,
-        "description": "识别互相偶合的信号峰对，建立碳骨架上相邻碳原子的连接关系（如 -CH2-CH3、-CH(CH3)2）。",
+        "description": "结合积分、裂分与分子连接关系识别可能的偶合伙伴，区分同碳偕偶合、邻位偶合与长程偶合。",
         "prerequisites": ["multiplicity"],
         "key_concepts": ["三键邻位偶合 (³J)", "成对偶合关系匹配", "孤立自旋体系识别"],
     },
@@ -68,7 +71,7 @@ KNOWLEDGE_POINTS_SEED = [
         "name_en": "Coupling Constant",
         "level": 3,
         "order_index": 6,
-        "description": "利用相互偶合峰具有相同 J 值（Hz）这一核心判据配对信号，区分脂肪链(6-8 Hz)、芳香邻位(7-9 Hz)、烯烃顺反(³J_cis vs ³J_trans)与双二重峰 (dd)。",
+        "description": "同一对核共享一个偶合常数 J。不同核对也可能有相近的 J，配对时还需核对结构和裂分。比较芳香邻位偶合、烯烃顺反偶合与双二重峰 (dd)。",
         "prerequisites": ["spin_coupling"],
         "key_concepts": ["互偶合信号 J 值相等", "³J_trans > ³J_cis", "双二重峰 dd 偶合树"],
     },
@@ -580,7 +583,7 @@ CASES_SEED = [
         "solvent": "CDCl3",
         "frequency_mhz": 400,
         "known_clues": [
-            "分子式 C3H7Br，存在 1-溴丙烷与 2-溴丙烷两种同分异构体。",
+            "分子式 C3H7Br，请根据等价氢组数判断溴原子的位置。",
             "全谱仅出现 2 组信号，而非 3 组！",
             "高场 6H 信号为二重峰 (d)，低场 1H 信号为七重峰 (sept)，J = 6.7 Hz。",
         ],
@@ -644,7 +647,7 @@ CASES_SEED = [
     {
         "code": "CASE-07",
         "title": "酯键两端的碎片定位战",
-        "subtitle": "Level 4 · 区分乙酸乙酯与丙酸甲酯",
+        "subtitle": "Level 4 · 辨别乙基在酯键的哪一侧",
         "difficulty": 4,
         "is_diagnostic": False,
         "formula": "C4H8O2",
@@ -674,7 +677,7 @@ CASES_SEED = [
             "组合得乙酸乙酯 CH3COOCH2CH3。",
         ],
         "hints": {
-            "1": "先比较乙酸乙酯与丙酸甲酯：二者都有 1 个乙基和 1 个孤立甲基！差异在于哪一组峰出现在 4.12 ppm，哪一组出现在 2.05 ppm？",
+            "1": "找出乙基和孤立甲基。4.12 ppm 和 2.05 ppm 分别属于哪种氢环境？",
             "2": "复习【酯类化学位移】：直接连在酯氧原子上的质子 (-OCH2- 或 -OCH3) 会被大幅去屏蔽至 3.6–4.3 ppm；连在羰基碳上的质子在 2.0–2.4 ppm。",
             "3": "2H 四重峰在 4.12 ppm 说明是 -OCH2CH3，而 3H 单峰在 2.05 ppm 说明是 CH3C(=O)-。",
             "4": "完整解析：4.12 (2H, q) + 1.26 (3H, t) 为 -OCH2CH3，2.05 (3H, s) 为 CH3CO-，目标分子为乙酸乙酯 (CCOC(=O)C)。",
@@ -951,7 +954,7 @@ CASES_SEED = [
         "known_clues": [
             "分子式 C10H12O2，IHD = 5（苯环 + 酯羰基）。",
             "芳香区两组 2H 二重峰 (7.95 & 7.26 ppm, J=8.2 Hz) 指示对位双取代苯环。",
-            "挑战：区分“4-乙基苯甲酸甲酯”与“4-甲基苯甲酸乙酯”！",
+            "判断甲基与乙基分别连在芳环还是酯氧上。",
         ],
         "knowledge_point_codes": ["full_structure_elucidation", "integrated_analysis", "aromatic_substitution"],
         "target_name_zh": "4-乙基苯甲酸甲酯",
@@ -971,7 +974,7 @@ CASES_SEED = [
             "全信号回代完全一致，确证为 4-乙基苯甲酸甲酯。",
         ],
         "hints": {
-            "1": "对比前两个最接近的同分异构体（4-乙基苯甲酸甲酯 vs 4-甲基苯甲酸乙酯）：请重点查看 3.90 ppm (3H, s) 和 2.70 ppm (2H, q) 的位移！",
+            "1": "请比较 3.90 ppm (3H, s) 和 2.70 ppm (2H, q) 的位移！",
             "2": "复习【化学位移与片段定位】：酯氧连接的烷基 (-OCH3 或 -OCH2-) 在 3.8–4.4 ppm；而直接连在苯环上的苄位碳 (Ar-CH3 或 Ar-CH2-) 在 2.3–2.8 ppm。",
             "3": "3H 单峰在 3.90 ppm 说明连在酯氧上的是甲基 (-OCH3)；2H 四重峰在 2.70 ppm 说明连在苯环上的是乙基 (Ar-CH2CH3)。",
             "4": "完整解析：对位苯环 (7.95 & 7.26 ppm) 一端连 -COOCH3 (3.90 ppm, 3H s)，另一端连乙基 Ar-CH2CH3 (2.70 ppm 2H q + 1.25 ppm 3H t)，确证为 4-乙基苯甲酸甲酯。",
@@ -1061,7 +1064,7 @@ CASES_SEED = [
         "solvent": "CDCl3",
         "frequency_mhz": 400,
         "known_clues": [
-            "分子式 C2H6O，IHD = 0（乙醇或二甲醚）。",
+            "分子式 C2H6O，IHD = 0。判断是否存在可交换氢。",
             "加入一滴重水 (D2O) 振摇后，δ 2.61 ppm 处的 1H 宽单峰立即消失！",
             "其余两组信号满足 J = 7.0 Hz 的经典乙基配对。",
         ],
@@ -1392,7 +1395,7 @@ CASES_SEED = [
     {
         "code": "CASE-15",
         "title": "芳酯方向判定的综合实战",
-        "subtitle": "Level 5 · 区分苯甲酸乙酯与丙酸苯酯",
+        "subtitle": "Level 5 · 芳香酯的连接方式",
         "difficulty": 5,
         "is_diagnostic": False,
         "formula": "C9H10O2",
@@ -1401,7 +1404,7 @@ CASES_SEED = [
         "frequency_mhz": 400,
         "known_clues": [
             "分子式 C9H10O2，IHD = 5（单取代苯环 + 酯基）。",
-            "核心鉴别点：酯键的羰基碳连苯环（苯甲酸乙酯）还是氧原子连苯环（丙酸苯酯）？",
+            "苯环与酯键的羰基碳相连，还是与酯氧相连？",
             "请同时关注芳香 2H 位移 (8.05 ppm) 与脂肪 2H 四重峰位移 (4.38 ppm)！",
         ],
         "knowledge_point_codes": ["integrated_analysis", "full_structure_elucidation", "chemical_shift"],
@@ -1422,7 +1425,7 @@ CASES_SEED = [
             "双重位移证据完全一致，确证为苯甲酸乙酯。",
         ],
         "hints": {
-            "1": "对比苯甲酸乙酯与丙酸苯酯：两者的乙基 2H 四重峰一个连氧 (-OCH2-)，一个连羰基 (-COCH2-)，谱图中 4.38 ppm 属于哪一种？",
+            "1": "乙基中的亚甲基可以连氧 (-OCH2-)，也可以连羰基 (-COCH2-)。4.38 ppm 的 2H 四重峰更符合哪一种？",
             "2": "复习【酯类双侧位移判据】：-OCH2- 出现在 4.1–4.4 ppm；同时羰基直连苯环会使苯环邻位 2H 去屏蔽到 ~8.0 ppm。",
             "3": "8.05 ppm (Ar-H 邻位) + 4.38 ppm (-OCH2-) 双向印证为 Ph-C(=O)-OCH2CH3。",
             "4": "完整解析：单取代苯甲酰基 (8.05 2H d, 7.55 1H t, 7.44 2H t) 连乙氧基 (4.38 2H q, 1.39 3H t)，目标分子为苯甲酸乙酯。",
@@ -1955,11 +1958,11 @@ CASES_SEED = [
                     "multiplicity": "t",
                     "multiplicity_zh": "近似三重峰 (ddd/t)",
                     "j_values_hz": [7.8],
-                    "coupled_to": ["H-d", "H-e"],
+                    "coupled_to": ["H-b", "H-d", "H-e"],
                     "chemical_environment": "芳香氢 H-4",
                     "assignment_fragment": "ortho-C6H4-",
                     "shift_category": "aromatic",
-                    "explanation": "两侧各有一个邻位芳香氢，呈近似三重峰。",
+                    "explanation": "两侧邻位氢使信号接近三重峰，与 H-b 的小间位偶合未在此峰单独标出。",
                 },
                 {
                     "label": "H-d",
@@ -2302,7 +2305,7 @@ CASES_SEED = [
             "其余 3 个芳香氢为对称的 H-5 (1H, t, 7.15 ppm) 与 H-4/H-6 (2H, d, 6.96 ppm)，确证为间二甲苯。",
         ],
         "hints": {
-            "1": "比较邻/间/对三种二甲苯的芳香氢组数：对二甲苯有几组？间二甲苯中 2 号碳上的氢左右两侧都是甲基，它会裂分吗？",
+            "1": "比较两个甲基处于邻位、间位和对位时芳香氢的等价性。若某个芳香氢夹在两个甲基之间，还有邻位氢参与裂分吗？",
             "2": "复习【间位双取代特征】：1,3-双取代苯环的标志性信号就是夹在两取代基之间的 1H 孤立单峰（无邻位偶合）+ 1H 三重峰！",
             "3": "6H 甲基单峰 + 1H(t) + 1H(s) + 2H(d)：请判断两个甲基在苯环上的相对位置。",
             "4": "完整解析：芳香区 7.15 (1H, t) + 6.98 (1H, s) + 6.96 (2H, d) 配合 2.32 (6H, s) 双甲基，确证为间二甲苯 (Cc1cccc(C)c1)。",
@@ -2498,7 +2501,7 @@ CASES_SEED = [
             "δ 8.48 ppm 完美符合吡啶 α-氢（受环内电负性 sp² 氮原子强去屏蔽）的典型特征，确证为 4-甲基吡啶。",
         ],
         "hints": {
-            "1": "先看对称性：2-甲基吡啶、3-甲基吡啶、4-甲基吡啶中，哪一种只有两组对称的 2H 芳香二重峰？",
+            "1": "甲基分别处于吡啶环 2、3、4 位时，哪种连接方式能产生两组各 2H 的对称芳香信号？",
             "2": "复习【杂芳环位移】：吡啶环中紧邻氮原子的 α-氢通常移至极低场 δ 8.4–8.7 ppm，且 ³J_αβ 约为 5–6 Hz（小于苯环的 8 Hz）。",
             "3": "对称 4-取代吡啶环 (8.48 & 7.11 ppm, 各 2H d) + 2.35 ppm (3H, s) 甲基：对称性说明甲基位于吡啶环的哪个位置？",
             "4": "完整解析：8.48 (2H, d, α-H) 与 7.11 (2H, d, β-H) 构成对称 4-吡啶基，加上 2.35 (3H, s) 甲基，目标分子为 4-甲基吡啶 (Cc1ccncc1)。",
@@ -2743,7 +2746,7 @@ CASES_SEED = [
         "solvent": "CDCl3",
         "frequency_mhz": 400,
         "known_clues": [
-            "分子式 C3H7NO2，含强吸电子硝基 (-NO2)，区分 1-硝基丙烷与 2-硝基丙烷。",
+            "分子式 C3H7NO2，含强吸电子硝基 (-NO2)，请判断它连在端碳还是中间碳。",
             "全谱出现 3 组信号（2H + 2H + 3H），其中 δ 2.02 ppm 处为经典六重峰 (sextet, n=5)！",
             "提示：放大 δ 2.02 ppm 观察 1:5:10:10:5:1 六重峰，并在下方查看裂分树图解。",
         ],
@@ -2849,7 +2852,7 @@ CASES_SEED = [
         ],
         "hints": {
             "1": "先用【D₂O 振摇实验】锁定 11.15 ppm 的 -COOH；再看 2.35 ppm (3H, s)，它属于 -OCH3 还是 CH3-C(=O)-？",
-            "2": "复习【邻位 vs 对位双取代】：对位双取代苯环只有两组 2H 二重峰；这里芳香区有 4 组各 1H 信号，必为邻位双取代！",
+            "2": "芳香区的 4 组各 1H 信号可排除常见的对位对称结构。再看邻位偶合是否把四个氢连成连续序列，区分邻位与间位取代。",
             "3": "邻位双取代苯环 + 羧基 (-COOH, 11.15 ppm) + 乙酰氧基 (CH3COO-, 2.35 ppm)：两个取代基在苯环上处于什么相对位置？",
             "4": "完整解析：11.15 (-COOH) + 8.12/7.62/7.36/7.14 (邻位 4H 苯环) + 2.35 (3H s, -OAc)，目标分子为阿司匹林 (CC(=O)Oc1ccccc1C(=O)O)。",
         },
@@ -2892,11 +2895,11 @@ CASES_SEED = [
                     "multiplicity": "t",
                     "multiplicity_zh": "近似三重峰 (t)",
                     "j_values_hz": [7.8],
-                    "coupled_to": ["H-d", "H-e"],
+                    "coupled_to": ["H-b", "H-d", "H-e"],
                     "chemical_environment": "芳香氢 H-4",
                     "assignment_fragment": "ortho-C6H4-",
                     "shift_category": "aromatic",
-                    "explanation": "与两侧邻位芳香氢偶合呈近似三重峰。",
+                    "explanation": "两侧邻位氢使信号接近三重峰，与 H-b 的小间位偶合未在此峰单独标出。",
                 },
                 {
                     "label": "H-d",
@@ -2990,11 +2993,11 @@ CASES_SEED = [
                     "multiplicity": "s",
                     "multiplicity_zh": "宽单峰 (br s, D2O 交换)",
                     "j_values_hz": [],
-                    "coupled_to": [],
+                    "coupled_to": ["H-b"],
                     "chemical_environment": "吡咯环活泼氢 N-H",
                     "assignment_fragment": "2,5-pyrrole",
                     "shift_category": "exchangeable_amide",
-                    "explanation": "吡咯 N-H 受芳香环去屏蔽位于 7.49 ppm，呈宽单峰且可与 D₂O 交换。",
+                    "explanation": "吡咯 N-H 受芳香环去屏蔽位于 7.49 ppm，可与 D₂O 交换。宽单峰未显示精细裂分，和 H-b 的偶合是基于对侧双峰的教学推断。",
                 },
                 {
                     "label": "H-b",
@@ -3235,7 +3238,7 @@ CASES_SEED = [
     {
         "code": "CASE-34",
         "title": "【真实实验谱】氮杂芳环与苄醇型亚甲基解析",
-        "subtitle": "Level 5 · NMRexp 真实实验数据 (fairnmr500_022) · 3-取代吡啶 + 苄醇亚甲基",
+        "subtitle": "Level 5 · NMRexp 真实实验数据 (fairnmr500_022) · 吡啶取代位置与羟甲基",
         "difficulty": 5,
         "is_diagnostic": False,
         "formula": "C6H7NO",
@@ -3295,7 +3298,7 @@ CASES_SEED = [
                     "multiplicity": "m",
                     "multiplicity_zh": "多重峰 (1H)",
                     "j_values_hz": [],
-                    "coupled_to": ["H-c"],
+                    "coupled_to": [],
                     "chemical_environment": "吡啶环 γ-氢 (H-4)",
                     "assignment_fragment": "3-pyridyl",
                     "shift_category": "aromatic",
@@ -3308,7 +3311,7 @@ CASES_SEED = [
                     "multiplicity": "m",
                     "multiplicity_zh": "多重峰 (1H)",
                     "j_values_hz": [],
-                    "coupled_to": ["H-b"],
+                    "coupled_to": [],
                     "chemical_environment": "吡啶环 β-氢 (H-5)",
                     "assignment_fragment": "3-pyridyl",
                     "shift_category": "aromatic",
@@ -3492,12 +3495,10 @@ def seed_database(db: Session) -> None:
     all_cases_to_seed = list(CASES_SEED)
     nmrexp_snapshot = Path(__file__).resolve().parent / "data" / "nmrexp_imported.json"
     if nmrexp_snapshot.exists():
-        try:
-            extra_cases = json.loads(nmrexp_snapshot.read_text(encoding="utf-8"))
-            if isinstance(extra_cases, list):
-                all_cases_to_seed.extend(extra_cases)
-        except Exception:
-            pass
+        extra_cases = json.loads(nmrexp_snapshot.read_text(encoding="utf-8"))
+        if not isinstance(extra_cases, list) or not extra_cases:
+            raise ValueError("Expected a non-empty experimental case list in nmrexp_imported.json")
+        all_cases_to_seed.extend(extra_cases)
     all_cases_to_seed = [apply_pubchem_name(c) for c in all_cases_to_seed]
 
     # Join the one-to-one spectrum, then fetch signals in bounded batches. A
@@ -3506,6 +3507,17 @@ def seed_database(db: Session) -> None:
         c.code: c
         for c in db.query(Case).options(joinedload(Case.spectrum).selectinload(Spectrum.signals))
     }
+
+    # An ORM flush in primary-key order splits batches whenever the changed
+    # columns differ. Group identical UPDATE shapes across the entire snapshot.
+    updates = defaultdict(list)
+
+    def queue_update(row, source, fields=None):
+        columns = source.keys() if fields is None else fields
+        changes = {key: source[key] for key in columns if getattr(row, key) != source[key]}
+        if changes:
+            updates[type(row), frozenset(changes)].append({"id": row.id, **changes})
+
     for cdata in all_cases_to_seed:
         if cdata["code"] in RETIRED_CODES and cdata["code"] not in existing_cases:
             continue  # withdrawn case: data kept in the snapshot, not seeded (see retired_cases.py)
@@ -3513,38 +3525,31 @@ def seed_database(db: Session) -> None:
             # Keep already-seeded databases in sync with curated teaching content
             # (options, hints, solution text) without replacing IDs or student history.
             existing = existing_cases[cdata["code"]]
-            for field in (
+            queue_update(existing, cdata, (
                 "title", "subtitle", "candidate_options", "hints", "step_by_step_solution", "known_clues",
-                "target_name_zh", "target_name_en", "solvent", "frequency_mhz",
-            ):
-                if getattr(existing, field) != cdata[field]:
-                    setattr(existing, field, cdata[field])
+                "target_name_zh", "target_name_en", "solvent", "frequency_mhz", "knowledge_point_codes",
+            ))
             # Per-signal data follow the source too.  The measured values are included because the
             # snapshot is checked peak by peak against the NMRexp / FairNMR500 source records
             # (2026-12-17: J values the importer dropped, two replaced peak lists); a signal is
             # matched by label and never added or removed here.
             if existing.spectrum is not None:
                 spec_src = cdata["spectrum"]
-                spec_fields = {
+                queue_update(existing.spectrum, {
                     "solvent": cdata["solvent"],
                     "frequency_mhz": cdata["frequency_mhz"],
                     "data_source_note": spec_src["data_source_note"],
                     "ppm_max": spec_src["ppm_max"],
-                }
-                for field, value in spec_fields.items():
-                    if getattr(existing.spectrum, field) != value:
-                        setattr(existing.spectrum, field, value)
+                })
                 by_label = {s["label"]: s for s in spec_src["signals"]}
                 for sig in existing.spectrum.signals:
                     src = by_label.get(sig.label)
                     if src is None:
                         continue
-                    for field in (
+                    queue_update(sig, src, (
                         "ppm", "integration", "multiplicity", "multiplicity_zh", "j_values_hz",
                         "shift_category", "chemical_environment", "assignment_fragment", "explanation", "coupled_to",
-                    ):
-                        if getattr(sig, field) != src[field]:
-                            setattr(sig, field, src[field])
+                    ))
             continue
         spec_data = cdata["spectrum"]
         signals_data = spec_data["signals"]
@@ -3582,4 +3587,6 @@ def seed_database(db: Session) -> None:
         )
         db.add(case)
 
+    for (model, _), rows in updates.items():
+        db.execute(update(model), rows)
     db.commit()

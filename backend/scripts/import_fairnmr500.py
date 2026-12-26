@@ -4,28 +4,31 @@ from NMRexp (Hugging Face: dptech/FairNMR500).
 
 Usage:
     cd backend
-    .\.venv\Scripts\python.exe scripts/import_fairnmr500.py
+    ./.venv/Scripts/python.exe scripts/import_fairnmr500.py
 """
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import sys
 from pathlib import Path
 
 import httpx
 from rdkit import Chem
-from rdkit.Chem import rdMolDescriptors
 
 # Ensure backend/app is importable
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
-from app.chemistry.validator import calculate_ihd, canonicalize_smiles  # noqa: E402
+from app.chemistry.validator import canonicalize_smiles  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.models import Case, Signal, Spectrum  # noqa: E402
 from app.seed_data import seed_database  # noqa: E402
-from app.services.nmrexp_parser import MULTIPLICITY_ZH_MAP, validate_nmrexp_entry  # noqa: E402
+from app.services.nmrexp_parser import validate_nmrexp_entry  # noqa: E402
+from app.retired_cases import RETIRED_CODES  # noqa: E402
+from scripts.curation.source_fixes import ORIGINAL_DOI  # noqa: E402
+from scripts.import_paired_carbon import _peak_signature  # noqa: E402
 
 
 def _infer_kps(signals: list[dict], ihd: float, difficulty: int) -> list[str]:
@@ -78,17 +81,11 @@ def _build_hints(formula: str, ihd: float, signals: list[dict], target_smiles: s
     sig_preview = "、".join(
         f"δ {s['ppm']:.2f} ({s['integration']}H, {s['multiplicity']})" for s in signals[:4]
     )
-    coupled_pairs = [
-        f"{s['label']}↔{','.join(s['coupled_to'])}"
-        for s in signals
-        if s["coupled_to"]
-    ]
-    pair_text = "；".join(coupled_pairs[:3]) if coupled_pairs else "重点关注各单峰的对称等价性与化学位移区间"
     return {
         "1": f"先核对分子式 {formula}（不饱和度 IHD = {ihd}）与全谱 {len(signals)} 组信号：{sig_preview}。放大查看各组峰的裂分与积分比例。",
-        "2": f"结合位移区间判断官能团：芳香区 (6.5–8.8 ppm)、烯烃区 (4.8–6.5 ppm)、连杂原子 α-位 (3.2–4.5 ppm)、羰基 α-位/苄位 (2.0–2.9 ppm)。偶合线索：{pair_text}。",
+        "2": "结合位移区间判断官能团：芳香区 (6.5–8.8 ppm)、烯烃区 (4.8–6.5 ppm)、连杂原子 α-位 (3.2–4.5 ppm)、羰基 α-位/苄位 (2.0–2.9 ppm)。结合裂分与可能的邻接关系判断，不能仅凭相近的 J 值确定偶合伙伴。",
         "3": f"将推断出的关键片段代入 IHD = {ihd} 进行残余原子核算，并对比候选分子的 2D 键线式结构，排除对称性或信号组数不符的选项。",
-        "4": f"完整解析（来源 {source_id}）：分子式 {formula} (IHD = {ihd})，规范 SMILES 为 {target_smiles}。全部 {len(signals)} 组实验信号总氢数守恒且与目标结构拓扑一致。",
+        "4": f"完整解析（来源 {source_id}）：分子式 {formula} (IHD = {ihd})，规范 SMILES 为 {target_smiles}。全部 {len(signals)} 组实验信号积分和与分子式总氢数一致。",
     }
 
 
@@ -129,20 +126,22 @@ def fetch_clean_fairnmr500() -> list[dict]:
                 peaks = row.get("h_nmr_peaks") or []
                 if not (2 <= len(peaks) <= 6):
                     continue
+                source_id = row.get("id")
+                if not source_id and isinstance(row.get("fair_idx"), int):
+                    source_id = f"fairnmr500_{row['fair_idx']:03d}"
+                if not source_id:
+                    continue
                 val = validate_nmrexp_entry(
                     smiles=smi,
                     structured_peaks=peaks,
-                    solvent=row.get("solvent") or "CDCl3",
-                    # FairNMR500 records carry no spectrometer frequency: 400 MHz is only the
-                    # drawing frequency.  refine_nmrexp_snapshot.py adds the original paper's DOI
-                    # and frequency where an NMRexp record matches peak for peak.
-                    frequency_mhz=400,
-                    source_id=row.get("id") or f"fairnmr500_{row.get('fair_idx', offset)}",
+                    solvent=row.get("solvent"),
+                    source_id=source_id,
                 )
                 if not val["valid"]:
                     continue
+                val["solvent"] = val["solvent"] or "未注明"
                 val["heavy_atoms"] = heavy
-                val["fair_idx"] = row.get("fair_idx", offset)
+                val["fair_idx"] = row.get("fair_idx")
                 records.append(val)
 
     records.sort(key=lambda x: (x["heavy_atoms"], len(x["signals"]), x["source_id"]))
@@ -150,7 +149,33 @@ def fetch_clean_fairnmr500() -> list[dict]:
     return records
 
 
+def _verified_records(records: list[dict]) -> list[dict]:
+    """FairNMR500 lacks a DOI and frequency. Only reuse a curated, exact ¹H match."""
+    snapshot = BACKEND_DIR / "app" / "data" / "nmrexp_imported.json"
+    verified = {}
+    for case in json.loads(snapshot.read_text(encoding="utf-8")):
+        code = case["code"]
+        if code not in ORIGINAL_DOI or code in RETIRED_CODES:
+            continue
+        source = re.search(r"\bfairnmr500_\d+\b", case["spectrum"]["data_source_note"])
+        if source:
+            verified[source.group()] = case
+
+    matches = []
+    for rec in records:
+        case = verified.get(rec["source_id"])
+        if (case and canonicalize_smiles(case["target_smiles"]) == rec["canonical_smiles"]
+                and case["solvent"] == rec["solvent"]
+                and _peak_signature(case["spectrum"]["signals"]) == _peak_signature(rec["signals"])):
+            doi, mhz = ORIGINAL_DOI[case["code"]]
+            matches.append(dict(rec, doi=doi, frequency_mhz=mhz))
+    return matches
+
+
 def import_into_db(records: list[dict]) -> int:
+    matched = _verified_records(records)
+    print(f"FairNMR500: {len(matched)}/{len(records)} candidate lists match curated DOI records.")
+    records = matched
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
@@ -204,6 +229,8 @@ def import_into_db(records: list[dict]) -> int:
                 rec["formula"], rec["degree_of_unsaturation"], rec["solvent"], rec["source_id"]
             )
 
+            frequency = f"{rec['frequency_mhz']} MHz" if rec["frequency_mhz"] else "频率未注明"
+            solvent = rec["solvent"] if rec["solvent"] != "未注明" else "溶剂未注明"
             # Pick 3 distinct distractors closest in formula length / heavy atoms
             distractors = []
             seen_d = {canon}
@@ -249,7 +276,7 @@ def import_into_db(records: list[dict]) -> int:
             case = Case(
                 code=code,
                 title=title,
-                subtitle=subtitle,
+                subtitle=f"{subtitle} · {frequency}",
                 difficulty=difficulty,
                 is_diagnostic=False,
                 formula=rec["formula"],
@@ -285,7 +312,10 @@ def import_into_db(records: list[dict]) -> int:
                 ppm_min=0.0,
                 ppm_max=ppm_max,
                 data_source_type="experimental_nmrexp",
-                data_source_note=f"真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: {rec['source_id']}, {rec['solvent']})",
+                data_source_note=(
+                    f"真实实验谱图 · 来源：NMRexp / FairNMR500 (ID: {rec['source_id']}, {solvent})"
+                    f" · {frequency} · 文献来源 DOI: {rec['doi']}"
+                ),
             )
             db.add(spectrum)
             db.flush()

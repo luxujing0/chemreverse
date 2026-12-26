@@ -34,7 +34,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 from app.chemistry.isomers import flat_canonical_smiles, generate_isomer_distractors  # noqa: E402
 from app.chemistry.validator import canonicalize_smiles  # noqa: E402
-from app.services.nmrexp_parser import validate_nmrexp_entry  # noqa: E402
+from app.services.nmrexp_parser import parse_hnmr_string, validate_nmrexp_entry  # noqa: E402
 
 ALLOWED_ELEMENTS = {"C", "H", "O", "N", "F", "Cl", "Br", "S"}
 
@@ -42,11 +42,11 @@ SOLVENT_NORMALIZE = {
     "cdcl3": "CDCl3",
     "chloroform-d": "CDCl3",
     "dmso-d6": "DMSO-d6",
-    "dmso": "DMSO-d6",
     "cd3od": "CD3OD",
     "meod": "CD3OD",
     "methanol-d4": "CD3OD",
     "acetone-d6": "Acetone-d6",
+    "cd3cocd3": "CD3COCD3",
     "d2o": "D2O",
     "c6d6": "C6D6",
     "cd2cl2": "CD2Cl2",
@@ -54,7 +54,6 @@ SOLVENT_NORMALIZE = {
 }
 
 DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$")
-FREQ_RE = re.compile(r"\b(300|400|500|600|700|800)\s*MHz\b", re.IGNORECASE)
 
 
 def _format_doi(filename: str) -> str | None:
@@ -71,32 +70,22 @@ def _format_doi(filename: str) -> str | None:
 
 
 def _normalize_solvent(raw: str | None, shift_text: str) -> str | None:
-    cand = (raw or "").strip()
-    if cand and cand.lower() not in ("not_known", "unknown", "none", "n/a"):
-        low = cand.lower().replace(" ", "")
-        if low in SOLVENT_NORMALIZE:
-            return SOLVENT_NORMALIZE[low]
-        for k, v in SOLVENT_NORMALIZE.items():
-            if k in low:
-                return v
-    # Try extracting from NMR_shift_text header (e.g. "(400 MHz, CDCl3)")
-    low_txt = shift_text[:120].lower()
-    for k, v in SOLVENT_NORMALIZE.items():
-        if k in low_txt:
-            return v
-    return None
+    cand = (raw or "").strip().lower()
+    if cand in ("", "not_known", "unknown", "none", "n/a"):
+        cand = (parse_hnmr_string(shift_text)["solvent"] or "").lower()
+    # A mixture or an exchange note cannot stand in for a specified solvent.
+    return SOLVENT_NORMALIZE.get(cand.replace(" ", ""))
 
 
 def _extract_frequency(raw_freq, shift_text: str) -> int | None:
-    if isinstance(raw_freq, (int, float)) and 200 <= int(raw_freq) <= 900:
-        return int(raw_freq)
-    if isinstance(raw_freq, str):
-        m = re.search(r"(300|400|500|600|700|800)", raw_freq)
-        if m:
-            return int(m.group(1))
-    m = FREQ_RE.search(shift_text[:140])
-    if m:
-        return int(m.group(1))
+    raw = str(raw_freq or "").strip()
+    if raw.lower() in ("", "not_known", "unknown", "none", "n/a"):
+        value = parse_hnmr_string(shift_text)["frequency_mhz"]
+    else:
+        match = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(?:MHz)?", raw, re.IGNORECASE)
+        value = float(match[1]) if match else None
+    if value is not None and 200 <= value <= 900 and value.is_integer():
+        return int(value)
     return None
 
 
@@ -113,7 +102,7 @@ def _infer_kps(signals: list[dict], ihd: float, has_chiral: bool) -> list[str]:
     ):
         kps.append("exchangeable_protons")
     if has_chiral:
-        kps.append("stereochemistry_diastereotopic")
+        kps.append("stereochemical_nmr")
     kps.append("integrated_analysis")
     kps.append("full_structure_elucidation")
     return list(dict.fromkeys(kps))[:4]
@@ -123,11 +112,9 @@ def _build_hints(formula: str, ihd: float, signals: list[dict], canon: str, doi:
     sig_preview = "、".join(
         f"δ {s['ppm']:.2f} ({s['integration']}H, {s['multiplicity']})" for s in signals[:5]
     )
-    coupled = [f"{s['label']}↔{','.join(s['coupled_to'])}" for s in signals if s["coupled_to"]]
-    pair_text = "；".join(coupled[:4]) if coupled else "关注芳环/杂环取代模式与特征去屏蔽位点"
     return {
         "1": f"先核对分子式 {formula}（不饱和度 IHD = {ihd}）与全谱 {len(signals)} 组真实实验信号（前 5 组：{sig_preview}）。",
-        "2": f"结合高场/低场分区与偶合网络（{pair_text}）拆解分子骨架与取代基位置。",
+        "2": "结合化学位移、积分、裂分和可能的连接关系检查偶合伙伴。仅凭 J 值相近不能确认配对。",
         "3": f"利用 IHD = {ihd} 与各组积分守恒校验关键骨架，特别留意位置异构体之间的邻/间/对位或连接位点差异。",
         "4": f"完整解析（文献来源 DOI: {doi}）：分子式 {formula} (IHD = {ihd})，规范 SMILES 为 {canon}，全谱 {len(signals)} 组实测信号总氢数严格守恒。",
     }
@@ -136,14 +123,14 @@ def _build_hints(formula: str, ihd: float, signals: list[dict], canon: str, doi:
 def _build_steps(formula: str, ihd: float, signals: list[dict], canon: str, doi: str) -> list[str]:
     steps = [
         f"分子式 {formula} 的不饱和度 IHD = {ihd}（实测文献来源 DOI: {doi}）。",
-        f"全谱共 {len(signals)} 组经 RDKit 核验的真实实验信号，总氢积分与分子式严格守恒。",
+        f"文献共报告 {len(signals)} 组信号，总积分与 RDKit 计算的氢原子数一致。",
     ]
     for s in signals[:5]:
         j_str = f", J = {', '.join(str(x) for x in s['j_values_hz'])} Hz" if s["j_values_hz"] else ""
         steps.append(
             f"信号 {s['label']}：δ {s['ppm']:.2f} ppm ({s['integration']}H, {s['multiplicity_zh']}{j_str})。"
         )
-    steps.append(f"综合全部化学位移、积分与偶合常数关系，确证目标结构 SMILES：{canon}。")
+    steps.append(f"文献参考结构的 SMILES 为 {canon}。仅凭这份氢谱不一定能唯一确定结构或立体构型。")
     return steps
 
 
