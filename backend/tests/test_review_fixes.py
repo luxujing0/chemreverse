@@ -210,8 +210,9 @@ def test_wrong_structure_keeps_correct_subskill_evidence():
         by_code = {m["code"]: m for m in res["updated_mastery"]}
         # Every multiplicity was right: that sub-skill must not be penalised for the final answer
         assert by_code["multiplicity"]["delta"] >= 0
-        # The KP without independent evidence still carries the failure
-        assert by_code["spin_coupling"]["delta"] < 0
+        # A wrong halogen does not demonstrate a failure to pair protons or measure J.
+        assert set(by_code) == {"multiplicity"}
+        assert any(e["error_type"] == "structure_error" for e in res["errors"])
 
 
 # ---------- 5. Adaptive recommendation ----------

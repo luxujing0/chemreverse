@@ -116,6 +116,13 @@ class SignalAnalysisInput(BaseModel):
     integration_guess: Optional[int] = None
     multiplicity_guess: Optional[str] = None
     coupled_to_guess: list[str] = Field(default_factory=list)
+    # Legacy clients send [] even when a learner skipped this field.
+    no_resolved_partner: bool = Field(default=False, strict=True)
+
+
+class ReadingAnswer(BaseModel):
+    code: str = Field(min_length=1, max_length=48)
+    choice: int = Field(strict=True, ge=0)
 
 
 class AttemptSubmitRequest(BaseModel):
@@ -123,6 +130,7 @@ class AttemptSubmitRequest(BaseModel):
     submitted_smiles: Optional[str] = Field(default=None, max_length=500)
     submitted_option_id: Optional[str] = Field(default=None, max_length=64)
     connectivity_retry: Optional[str] = Field(default=None, min_length=32, max_length=32)
+    reading_answer: Optional[ReadingAnswer] = None
     signal_analyses: list[SignalAnalysisInput] = Field(default_factory=list, max_length=100)
     selected_fragments: list[str] = Field(default_factory=list)
     reasoning_text: str = ""
@@ -132,6 +140,15 @@ class AttemptSubmitRequest(BaseModel):
     max_hint_level: int = Field(default=0, ge=0, le=4)
     duration_seconds: int = Field(default=0, ge=0)
     events: list[dict[str, Any]] = Field(default_factory=list)
+
+    @field_validator("signal_analyses")
+    @classmethod
+    def _one_answer_per_peak(cls, notes: list[SignalAnalysisInput]) -> list[SignalAnalysisInput]:
+        if len({note.signal_label for note in notes}) != len(notes):
+            raise ValueError("同一峰组只能提交一份笔记")
+        if any(note.no_resolved_partner and note.coupled_to_guess for note in notes):
+            raise ValueError("已选择偶合伙伴时，不能同时选择未分辨出偶合伙伴")
+        return notes
 
     # Oversized payloads are trimmed rather than rejected so a long session never loses
     # the student's submission; the trimmed size still bounds storage and prompt cost.
@@ -146,11 +163,32 @@ class AttemptSubmitRequest(BaseModel):
         return (v or [])[-MAX_EVENTS:]
 
 
+ReviewField = Literal["shift_category", "integration_guess", "multiplicity_guess", "coupled_to_guess", "reading_answer"]
+
+
 class ErrorItemOut(BaseModel):
     knowledge_point_code: str
     error_type: str
     severity: str
     detail: str
+    signal_label: Optional[str] = None
+    review_field: Optional[ReviewField] = None
+    count_lines: bool = False
+
+
+class PracticeAssessment(BaseModel):
+    kind: Literal["first", "assisted", "retry", "correction", "walkthrough", "review"]
+    outcomes: dict[str, bool]
+    counted: list[str]
+    corrected: list[str]
+
+
+class ReadingFeedback(BaseModel):
+    code: str
+    choice: int
+    passed: bool
+    message: str
+    count_lines: bool
 
 
 class StereoReviewOut(BaseModel):
@@ -164,6 +202,9 @@ class AttemptResultOut(BaseModel):
     case_id: int
     is_correct: bool
     score: float
+    assessment: PracticeAssessment
+    observation_notes: list[str]
+    reading_feedback: Optional[ReadingFeedback] = None
     structure_verification: dict[str, Any]
     stereo_note: Optional[str] = None
     correct_judgments: list[str]

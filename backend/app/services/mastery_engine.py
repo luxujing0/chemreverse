@@ -12,7 +12,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
-from ..models import KnowledgePoint, MasteryRecord, Student
+from ..models import Attempt, Case, ErrorRecord, KnowledgePoint, MasteryRecord, Student
+from ..schemas import PracticeAssessment
 from .error_diagnosis import DiagnosisResult
 
 
@@ -38,21 +39,74 @@ def _review_interval_days(status: str) -> int:
     }.get(status, 3)
 
 
+def assess_practice(
+    db: Session, student_id: int, case: Case, diagnosis: DiagnosisResult, is_correct: bool, max_hint_level: int
+) -> PracticeAssessment:
+    """One observation per case and skill. Keep feedback on later tries, without reweighting it."""
+    outcomes = diagnosis.kp_outcomes
+    previous = db.query(Attempt.id, Attempt.is_correct, Attempt.diagnosis_summary).filter(
+        Attempt.student_id == student_id, Attempt.case_id == case.id,
+    ).order_by(Attempt.id).all()
+    if any(a.is_correct for a in previous):
+        kind = "review"
+    elif max_hint_level >= 4:
+        kind = "walkthrough"
+    elif previous:
+        kind = "correction" if is_correct else "retry"
+    else:
+        kind = "assisted" if max_hint_level else "first"
+
+    counted = []
+    corrected = []
+    if kind not in {"walkthrough", "review"}:
+        seen = set()
+        legacy_ids = []
+        for row in previous:
+            summary = row.diagnosis_summary or {}
+            if "assessed_kps" in summary:
+                seen.update(summary["assessed_kps"])
+            else:
+                # Legacy grading used all topic tags plus any off-topic errors.
+                seen.update(case.knowledge_point_codes or [])
+                legacy_ids.append(row.id)
+        if legacy_ids:
+            seen.update(code for code, in db.query(ErrorRecord.knowledge_point_code).filter(
+                ErrorRecord.attempt_id.in_(legacy_ids), ErrorRecord.student_id == student_id,
+            ))
+        counted = [kp for kp in outcomes if kp not in seen]
+
+    # A learner can also repair a note in a review. Acknowledge it without
+    # granting new credit or certifying it as an independent observation.
+    latest: dict[str, dict[str, bool]] = {}
+    for row in previous:
+        for kp, items in (row.diagnosis_summary or {}).get("observations", {}).items():
+            latest.setdefault(kp, {}).update(items)
+    for kp, items in diagnosis.observations.items():
+        # Answering a different question or deleting an error is not a correction.
+        outstanding = {key for key, passed in latest.get(kp, {}).items() if not passed}
+        if outstanding and outcomes[kp] and outstanding <= items.keys():
+            corrected.append(kp)
+    return PracticeAssessment(kind=kind, outcomes=outcomes, counted=counted, corrected=corrected)
+
+
 def update_mastery_from_attempt(
     db: Session,
     student: Student,
     diagnosis: DiagnosisResult,
+    assessment: PracticeAssessment,
     is_correct: bool,
     hints_used: int,
     max_hint_level: int,
 ) -> list[dict]:
     now = datetime.now(timezone.utc)
     updated_summary: list[dict] = []
+    if not assessment.counted:
+        return []
 
     kp_map = {
         kp.code: kp
         for kp in db.query(KnowledgePoint)
-        .filter(KnowledgePoint.code.in_(list(diagnosis.kp_outcomes.keys())))
+        .filter(KnowledgePoint.code.in_(assessment.counted))
         .all()
     }
 
@@ -71,7 +125,8 @@ def update_mastery_from_attempt(
     for err in diagnosis.errors:
         error_by_kp.setdefault(err.knowledge_point_code, []).append(err)
 
-    for kp_code, passed in diagnosis.kp_outcomes.items():
+    for kp_code in assessment.counted:
+        passed = assessment.outcomes[kp_code]
         kp = kp_map.get(kp_code)
         if not kp:
             continue
@@ -102,17 +157,14 @@ def update_mastery_from_attempt(
         hint_signal = min(1.0, (hints_used * 0.25) + (max_hint_level * 0.15))
         record.hint_dependency = round(0.7 * record.hint_dependency + 0.3 * hint_signal, 3)
 
-        if passed and is_correct:
+        if passed:
             record.correct_count += 1
             record.recent_error_streak = 0
-            # Independent solve yields strong gain; heavy hint usage yields modest gain
             base_gain = 0.18 * (1.0 - record.mastery_score * 0.45)
-            delta = max(0.03, base_gain - hint_penalty)
+            # A correct sub-skill counts even when the whole structure needs work.
+            delta = (max(0.03, base_gain - hint_penalty) if is_correct
+                     else max(0.01, 0.05 - hint_penalty * 0.5))
             record.mastery_score = min(0.98, round(record.mastery_score + delta, 3))
-        elif passed and not is_correct:
-            # Sub-skill was right even though final structure failed
-            delta = max(0.01, 0.05 - hint_penalty * 0.5)
-            record.mastery_score = min(0.95, round(record.mastery_score + delta, 3))
         else:
             record.recent_error_streak += 1
             kp_errors = error_by_kp.get(kp_code, [])
@@ -150,7 +202,6 @@ def update_mastery_from_attempt(
     )
     student.current_level = max(1, min(5, int(avg_mastery * 5) + 1))
     # XP for case attempts is awarded in services/gamification.submission_xp.
-    student.last_active_at = now
 
     return updated_summary
 

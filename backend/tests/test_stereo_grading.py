@@ -405,7 +405,19 @@ def test_stereo_learning_path_recommendations_and_results_use_the_same_evidence(
                 "student_id": sid, "submitted_smiles": case.target_smiles,
             }).json()
             gains = {r["code"] for r in res["updated_mastery"] if r["delta"] > 0}
-            assert (kp in gains) == (code in listed), code
+            # The optional CASE-25 question tests diastereotopy. Just drawing
+            # the constitution cannot demonstrate that the CH2 protons differ.
+            assert (kp in gains) == (code in listed and code != "CASE-25"), code
+            if code == "CASE-25":
+                from app.services.reading_checks import reading_check
+                check = reading_check(case)
+                assert check.knowledge_point_code == kp
+                other = client.post("/api/students", json={"display_name": "非对映异位氢"}).json()["id"]
+                answer = client.post(url + "/submit", json={
+                    "student_id": other, "submitted_smiles": case.target_smiles,
+                    "reading_answer": {"code": check.code, "choice": check.answer},
+                }).json()
+                assert kp in {r["code"] for r in answer["updated_mastery"] if r["delta"] > 0}
             recommended = client.get("/api/cases/recommend", params={"student_id": sid, "focus_kp": kp}).json()
             assert recommended["case_code"] in listed
 

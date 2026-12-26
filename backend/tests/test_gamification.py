@@ -107,6 +107,44 @@ def test_xp_is_paid_once_per_case_and_achievements_unlock():
         assert dash["student"]["streak_days"] == 1 and dash["game"]["rank"]["title"]
 
 
+def test_walkthrough_and_repeat_cannot_unlock_independent_achievements():
+    with TestClient(app) as client:
+        sid = _student(client, "walkthrough")
+        with SessionLocal() as db:
+            case = db.query(Case).filter(Case.code == "CASE-01").one()
+            case_id, target = case.id, case.target_smiles
+        hint = client.post("/api/tutor/hint", json={"student_id": sid, "case_id": case_id, "hint_level": 4})
+        assert hint.status_code == 200, hint.text
+        first = _submit(client, sid, case_id, target)["reward"]
+        assert first["first_solve"] and first["no_hint_bonus"] == 0
+        assert not {"no_hint", "sketcher"} & {a["code"] for a in first["new_achievements"]}
+        repeat = _submit(client, sid, case_id, target)["reward"]
+        assert repeat["xp_gained"] == g.XP_REPEAT_SOLVE
+        with SessionLocal() as db:
+            assert not {"no_hint", "sketcher"} & g.unlocked_codes(db, sid)
+
+
+def test_first_solve_method_is_per_case_and_lower_hints_still_allow_drawing():
+    with TestClient(app) as client, SessionLocal() as db:
+        sid = _student(client, "methods")
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+        def solve(code, level, option=None):
+            case = db.query(Case).filter(Case.code == code).one()
+            db.add(Attempt(student_id=sid, case_id=case.id, is_correct=True, created_at=now,
+                           submitted_option_id=option, submitted_smiles=case.target_smiles,
+                           hints_used=int(level > 0), max_hint_level=level))
+            db.flush()
+            return g.unlocked_codes(db, sid) & {"no_hint", "sketcher"}
+
+        assert solve("CASE-04", 4) == set()
+        assert solve("CASE-04", 0) == set()
+        assert solve("CASE-01", 1, "card") == set()
+        assert solve("CASE-01", 0) == set()  # same timestamp, later attempt ID
+        assert solve("CASE-02", 3) == {"sketcher"}
+        assert solve("CASE-03", 0, "card") == {"sketcher", "no_hint"}
+
+
 def test_daily_challenge_pays_bonus_and_hides_source_ids():
     with TestClient(app) as client:
         sid = _student(client, "daily")

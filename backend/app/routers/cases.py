@@ -1,8 +1,9 @@
 import base64
 import hashlib
+from datetime import datetime, timezone
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func
+from sqlalchemy import func, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -10,12 +11,13 @@ from ..chemistry import validator
 from ..database import get_db
 from ..models import Attempt, Case, ErrorRecord, ReasoningEvent, Spectrum, SpectrumReport, Student
 from ..schemas import AttemptResultOut, AttemptSubmitRequest, ErrorItemOut, SignalOut, StereoReviewOut
-from ..services.adaptive_engine import recommend_next_case
+from ..services.adaptive_engine import graded_action, recommend_next_case
 from ..services.carbon_spectra import carbon_spectrum, has_carbon
 from ..services.error_diagnosis import diagnose_attempt
 from ..services import gamification
-from ..services.mastery_engine import update_mastery_from_attempt
-from ..services.provenance import d2o_simulation_labels, public_case_texts, redact_source_ids
+from ..services.mastery_engine import assess_practice, update_mastery_from_attempt
+from ..services.provenance import d2o_simulation_labels, practice_subtitle, practice_title, public_case_texts
+from ..services.reading_checks import reading_check
 from ..services.stereo_grading import (
     ALKENE_PAIRS, RETRY_MESSAGE, allows_connectivity_only, allows_single_center, assessed_topics, consume_retry,
     offer_retry, pending_stereo, review_note,
@@ -94,9 +96,9 @@ def list_cases(
         summary["attempts_count"] = row.attempts_count or 0
         summary["knowledge_point_codes"] = assessed_topics(row)
         summary["data_source_type"] = row.data_source_type or "simulated_pedagogical"
-        if row.data_source_type == "experimental_nmrexp" and not summary["solved"]:
-            summary["title"] = redact_source_ids(row.title)
-            summary["subtitle"] = redact_source_ids(row.subtitle)
+        if not summary["solved"]:
+            summary["title"] = practice_title(row.code, row.title)
+            summary["subtitle"] = practice_subtitle(row)
         summary["has_carbon"] = has_carbon(row.code, row.data_source_type, row.solvent, row.frequency_mhz)
         cases.append(summary)
     return {"cases": cases}
@@ -166,6 +168,7 @@ def _previous_variant(db: Session, case: Case, attempt: Attempt | None) -> dict 
 def get_case_detail(
     case_id: int,
     student_id: int = Query(1),
+    focus_kp: Optional[str] = Query(None, max_length=64),
     db: Session = Depends(get_db),
     token: Optional[str] = Depends(student_token_header),
 ):
@@ -221,6 +224,11 @@ def get_case_detail(
         merged, key=lambda f: hashlib.sha256(f"{case.code}|{f}".encode("utf-8")).hexdigest()
     )
     texts = public_case_texts(case, revealed=revealed)
+    check = reading_check(case)
+    topics = assessed_topics(case)
+    action = None
+    if focus_kp and not revealed and (not check or check.knowledge_point_code != focus_kp):
+        action = graded_action(focus_kp, topics, case)
 
     return {
         "id": case.id,
@@ -235,12 +243,15 @@ def get_case_detail(
         "frequency_mhz": case.frequency_mhz,
         "known_clues": texts["known_clues"],
         "source_revealed": texts["source_revealed"],
-        "knowledge_point_codes": assessed_topics(case),
+        "knowledge_point_codes": topics,
+        "practice_action": action,
         "candidate_options": _structure_cards(case),
+        "reading_check": check.public() if check else None,
         "available_fragments": frag_choices,
         "carbon_spectrum": carbon_spectrum(case, revealed=revealed),
         # Re-open the review after a reload or a server-logged level 4 walkthrough.
         "review": {
+            "reading_solution": {"answer": check.answer, "explanation": check.explanation} if check else None,
             "stereo_note": review_note(case),
             "previous_variant": _previous_variant(db, case, last_solve),
             "target_name_zh": case.target_name_zh,
@@ -282,20 +293,31 @@ def submit_case_attempt(
 
     if not validator.RDKIT_AVAILABLE:
         raise HTTPException(503, "RDKit 暂不可用，本次提交未计分")
+    check = reading_check(case)
+    if req.reading_answer and (
+        not check or req.reading_answer.code != check.code or req.reading_answer.choice >= len(check.options)
+    ):
+        raise HTTPException(409, "读谱练习或选项已更新。请刷新题目后重试，本次未计分。")
     optional_center = allows_single_center(case)
     # Resolve SMILES from either direct input or selected candidate option
-    submitted_smiles = req.submitted_smiles
+    submitted_smiles = (req.submitted_smiles or "").strip()
+    if submitted_smiles and req.submitted_option_id:
+        raise HTTPException(422, "请只提交一种结构。候选卡和自定义输入不能同时提交，本次未计分。")
     if not submitted_smiles and req.submitted_option_id:
         for opt in case.candidate_options or []:
             if req.submitted_option_id in (option_handle(case.code, opt["id"]), opt["id"]):
                 submitted_smiles = _card_smiles(opt["smiles"], optional_center)
                 break
+        else:
+            raise HTTPException(422, "候选结构已失效，请重新选择。本次未计分。")
 
     # 1. Deterministic RDKit chemical structure verification
     verification = validator.verify_structure(
         submitted_smiles, case.target_smiles, allow_single_center=optional_center,
         allow_connectivity_only=bool(req.connectivity_retry) and allows_connectivity_only(case),
     )
+    if not verification.valid_smiles:
+        raise HTTPException(422, "无法解析提交的结构。请检查原子价键、括号和环编号后重试，本次未计分。")
     # A mapped export can exceed the original PostgreSQL column even for a
     # small molecule. Preserve its full text privately without truncating a bond.
     stored_smiles = submitted_smiles
@@ -327,6 +349,15 @@ def submit_case_attempt(
     is_correct = verification.accepted
     connectivity_only = is_correct and allows_connectivity_only(case)
 
+    # Serialize the read/modify/write of first solves and skill evidence on
+    # Postgres and SQLite (which ignores SELECT FOR UPDATE). Read XP again
+    # after acquiring the lock in case a concurrent tab just committed.
+    db.execute(update(Student).where(Student.id == student.id).values(last_active_at=datetime.now(timezone.utc)))
+    db.refresh(student)
+    hints_used, max_hint_level = served_hint_stats(db, student.id, case.id)
+    # A solve resets the episode's hint count, but never relocks the review.
+    reveal_answer = is_correct or max_hint_level == 4 or case_answer_revealed(db, student.id, case.id)
+
     # 2. Process-level error diagnosis
     diagnosis = diagnose_attempt(
         db=db,
@@ -338,10 +369,12 @@ def submit_case_attempt(
         reasoning_text=req.reasoning_text,
         verification=verification,
         from_card=bool(req.submitted_option_id),
+        check=check,
+        answer=req.reading_answer,
+        revealed=reveal_answer,
     )
 
-    # Hint usage comes from the server's own hint log, not from the request body.
-    hints_used, max_hint_level = served_hint_stats(db, student.id, case.id)
+    assessment = assess_practice(db, student.id, case, diagnosis, is_correct, max_hint_level)
 
     # 3. Persist Attempt & ReasoningEvents & ErrorRecords
     attempt = Attempt(
@@ -361,6 +394,9 @@ def submit_case_attempt(
             **({"original_smiles": submitted_smiles} if stored_smiles != submitted_smiles else {}),
             "match_kind": verification.match_kind,
             "assessed_kps": list(diagnosis.kp_outcomes),
+            "assessment": assessment.model_dump(),
+            "observations": diagnosis.observations,
+            **({"reading_answer": req.reading_answer.model_dump()} if req.reading_answer else {}),
             "correct_judgments": diagnosis.correct_judgments,
             "error_count": len(diagnosis.errors),
         },
@@ -397,6 +433,7 @@ def submit_case_attempt(
         db=db,
         student=student,
         diagnosis=diagnosis,
+        assessment=assessment,
         is_correct=is_correct,
         hints_used=hints_used,
         max_hint_level=max_hint_level,
@@ -440,17 +477,21 @@ def submit_case_attempt(
     db.commit()
 
     # 6. Recommend next adaptive case
-    recommended = recommend_next_case(db, student_id=student.id, exclude_case_id=case.id)
-
-    # Only reveal full solution & target answer if solved, or if the server actually served
-    # this student the Level-4 walkthrough. The client-reported max_hint_level is not trusted.
-    reveal_answer = is_correct or case_answer_revealed(db, student.id, case.id)
+    transfer = next((kp for kp, passed in assessment.outcomes.items() if not passed), None)
+    if not transfer and assessment.corrected:
+        transfer = assessment.corrected[0]
+    recommended = recommend_next_case(
+        db, student_id=student.id, exclude_case_id=case.id, transfer_kp_code=transfer,
+    )
 
     return AttemptResultOut(
         attempt_id=attempt.id,
         case_id=case.id,
         is_correct=is_correct,
         score=diagnosis.process_score,
+        assessment=assessment,
+        reading_feedback=diagnosis.reading_feedback,
+        observation_notes=diagnosis.observation_notes,
         stereo_note=stereo_note if reveal_answer else None,
         structure_verification={
             "valid_smiles": verification.valid_smiles,
@@ -471,6 +512,9 @@ def submit_case_attempt(
                 error_type=e.error_type,
                 severity=e.severity,
                 detail=e.detail,
+                signal_label=e.signal_label,
+                review_field=e.review_field,
+                count_lines=e.count_lines,
             )
             for e in diagnosis.errors
         ],

@@ -13,6 +13,7 @@ from typing import Optional
 
 from ..chemistry import validator
 from ..models import Case
+from .practice_stems import STEMS
 
 # "DOI: 10.1021/ol101907k" (until whitespace, comma, middle dot or closing bracket)
 _DOI_RE = re.compile(r"\s*(?:·\s*)?(?:文献来源\s*)?DOI:\s*10\.[^\s,，·)）]+")
@@ -44,6 +45,17 @@ def redact_source_ids(text: Optional[str]) -> Optional[str]:
     return out.strip()
 
 
+def practice_title(code: str, title: str) -> str:
+    """The original teaching title sometimes states the answer to the reading check."""
+    return STEMS[code][0] if code in STEMS else redact_source_ids(title)
+
+
+def practice_subtitle(case) -> str:
+    if case.code in STEMS:
+        return f"Level {case.difficulty} · 教学模拟谱"
+    return redact_source_ids(case.subtitle)
+
+
 def _generic_note(case: Case) -> str:
     spec = case.spectrum
     freq = getattr(spec, "frequency_mhz", None) or case.frequency_mhz
@@ -62,6 +74,14 @@ def public_case_texts(case: Case, revealed: bool) -> dict:
             "subtitle": case.subtitle,
             "known_clues": case.known_clues or [],
             "data_source_note": note,
+            "source_revealed": True,
+        }
+    if case.code in STEMS and not is_experimental(case):
+        return {
+            "title": practice_title(case.code, case.title),
+            "subtitle": practice_subtitle(case),
+            "known_clues": [STEMS[case.code][1]],
+            "data_source_note": _generic_note(case),
             "source_revealed": True,
         }
     if not is_experimental(case):

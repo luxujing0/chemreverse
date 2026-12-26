@@ -102,6 +102,20 @@ def calculate_ihd(smiles: str) -> Optional[float]:
     return round(ihd, 1)
 
 
+def editable_mol_block(smiles: str) -> Optional[str]:
+    """Give the sketcher coordinates and stereobonds for the learner's own input."""
+    if not RDKIT_AVAILABLE:
+        return None
+    try:
+        mol = Chem.MolFromSmiles(smiles)
+        if mol is None or mol.GetNumAtoms() > 999:
+            return None
+        return Chem.MolToMolBlock(mol)
+    except (ValueError, RuntimeError):
+        # A failed drawing export should never invalidate the SMILES or its grade.
+        return None
+
+
 def render_smiles_svg(smiles: str, width: int = 240, height: int = 150) -> Optional[str]:
     """Render a dark-theme laboratory-grade 2D skeletal SVG using RDKit."""
     if not RDKIT_AVAILABLE or not smiles or not smiles.strip():

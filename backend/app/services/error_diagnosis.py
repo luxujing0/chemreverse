@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any
 from sqlalchemy.orm import Session
 
-from ..chemistry.validator import StructureVerificationResult
+from ..chemistry.validator import StructureVerificationResult, canonicalize_smiles, get_molecular_formula
 from ..models import Attempt, Case, ErrorRecord, Signal
-from ..schemas import SignalAnalysisInput
+from ..schemas import ReadingAnswer, ReadingFeedback, ReviewField, SignalAnalysisInput
+from .reading_checks import ReadingCheck, supports_line_count
 from .micro_lessons import FIRST_ORDER_RULE
 from .nmrexp_parser import FOLDED_MULTIPLETS, is_broad_singlet
 from .stereo_grading import ALKENE_PAIRS, STEREO_KP, assessed_topics, cards_test_geometry, pending_stereo
@@ -86,13 +86,28 @@ def multiplicity_matches(guess: str, sig) -> bool:
     return False
 
 
-def shift_category_acceptable(given: str, sig, experimental: bool) -> bool:
-    if given == sig.shift_category:
-        return True
-    if not experimental:
-        return False
-    lo, hi = SHIFT_CATEGORY_PPM.get(given, (None, None))
-    return lo is not None and lo <= sig.ppm <= hi
+# These constraints can rule an assignment out, never confirm an assignment.
+_REQUIRED_ELEMENTS = {
+    "alpha_oxygen": {"O"}, "alpha_carbonyl": {"O"}, "alpha_nitrogen": {"N"},
+    "alpha_sulfur": {"S"}, "alpha_halogen": {"F", "Cl", "Br", "I"},
+    "exchangeable_amine": {"N", "O"}, "exchangeable_amide": {"N", "O"},
+    "imine": {"N"}, "exchangeable_acid": {"O"}, "formate_aldehyde": {"O"},
+}
+
+
+def _experimental_shift_note(formula: str, sig: Signal, guess: str) -> str:
+    elements = set(re.findall(r"[A-Z][a-z]?", formula))
+    required = _REQUIRED_ELEMENTS.get(guess)
+    window = SHIFT_CATEGORY_PPM.get(guess)
+    if required and elements.isdisjoint(required):
+        message = f"分子式 {formula} 不含该环境需要的元素（{' 或 '.join(sorted(required))}）。请先检查元素组成。"
+    elif sig.shift_category == "overlap":
+        message = "此处有信号重叠，不能把整组峰归为一种环境。"
+    elif window and not window[0] <= sig.ppm <= window[1]:
+        message = "这组峰偏离所选环境的常见范围。请结合取代基、溶剂及其他峰交叉核对。"
+    else:
+        message = "仅凭位移区间不能确定归属，请结合积分和局部化学环境核对。"
+    return f"{sig.label} 位移笔记暂不计分。{message}"
 
 
 @dataclass
@@ -101,6 +116,9 @@ class DiagnosedError:
     error_type: str
     severity: str  # slip | recurring_gap
     detail: str
+    signal_label: str | None = None
+    review_field: ReviewField | None = None
+    count_lines: bool = False
 
 
 @dataclass
@@ -108,7 +126,13 @@ class DiagnosisResult:
     correct_judgments: list[str]
     errors: list[DiagnosedError]
     process_score: float  # 0..100
-    kp_outcomes: dict[str, bool]  # kp_code -> passed in this attempt
+    observations: dict[str, dict[str, bool]]  # skill -> specific prompt or peak -> passed
+    observation_notes: list[str]
+    reading_feedback: ReadingFeedback | None = None
+
+    @property
+    def kp_outcomes(self) -> dict[str, bool]:
+        return {kp: all(items.values()) for kp, items in self.observations.items()}
 
 
 # Only errors from the student's most recent attempts count towards a
@@ -117,7 +141,7 @@ class DiagnosisResult:
 RECURRING_WINDOW = 5
 
 
-def _classify_severity(db: Session, student_id: int, kp_code: str, error_type: str) -> str:
+def _classify_severity(db: Session, student_id: int, case_id: int, kp_code: str, error_type: str) -> str:
     """Distinguish a one-off slip from a recurring knowledge gap.
 
     Recurring = the same (knowledge point, error type) was already made within
@@ -125,7 +149,8 @@ def _classify_severity(db: Session, student_id: int, kp_code: str, error_type: s
     an attempt that exercised this knowledge point without repeating the error.
     """
     recent = (
-        db.query(Attempt)
+        db.query(Attempt.id, Attempt.case_id, Attempt.diagnosis_summary, Case.knowledge_point_codes)
+        .join(Case, Attempt.case_id == Case.id)
         .filter(Attempt.student_id == student_id)
         .order_by(Attempt.created_at.desc(), Attempt.id.desc())
         .limit(RECURRING_WINDOW)
@@ -150,14 +175,22 @@ def _classify_severity(db: Session, student_id: int, kp_code: str, error_type: s
     # recent is newest-first: attempts before the latest matching error are
     # the ones that came *after* it in time.
     for att in recent:
+        summary = att.diagnosis_summary or {}
+        assessment = summary.get("assessment")
+        if att.case_id != case_id and assessment:
+            # Repeated mistakes can guide the current exercise. Only counted
+            # observations and real corrections carry over to a new exercise.
+            if assessment["kind"] in {"walkthrough", "review"}:
+                continue
+            if kp_code in assessment["corrected"]:
+                return "slip"
+            if kp_code not in assessment["counted"]:
+                continue
         if att.id in errored_ids:
-            break
-        case_kps = (att.diagnosis_summary or {}).get("assessed_kps")
-        if case_kps is None:  # Older records predate per-attempt evidence.
-            case_kps = assessed_topics(att.case) if att.case else []
-        if kp_code in case_kps:
-            return "slip"  # practised this KP cleanly since the last such error
-    return "recurring_gap"
+            return "recurring_gap"
+        if kp_code in summary.get("assessed_kps", att.knowledge_point_codes or []):
+            return "slip"
+    return "slip"
 
 
 def diagnose_attempt(
@@ -171,21 +204,22 @@ def diagnose_attempt(
     verification: StructureVerificationResult,
     *,
     from_card: bool = False,
+    check: ReadingCheck | None = None,
+    answer: ReadingAnswer | None = None,
+    revealed: bool = False,
 ) -> DiagnosisResult:
     correct_judgments: list[str] = []
     errors: list[DiagnosedError] = []
     topics = assessed_topics(case)
-    # A different skeleton does not demonstrate a mistake on a particular
-    # double bond. Do not reset an earlier geometry error on that basis either.
-    if case.code in ALKENE_PAIRS:
-        if not verification.accepted or pending_stereo(case):
-            topics = [kp for kp in topics if kp != STEREO_KP]
-        elif from_card and not cards_test_geometry(case):
-            topics = [kp for kp in topics if kp != STEREO_KP]
-            correct_judgments.append("候选卡中没有同一连接方式的两种双键构型，本次不计入 E/Z 掌握度。")
-    kp_outcomes: dict[str, bool] = {kp: True for kp in topics}
-    # KPs for which this attempt produced direct, graded sub-skill evidence
-    evidenced_kps: set[str] = set()
+    # Topic tags describe opportunities. Only observed answers supply evidence.
+    observations: dict[str, dict[str, bool]] = {}
+    observation_notes: list[str] = []
+    reading_feedback = None
+
+    def observe(kp: str, key: str, passed: bool) -> bool:
+        values = observations.setdefault(kp, {})
+        values[key] = passed and values.get(key, True)
+        return passed
 
     signal_map = {s.label: s for s in signals}
     experimental = bool(
@@ -200,52 +234,50 @@ def diagnose_attempt(
         if not sig:
             continue
 
-        # Chemical shift category
-        # A mixed envelope cannot be graded as a single chemical environment.
-        if item.shift_category and not (experimental and sig.shift_category == "overlap"):
+        if item.shift_category and experimental:
+            observation_notes.append(_experimental_shift_note(case.formula, sig, item.shift_category))
+        elif item.shift_category:
             total_checks += 1
-            evidenced_kps.add("chemical_shift")
-            if shift_category_acceptable(item.shift_category, sig, experimental):
+            if observe("chemical_shift", sig.label, item.shift_category == sig.shift_category):
                 passed_checks += 1
-                shown = item.shift_category if experimental else sig.shift_category
-                note = "（实验题按位移区间兼容性判定）" if experimental else ""
                 correct_judgments.append(
-                    f"信号 {sig.label} (δ {sig.ppm:.2f} ppm) 的化学位移环境判断合理（{SHIFT_CATEGORY_LABELS.get(shown, shown)}）{note}。"
+                    f"信号 {sig.label} (δ {sig.ppm:.2f} ppm) 的化学位移环境判断合理。"
                 )
             else:
-                sev = _classify_severity(db, student_id, "chemical_shift", "shift_error")
+                sev = _classify_severity(db, student_id, case.id, "chemical_shift", "shift_error")
                 expected_label = SHIFT_CATEGORY_LABELS.get(sig.shift_category, sig.shift_category)
-                given_label = SHIFT_CATEGORY_LABELS.get(item.shift_category, item.shift_category)
-                if experimental:
-                    expected_label = f"与 δ {sig.ppm:.2f} ppm 相容的区间（如 {expected_label}）"
+                given_label = SHIFT_CATEGORY_LABELS.get(item.shift_category, "其他环境")
                 errors.append(
                     DiagnosedError(
                         knowledge_point_code="chemical_shift",
                         error_type="shift_error",
+                        signal_label=sig.label,
+                        review_field="shift_category",
                         severity=sev,
-                        detail=f"信号 {sig.label} (δ {sig.ppm:.2f} ppm) 被归类为「{given_label}」，但实际属于「{expected_label}」。注意区分不同电负性/共轭基团的去屏蔽强弱。",
+                        detail=f"信号 {sig.label} (δ {sig.ppm:.2f} ppm) 选了「{given_label}」。请检查邻近基团的去屏蔽作用。"
+                               + (f"本题设定为「{expected_label}」。" if revealed or verification.accepted else ""),
                     )
                 )
-                kp_outcomes["chemical_shift"] = False
 
         # Integration check
         if item.integration_guess is not None:
             total_checks += 1
-            evidenced_kps.add("integration")
-            if item.integration_guess == sig.integration:
+            if observe("integration", sig.label, item.integration_guess == sig.integration):
                 passed_checks += 1
                 correct_judgments.append(f"信号 {sig.label} 的氢原子积分判断正确（{sig.integration}H）。")
             else:
-                sev = _classify_severity(db, student_id, "integration", "integration_error")
+                sev = _classify_severity(db, student_id, case.id, "integration", "integration_error")
                 errors.append(
                     DiagnosedError(
                         knowledge_point_code="integration",
                         error_type="integration_error",
+                        signal_label=sig.label,
+                        review_field="integration_guess",
                         severity=sev,
-                        detail=f"信号 {sig.label} 积分填写为 {item.integration_guess}H，实际应为 {sig.integration}H。请结合分子式 {case.formula} 的总氢数核对积分归一化。",
+                        detail=f"信号 {sig.label} 填了 {item.integration_guess}H。请将峰面积比按分子式 {case.formula} 的总氢数归一化。"
+                               + (f"本组积分为 {sig.integration}H。" if revealed or verification.accepted else ""),
                     )
                 )
-                kp_outcomes["integration"] = False
 
         # Leave a coarse "m" observation unscored without skipping other notes.
         coarse_m = (
@@ -254,50 +286,50 @@ def diagnose_attempt(
         )
         if item.multiplicity_guess and not coarse_m:
             total_checks += 1
-            evidenced_kps.add("multiplicity")
-            if multiplicity_matches(item.multiplicity_guess, sig):
+            if observe("multiplicity", sig.label, multiplicity_matches(item.multiplicity_guess, sig)):
                 passed_checks += 1
                 correct_judgments.append(f"信号 {sig.label} 的多重性识别正确（{sig.multiplicity_zh}）。")
             else:
-                sev = _classify_severity(db, student_id, "multiplicity", "multiplicity_error")
+                sev = _classify_severity(db, student_id, case.id, "multiplicity", "multiplicity_error")
                 # Detect classic n+1 vs self-integration confusion
-                extra_diag = ""
-                if (
-                    item.multiplicity_guess == "t"
-                    and sig.integration == 2
-                    and sig.multiplicity == "q"
-                ) or (
-                    item.multiplicity_guess == "q"
-                    and sig.integration == 3
-                    and sig.multiplicity == "t"
-                ):
-                    extra_diag = " " + FIRST_ORDER_RULE
+                count_lines = supports_line_count(case, sig)
+                self_count = (item.multiplicity_guess, sig.integration, sig.multiplicity) in {
+                    ("t", 2, "q"), ("q", 3, "t"),
+                }
+                extra_diag = " " + FIRST_ORDER_RULE if count_lines and self_count else ""
                 errors.append(
                     DiagnosedError(
                         knowledge_point_code="multiplicity",
                         error_type="multiplicity_error",
+                        signal_label=sig.label,
+                        review_field="multiplicity_guess",
+                        count_lines=count_lines,
                         severity=sev,
-                        detail=f"信号 {sig.label} (δ {sig.ppm:.2f} ppm) 多重性选为 {item.multiplicity_guess}，实际为 {sig.multiplicity_zh}。{extra_diag}",
+                        detail=f"信号 {sig.label} (δ {sig.ppm:.2f} ppm) 的裂分还需核对。"
+                               + (f"本组为{sig.multiplicity_zh}。" if revealed or verification.accepted
+                                  else "放大观察各条线的间距和相对峰高。") + extra_diag,
                     )
                 )
-                kp_outcomes["multiplicity"] = False
 
-        # Coupling partner check. Experimental partners are structure-based AI curation
-        # still awaiting human review, so they are recorded but not graded as right/wrong.
-        if item.coupled_to_guess and experimental:
-            correct_judgments.append(
-                f"信号 {sig.label} 的偶合配对已记录（实验题的偶合对象由 AI 依据结构核对、尚待人工复核，暂不计分；请结合 J 值、裂分与成键路径核对）。"
+        # A missing key on an unresolved envelope is not evidence of zero coupling.
+        if not (item.coupled_to_guess or item.no_resolved_partner):
+            continue
+        if experimental:
+            observation_notes.append(
+                f"{sig.label} 的偶合配对已记录。实验题的配对属于教学推断，暂不计分。请结合 J、裂分和成键路径核对。"
             )
-        elif item.coupled_to_guess:
+        elif len(signals) < 2 or (not sig.coupled_to and sig.multiplicity != "s"):
+            observation_notes.append(f"{sig.label} 没有可单独核对的偶合配对，本项仅保留笔记，暂不计分。")
+        else:
             total_checks += 1
-            evidenced_kps.update({"spin_coupling", "coupling_constant"})
             expected_set = set(sig.coupled_to)
             given_set = set(item.coupled_to_guess)
-            if given_set == expected_set:
+            if observe("spin_coupling", sig.label, given_set == expected_set):
                 passed_checks += 1
-                correct_judgments.append(f"信号 {sig.label} 的自旋偶合配对判断准确（与 {', '.join(sig.coupled_to) or '无'} 偶合）。")
+                pairing = f"与 {', '.join(sig.coupled_to)} 偶合" if expected_set else "未分辨出与其他峰组的偶合"
+                correct_judgments.append(f"信号 {sig.label} 的自旋偶合配对判断准确（{pairing}）。")
             else:
-                sev = _classify_severity(db, student_id, "spin_coupling", "coupling_error")
+                sev = _classify_severity(db, student_id, case.id, "spin_coupling", "coupling_error")
                 if sig.j_values_hz:
                     values = "、".join(map(str, sig.j_values_hz))
                     j_hint = f"该峰的 J 为 {values} Hz。仅凭相近的 J 不能确定偶合伙伴。"
@@ -307,20 +339,41 @@ def diagnose_attempt(
                     DiagnosedError(
                         knowledge_point_code="spin_coupling",
                         error_type="coupling_error",
+                        signal_label=sig.label,
+                        review_field="coupled_to_guess",
                         severity=sev,
-                        detail=f"信号 {sig.label} 的偶合对象判断有偏差：你选择了 {', '.join(sorted(given_set))}。{j_hint}请核对裂分、积分与成键路径。",
+                        detail=f"信号 {sig.label} 的偶合对象还需核对。你选择了「{', '.join(sorted(given_set)) or '未分辨出偶合伙伴'}」。{j_hint}请核对裂分、积分与成键路径。",
                     )
                 )
-                kp_outcomes["spin_coupling"] = False
-                if "coupling_constant" in case.knowledge_point_codes:
-                    kp_outcomes["coupling_constant"] = False
+
+    # An optional interpretation is one check, even if it and a note address
+    # the same skill. Any conflicting observation calls for a second look.
+    if check and answer:
+        total_checks += 1
+        passed = answer.choice == check.answer
+        kp = check.knowledge_point_code
+        observe(kp, check.code, passed)
+        if passed:
+            passed_checks += 1
+            correct_judgments.append(f"信号 {check.signal_label} 的读谱练习回答正确。")
+        else:
+            errors.append(DiagnosedError(
+                knowledge_point_code=kp, error_type="reading_error",
+                severity=_classify_severity(db, student_id, case.id, kp, "reading_error"),
+                detail=f"{check.signal_label} 读谱练习。{check.hint}", signal_label=check.signal_label,
+                review_field="reading_answer",
+                count_lines=check.count_lines,
+            ))
+        reading_feedback = ReadingFeedback(
+            code=check.code, choice=answer.choice, passed=passed, count_lines=check.count_lines,
+            message=check.explanation if verification.accepted or revealed else
+                    ("这一步判断正确。再检查其他峰和分子式。" if passed else check.hint),
+        )
 
     # 2. Fragment recognition checks
     if selected_fragments and not case.expected_fragments:
         # No curated fragment key (e.g. experimental NMRexp cases): never grade against nothing
-        correct_judgments.append(
-            f"已记录你选择的结构片段：{', '.join(selected_fragments)}（本题无人工片段标准答案，不计分）。"
-        )
+        observation_notes.append("已保存片段笔记。本题没有经核实的片段答案，暂不计分。")
     # ADV stores a shared palette, not a curated key. The attempt retains
     # the notes without presenting a student's guesses as correct judgments.
     elif selected_fragments and not case.code.startswith("ADV-"):
@@ -330,19 +383,19 @@ def diagnose_attempt(
         missing = expected_frags - given_frags
         extra = given_frags - expected_frags
         total_checks += 1
-        evidenced_kps.add("fragment_recognition")
-        if matched == expected_frags and not extra:
+        if observe("fragment_recognition", "fragments", matched == expected_frags and not extra):
             passed_checks += 1
             correct_judgments.append(f"核心结构片段识别完全准确：{', '.join(sorted(matched))}。")
         else:
             if matched:
                 correct_judgments.append(f"已正确识别部分结构片段：{', '.join(sorted(matched))}。")
-            sev = _classify_severity(db, student_id, "fragment_recognition", "fragment_error")
+            sev = _classify_severity(db, student_id, case.id, "fragment_recognition", "fragment_error")
             parts = []
             if missing:
-                parts.append(f"遗漏关键片段：{', '.join(sorted(missing))}")
+                parts.append(f"遗漏关键片段：{', '.join(sorted(missing))}" if revealed or verification.accepted
+                             else "仍有峰组需要用其他片段解释")
             if extra:
-                parts.append(f"存在与谱图矛盾的片段：{', '.join(sorted(extra))}")
+                parts.append("所选片段中有些与本题设定不符")
             errors.append(
                 DiagnosedError(
                     knowledge_point_code="fragment_recognition",
@@ -351,9 +404,8 @@ def diagnose_attempt(
                     detail="；".join(parts) + "。建议结合位移区间与积分/裂分重新核对碎片。",
                 )
             )
-            kp_outcomes["fragment_recognition"] = False
 
-    # 3. Natural-language reasoning misconception heuristic check
+    # 3. A text heuristic can suggest a lesson, never override a graded observation.
     if reasoning_text.strip():
         # Require an explicit causal claim. A correct explanation can mention both
         # 自身 and 裂分, or infer a triplet from two *neighboring* protons.
@@ -363,7 +415,7 @@ def diagnose_attempt(
             r"(?:所以|因此|故)(?:会|应)?(?:裂分|[二三四五六七]重峰)",
             rt,
         ):
-            sev = _classify_severity(db, student_id, "multiplicity", "concept_error")
+            sev = _classify_severity(db, student_id, case.id, "multiplicity", "concept_error")
             errors.append(
                 DiagnosedError(
                     knowledge_point_code="multiplicity",
@@ -372,62 +424,61 @@ def diagnose_attempt(
                     detail="请区分自身积分和参与裂分的氢数。" + FIRST_ORDER_RULE,
                 )
             )
-            kp_outcomes["multiplicity"] = False
 
     # 4. Final chemical structure verification (RDKit)
     total_checks += 2  # structure carries higher weight
+    geometry = case.code in ALKENE_PAIRS and not pending_stereo(case)
+    # One comprehensive outcome. Card selection tests discrimination only
+    # when at least one alternative is a distinct constitutional isomer.
+    structure_kp = None
+    if verification.formula_match and not verification.stereo_only_mismatch:
+        if not from_card and "full_structure_elucidation" in topics:
+            structure_kp = "full_structure_elucidation"
+        elif "integrated_analysis" in topics:
+            if not from_card:
+                structure_kp = "integrated_analysis"
+            else:
+                target = canonicalize_smiles(case.target_smiles, connectivity_only=True)
+                if any(get_molecular_formula(o["smiles"]) == verification.target_formula and
+                       canonicalize_smiles(o["smiles"], connectivity_only=True) != target
+                       for o in case.candidate_options or []):
+                    structure_kp = "integrated_analysis"
+    if structure_kp:
+        observe(structure_kp, "structure", verification.accepted)
     if verification.accepted:
         passed_checks += 2
         correct_judgments.append(verification.message)
+        if geometry:
+            if not from_card or cards_test_geometry(case):
+                observe(STEREO_KP, "geometry", True)
+            else:
+                correct_judgments.append("候选卡中没有同一连接方式的两种双键构型，本次不计入 E/Z 掌握度。")
     else:
-        # Attribute the structure failure to a KP the student has NOT already demonstrated
-        # through graded sub-skill checks in this attempt.
-        primary_kp = next(
-            (kp for kp in topics if kp not in evidenced_kps),
-            topics[0] if topics else "full_structure_elucidation",
-        )
-        err_type = "structure_error"
-        if not verification.formula_match and verification.valid_smiles:
-            detail = f"{verification.message} 请先确认所有信号积分之和与分子式 {case.formula} 一致。"
-        elif verification.stereo_only_mismatch:
+        # An incorrect isomer does not identify which observations were wrong.
+        # A geometry mismatch on a verified pair is the one specific exception.
+        primary_kp = structure_kp or "integrated_analysis"
+        if verification.stereo_only_mismatch and geometry:
             primary_kp = STEREO_KP
+            observe(STEREO_KP, "geometry", False)
             detail = verification.message
+        elif not verification.formula_match and verification.valid_smiles:
+            detail = f"{verification.message} 先核对分子式 {case.formula} 中每种元素及其原子数。"
         elif verification.formula_match:
-            detail = f"{verification.message} 你的分子式正确，说明主要差距在于官能团连接位置、对称性或取代模式判断。"
-            if "aromatic_substitution" in case.knowledge_point_codes:
-                primary_kp = "aromatic_substitution"
-            elif "chemical_equivalence" in case.knowledge_point_codes:
-                primary_kp = "chemical_equivalence"
-                err_type = "equivalence_error"
+            detail = f"{verification.message} 分子式相符。比较两种连接方式预期的信号组数和积分，再逐组排除。"
         else:
             detail = verification.message
-
-        sev = _classify_severity(db, student_id, primary_kp, err_type)
-        errors.append(
-            DiagnosedError(
-                knowledge_point_code=primary_kp,
-                error_type=err_type,
-                severity=sev,
-                detail=detail,
-            )
-        )
-        # Only knowledge points without independent sub-skill evidence fail with the final
-        # structure. Sub-skills the student demonstrably got right (e.g. every multiplicity
-        # correct) keep their own outcome instead of being penalised for the final answer.
-        if verification.stereo_only_mismatch:
-            # Matching connectivity rules out a general structure failure.
-            # Preserve separately assessed notes without grading unrelated topics.
-            kp_outcomes = {kp: passed for kp, passed in kp_outcomes.items() if kp in evidenced_kps or not passed}
-            kp_outcomes[primary_kp] = False
-        else:
-            for kp in topics:
-                if kp not in evidenced_kps or kp == primary_kp:
-                    kp_outcomes[kp] = False
+        errors.append(DiagnosedError(
+            knowledge_point_code=primary_kp, error_type="structure_error",
+            severity=_classify_severity(db, student_id, case.id, primary_kp, "structure_error"),
+            detail=detail,
+        ))
 
     process_score = round((passed_checks / max(total_checks, 1)) * 100.0, 1)
     return DiagnosisResult(
         correct_judgments=correct_judgments,
         errors=errors,
         process_score=process_score,
-        kp_outcomes=kp_outcomes,
+        observations=observations,
+        observation_notes=observation_notes,
+        reading_feedback=reading_feedback,
     )

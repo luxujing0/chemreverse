@@ -23,6 +23,14 @@ def test_no_key_tutor_explains_first_order_and_unresolved_splitting():
         assert all(term in rule for term in ("一级谱", "彼此等价", "相同的 J", "自身积分"))
         assert "不能" in ask("J 值相同就一定偶合吗？")
         assert "未分辨" in ask("单峰就没有偶合吗？")
+        for message, kp in [
+            ("怎样从积分判断氢数？", "integration"),
+            ("怎么判断化学等价？", "chemical_equivalence"),
+            ("苯环取代位置如何区分？", "aromatic_substitution"),
+            ("D₂O 交换能说明什么？", "exchangeable_protons"),
+            ("怎么把 400 MHz 谱的 ppm 间隔换算成 Hz？", "coupling_constant"),
+        ]:
+            assert ask(message) == get_micro_lesson(kp)["core_rule"]
 
 
 def test_micro_lessons_teach_evidence_limits():

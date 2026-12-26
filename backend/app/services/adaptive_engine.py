@@ -10,12 +10,14 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from typing import Optional
+from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from ..models import Attempt, Case, KnowledgePoint, MasteryRecord, Student
+from ..models import Attempt, Case, KnowledgePoint, MasteryRecord, Spectrum, Student, TutorConversation
 from ..retired_cases import RETIRED_CODES
 from .provenance import public_case_texts
-from .stereo_grading import assessed_topics
+from .reading_checks import reading_case_codes, reading_check
+from .stereo_grading import ALKENE_PAIRS, STEREO_KP, assessed_topics, pending_stereo
 
 
 PREREQ_THRESHOLD = 0.50
@@ -23,6 +25,35 @@ PREREQ_THRESHOLD = 0.50
 RECENT_WINDOW = 8
 # How many of the most recent attempts make the same knowledge point "fatigued"
 KP_FATIGUE_WINDOW = 4
+# These skills have no separate graded peak note, fragment choice or structure check.
+READING_ONLY = {"chemical_equivalence", "coupling_constant", "exchangeable_protons", "aromatic_substitution"}
+
+
+def graded_action(topic: str, topics: list[str], detail: Case | None) -> str | None:
+    """A concrete alternative to a reading check, following diagnose_attempt's scoring rules."""
+    if topic not in topics:
+        return None
+    if topic == "integration":
+        return "在逐峰笔记中填写积分氢数，再提交结构。"
+    if topic == "multiplicity":
+        return "在逐峰笔记中填写能明确辨认的裂分类型，再提交结构。"
+    if topic == "full_structure_elucidation":
+        return "请手绘结构或输入 SMILES，选择候选卡不能检验完整结构推断。"
+    # On dual-tagged cases hand-drawn structures assess full elucidation instead.
+    if topic == "integrated_analysis" and "full_structure_elucidation" not in topics:
+        return "请先核对分子式，再手绘结构或输入 SMILES。"
+    if not detail or not detail.spectrum or not detail.spectrum.signals:
+        return None
+    if topic == STEREO_KP and detail.code in ALKENE_PAIRS and not pending_stereo(detail):
+        return "结合两个烯氢的偶合常数判断 E/Z，手绘结构或输入 SMILES 时标明构型。"
+    if topic == "fragment_recognition" and detail.expected_fragments and not detail.code.startswith("ADV-"):
+        return "在辅助解谱工具箱中选出结构片段，再提交结构。"
+    if detail.spectrum.data_source_type == "simulated_pedagogical":
+        if topic == "chemical_shift":
+            return "在逐峰笔记中选择化学位移环境，再提交结构。"
+        if topic == "spin_coupling" and any(s.coupled_to for s in detail.spectrum.signals):
+            return "在逐峰笔记中选择自旋偶合对象，再提交结构。"
+    return None
 
 
 def _stable_jitter(*parts: object) -> float:
@@ -33,14 +64,18 @@ def _stable_jitter(*parts: object) -> float:
     return int(h[:8], 16) / 0xFFFFFFFF
 
 
-def get_mastery_map(db: Session, student_id: int) -> dict[str, MasteryRecord]:
+def _knowledge_profile(db: Session, student_id: int) -> tuple[list[KnowledgePoint], dict[str, MasteryRecord]]:
     rows = (
-        db.query(MasteryRecord, KnowledgePoint)
-        .join(KnowledgePoint, MasteryRecord.knowledge_point_id == KnowledgePoint.id)
-        .filter(MasteryRecord.student_id == student_id)
+        db.query(KnowledgePoint, MasteryRecord)
+        .outerjoin(KnowledgePoint.mastery_records.and_(MasteryRecord.student_id == student_id))
+        .order_by(KnowledgePoint.order_index.asc())
         .all()
     )
-    return {kp.code: rec for rec, kp in rows}
+    return [kp for kp, _ in rows], {kp.code: rec for kp, rec in rows if rec is not None}
+
+
+def get_mastery_map(db: Session, student_id: int) -> dict[str, MasteryRecord]:
+    return _knowledge_profile(db, student_id)[1]
 
 
 def check_prerequisites_met(kp: KnowledgePoint, mastery_map: dict[str, MasteryRecord]) -> bool:
@@ -56,13 +91,19 @@ def recommend_next_case(
     student_id: int,
     exclude_case_id: Optional[int] = None,
     focus_kp_code: Optional[str] = None,
+    *,
+    transfer_kp_code: Optional[str] = None,
 ) -> Optional[dict]:
     now = datetime.now(timezone.utc)
-    all_kps = db.query(KnowledgePoint).order_by(KnowledgePoint.order_index.asc()).all()
+    all_kps, mastery_map = _knowledge_profile(db, student_id)
     kp_by_code = {kp.code: kp for kp in all_kps}
-    mastery_map = get_mastery_map(db, student_id)
+    walkthroughs = select(TutorConversation.case_id).where(
+        TutorConversation.student_id == student_id, TutorConversation.case_id.isnot(None),
+        TutorConversation.role == "tutor", TutorConversation.message_type == "hint", TutorConversation.hint_level == 4,
+    )
     all_cases = (
-        db.query(Case.id, Case.code, Case.difficulty, Case.knowledge_point_codes)
+        db.query(Case.id, Case.code, Case.difficulty, Case.knowledge_point_codes,
+                 Case.id.in_(walkthroughs).label("walkthrough"))
         .filter(Case.code.notin_(RETIRED_CODES))
         .order_by(Case.difficulty.asc(), Case.id.asc())
         .all()
@@ -162,6 +203,7 @@ def recommend_next_case(
     # never step up right after a wrong answer, and step down after two misses in a row.
     lo: Optional[int] = None
     hi: Optional[int] = None
+    last_case = None
     if last_attempt is not None:
         last_case = next((c for c in all_cases if c.id == last_attempt.case_id), None)
         if last_case is not None:
@@ -193,14 +235,69 @@ def recommend_next_case(
 
     n_attempts = len(attempts)
     candidates = [c for c in all_cases if c.id != exclude_case_id] or all_cases
-    if target_kp and reason_mode in {"user_selected", "spaced_review"}:
-        # A named drill or due review must be able to update that mastery record.
-        candidates = [c for c in candidates if target_kp.code in topics[c.id]] or candidates
+    # Only fetch spectra for authored checks and the small sets needing evidence validation.
+    transfer = kp_by_code.get(transfer_kp_code) if reason_mode != "user_selected" else None
+    codes = reading_case_codes(target_kp.code) if target_kp else set()
+    if transfer:
+        codes.update(reading_case_codes(transfer.code))
+    fresh = [
+        c for c in candidates if c.id not in attempt_counts
+        and not c.walkthrough and c.id != exclude_case_id
+        and (lo is None or lo <= c.difficulty <= hi)
+    ]
+    named = reason_mode in {"user_selected", "spaced_review"}
+    if named and target_kp.code == STEREO_KP:
+        codes.update(ALKENE_PAIRS)
+    if named and target_kp.code in {"spin_coupling", "chemical_shift", "fragment_recognition"}:
+        codes.update(c.code for c in fresh if target_kp.code in topics[c.id] and not c.code.startswith("ADV-"))
+    shortlist = [c.id for c in fresh if c.code in codes]
+    details = {}
+    if shortlist:
+        reviewed = db.query(Case).options(joinedload(Case.spectrum).joinedload(Spectrum.signals)).filter(
+            Case.id.in_(shortlist),
+        ).all()
+        details = {c.id: c for c in reviewed}
+    practice = {c.id: check for c in details.values() if (check := reading_check(c))}
+    if transfer:
+        current = last_case or next((c for c in all_cases if c.id == exclude_case_id), None)
+        level = current.difficulty if current else student_level
+        nearby = [
+            c for c in fresh if c.id in practice and practice[c.id].knowledge_point_code == transfer.code
+            and (lo is not None or abs(c.difficulty - level) <= 1)
+        ]
+        if nearby:
+            target_kp, reason_mode = transfer, "transfer"
+            gap = min(abs(c.difficulty - level) for c in nearby)
+            candidates = [c for c in nearby if abs(c.difficulty - level) == gap]
+    fallback_reason = None
+    actions = {}
+    if target_kp and reason_mode != "transfer" and (named or target_kp.code in READING_ONLY):
+        matching = [
+            c for c in fresh if c.id in practice and practice[c.id].knowledge_point_code == target_kp.code
+            and (named or lo is not None or abs(c.difficulty - desired_difficulty) <= 1)
+        ]
+        if not matching and target_kp.code not in READING_ONLY:
+            for c in fresh:
+                action = graded_action(target_kp.code, topics[c.id], details.get(c.id))
+                if action:
+                    matching.append(c)
+                    actions[c.id] = action
+        if matching:
+            candidates = matching
+        else:
+            fallback_reason = f"当前难度暂无可独立检验【{target_kp.name_zh}】的新题，先做一道综合练习。"
+            target_kp = None
+            if named and fresh:
+                candidates = fresh
     for c in candidates:
 
         s = 0.0
+        if c.walkthrough:
+            s -= 4.0
         if target_kp and target_kp.code in topics[c.id]:
             s += 40.0
+            if c.id in practice and practice[c.id].knowledge_point_code == target_kp.code:
+                s += 3.0  # Prefer a direct observation over a topic tag when otherwise tied.
         # Prefer never-seen cases (genuine transfer), then unsolved retries, then solved ones
         tries = attempt_counts.get(c.id, 0)
         if tries == 0:
@@ -255,14 +352,21 @@ def recommend_next_case(
     kp_name = target_kp.name_zh if target_kp else ""
     reason_map = {
         "weak_spot": f"检测到你在【{kp_name}】目前掌握度为 {mastery_pct}%，存在薄弱环节或近期错误。系统为你优先安排难度 Level {best_case.difficulty} 的针对性训练以巩固核心概念。",
-        "spaced_review": f"【{kp_name}】已到达间隔复习节点，推荐通过本案例检验长期记忆与迁移能力。",
+        "spaced_review": f"【{kp_name}】已到复习时间，试着回忆判断这类信号的步骤。",
         "progression": f"前置知识点已达标，下一步建议攻克【{kp_name}】（当前 {mastery_pct}%），循序渐进提升至 Level {best_case.difficulty}。",
-        "user_selected": f"已按你的选择锁定知识点【{kp_name}】，推荐最具针对性的训练案例。",
+        "user_selected": f"你选择了【{kp_name}】，建议结合这张谱图复习相关概念。",
         "mastery_challenge": f"基础与进阶知识点均已掌握良好，推荐高阶综合解析案例检验完整结构推断能力。",
     }
 
-    # Load full public-text inputs for the selected case only, not the entire bank.
-    selected = db.query(Case).options(joinedload(Case.spectrum)).filter(Case.id == best_case.id).one()
+    if reason_mode == "transfer":
+        label = practice[best_case.id].signal_label
+        reason_map["transfer"] = f"换一张谱练习【{kp_name}】。先定位 {label}，独立回答这组峰的读谱小题，再提交结构。"
+    elif best_case.id in actions:
+        reason_map[reason_mode] += actions[best_case.id]
+    elif reason_mode in {"user_selected", "spaced_review"}:
+        check = practice[best_case.id]
+        reason_map[reason_mode] += f"先定位 {check.signal_label}，独立回答对应的读谱小题。"
+    selected = db.get(Case, best_case.id, options=[joinedload(Case.spectrum)])
     texts = public_case_texts(selected, revealed=selected.id in solved_case_ids)
     return {
         "case_id": selected.id,
@@ -280,5 +384,5 @@ def recommend_next_case(
         if target_kp
         else None,
         "reason_mode": reason_mode,
-        "reason": reason_map.get(reason_mode, "根据你的当前知识画像智能推荐。"),
+        "reason": fallback_reason or reason_map.get(reason_mode, "根据你的当前知识画像智能推荐。"),
     }
