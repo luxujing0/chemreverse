@@ -17,10 +17,11 @@ from ..services import gamification
 from ..services.mastery_engine import update_mastery_from_attempt
 from ..services.provenance import d2o_simulation_labels, public_case_texts, redact_source_ids
 from ..services.stereo_grading import (
-    RETRY_MESSAGE, allows_single_center, assessed_topics, pending_stereo, review_note,
+    ALKENE_PAIRS, RETRY_MESSAGE, allows_connectivity_only, allows_single_center, assessed_topics, consume_retry,
+    offer_retry, pending_stereo, review_note,
 )
 from ..retired_cases import RETIRED_CODES
-from ..services.access import ensure_student_access, student_token_header
+from ..services.access import ensure_student_access, is_protected, student_token_header
 from ..services.tutor_service import case_answer_revealed, generate_attempt_feedback, served_hint_stats
 
 router = APIRouter(prefix="/cases", tags=["cases"])
@@ -44,7 +45,7 @@ COMMON_FRAGMENTS_POOL = [
     "-N(CH3)2",
     "-CH2CH2CH3",
     "2-furyl",
-    "trans-CH=CH-",
+    "-CH=CH-",
     "-CH=CH2",
     "epoxide-ring",
     "mono-C6H5-",
@@ -145,6 +146,22 @@ def _structure_cards(case: Case) -> list[dict]:
     return sorted(cards, key=lambda o: o["id"])
 
 
+def _previous_variant(db: Session, case: Case, attempt: Attempt | None) -> dict | None:
+    """Display the learner's latest accepted variant only on their private profile."""
+    if not attempt or not validator.RDKIT_AVAILABLE:
+        return None
+    kind = (attempt.diagnosis_summary or {}).get("match_kind")
+    if kind not in {"connectivity", "enantiomer", "specified", "omitted"} or not is_protected(db, attempt.student_id):
+        return None
+    checked = validator.verify_structure(
+        attempt.submitted_smiles, case.target_smiles, allow_single_center=allows_single_center(case),
+        allow_connectivity_only=kind == "connectivity" and allows_connectivity_only(case),
+    )
+    if checked.match_kind != kind:
+        return None  # Do not reinterpret historical scores after a change in evidence.
+    return {"submitted_canonical": checked.submitted_canonical, "message": checked.message}
+
+
 @router.get("/{case_id}")
 def get_case_detail(
     case_id: int,
@@ -157,16 +174,17 @@ def get_case_detail(
     if not case or not case.spectrum or case.code in RETIRED_CODES:
         raise HTTPException(status_code=404, detail="未找到该氢谱案件")
 
-    solved = (
+    last_solve = (
         db.query(Attempt)
         .filter(
             Attempt.student_id == student_id,
             Attempt.case_id == case_id,
             Attempt.is_correct == True,  # noqa: E712
         )
+        .order_by(Attempt.id.desc())
         .first()
-        is not None
     )
+    solved = last_solve is not None
     # Assignment details and sources open up once the student has solved the case or
     # has been served the Level-4 walkthrough (which already contains the full answer).
     revealed = solved or case_answer_revealed(db, student_id, case_id)
@@ -224,6 +242,7 @@ def get_case_detail(
         # Re-open the review after a reload or a server-logged level 4 walkthrough.
         "review": {
             "stereo_note": review_note(case),
+            "previous_variant": _previous_variant(db, case, last_solve),
             "target_name_zh": case.target_name_zh,
             "target_name_en": case.target_name_en,
             "target_smiles": case.target_smiles,
@@ -274,11 +293,39 @@ def submit_case_attempt(
 
     # 1. Deterministic RDKit chemical structure verification
     verification = validator.verify_structure(
-        submitted_smiles, case.target_smiles, allow_single_center=optional_center
+        submitted_smiles, case.target_smiles, allow_single_center=optional_center,
+        allow_connectivity_only=bool(req.connectivity_retry) and allows_connectivity_only(case),
     )
+    # A mapped export can exceed the original PostgreSQL column even for a
+    # small molecule. Preserve its full text privately without truncating a bond.
+    stored_smiles = submitted_smiles
+    limit = Attempt.submitted_smiles.type.length
+    if submitted_smiles and len(submitted_smiles) > limit:
+        stored_smiles = verification.submitted_canonical
+        if not stored_smiles or len(stored_smiles) > limit:
+            raise HTTPException(422, "结构过长，无法完整保存。请检查 SMILES 后重试，本次未计分。")
+    if req.connectivity_retry and (
+        verification.match_kind != "connectivity"
+        or not consume_retry(req.connectivity_retry, student.id, case, verification.submitted_canonical)
+    ):
+        # A stale retry or a forged scope must never turn into a scored attempt.
+        raise HTTPException(409, "本次确认已失效，未记分。请重新提交结构。")
     if verification.stereo_only_mismatch and pending_stereo(case):
-        return StereoReviewOut(message=RETRY_MESSAGE)
+        return StereoReviewOut(
+            message=RETRY_MESSAGE,
+            connectivity_retry=offer_retry(student.id, case, verification.submitted_canonical),
+        )
+    if verification.stereo_only_mismatch and case.code in ALKENE_PAIRS:
+        # A pending or stale exercise already returned above. The reviewed
+        # alkene is the only remaining assessed stereo difference.
+        issue = ("双键的立体标注与谱图证据不符，请核对 E/Z" if validator.vinyl_geometry(verification.submitted_canonical)
+                 else "尚未标明双键的立体构型（E/Z）")
+        verification.message = (
+            f"连接方式正确，{issue}。比较两个烯氢的 J 值，再在图中标明取代基的相对方向。"
+            "输入 SMILES 时可用斜线或反斜线表示方向。"
+        )
     is_correct = verification.accepted
+    connectivity_only = is_correct and allows_connectivity_only(case)
 
     # 2. Process-level error diagnosis
     diagnosis = diagnose_attempt(
@@ -290,6 +337,7 @@ def submit_case_attempt(
         selected_fragments=req.selected_fragments,
         reasoning_text=req.reasoning_text,
         verification=verification,
+        from_card=bool(req.submitted_option_id),
     )
 
     # Hint usage comes from the server's own hint log, not from the request body.
@@ -299,7 +347,7 @@ def submit_case_attempt(
     attempt = Attempt(
         student_id=student.id,
         case_id=case.id,
-        submitted_smiles=submitted_smiles,
+        submitted_smiles=stored_smiles,
         submitted_option_id=req.submitted_option_id,
         signal_analyses=[s.model_dump() for s in req.signal_analyses],
         selected_fragments=req.selected_fragments,
@@ -310,6 +358,7 @@ def submit_case_attempt(
         max_hint_level=max_hint_level,
         duration_seconds=req.duration_seconds,
         diagnosis_summary={
+            **({"original_smiles": submitted_smiles} if stored_smiles != submitted_smiles else {}),
             "match_kind": verification.match_kind,
             "assessed_kps": list(diagnosis.kp_outcomes),
             "correct_judgments": diagnosis.correct_judgments,
@@ -385,6 +434,7 @@ def submit_case_attempt(
         is_correct=is_correct,
         reasoning_text=req.reasoning_text,
         stereo_note=stereo_note,
+        connectivity_only=connectivity_only,
     )
 
     db.commit()
@@ -405,6 +455,7 @@ def submit_case_attempt(
         structure_verification={
             "valid_smiles": verification.valid_smiles,
             "is_exact_match": verification.is_exact_match,
+            "connectivity_only": connectivity_only,
             "match_kind": verification.match_kind,
             "formula_match": verification.formula_match,
             "submitted_canonical": verification.submitted_canonical,

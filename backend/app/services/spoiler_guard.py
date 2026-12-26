@@ -13,7 +13,8 @@ from __future__ import annotations
 import re
 from typing import Iterable, Optional
 
-from ..chemistry.isomers import flat_canonical_smiles
+from ..chemistry.validator import canonicalize_smiles
+from .nmrexp_parser import fold_peak_text
 
 try:  # RDKit is a hard dependency of the backend, but keep import errors local.
     from rdkit import RDLogger
@@ -96,12 +97,12 @@ def find_spoilers(text: str, target_smiles: str, names: Iterable[Optional[str]])
                 reasons.append(f"name:{variant}")
                 break
 
-    target_flat = flat_canonical_smiles(target_smiles) if target_smiles else None
+    target_flat = canonicalize_smiles(target_smiles, connectivity_only=True)
     if target_smiles and target_smiles in text:
         reasons.append("smiles:literal")
     elif target_flat:
         for tok in _smiles_tokens(text):
-            if flat_canonical_smiles(tok) == target_flat:
+            if canonicalize_smiles(tok, connectivity_only=True) == target_flat:
                 reasons.append(f"smiles:{tok}")
                 break
     return reasons
@@ -133,7 +134,7 @@ def guard_reply(text: str, case, fallback: str, model_used: str) -> tuple[str, s
                     or case_spoilers(value, case))
 
     if not unsafe(text):
-        return text, model_used
+        return fold_peak_text(text), model_used
     if unsafe(fallback):
         fallback = SAFE_GUIDANCE
-    return fallback, model_used.removesuffix("+spoiler_guard") + "+spoiler_guard"
+    return fold_peak_text(fallback), model_used.removesuffix("+spoiler_guard") + "+spoiler_guard"

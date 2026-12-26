@@ -34,7 +34,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 from app.chemistry.isomers import flat_canonical_smiles, generate_isomer_distractors  # noqa: E402
 from app.chemistry.validator import canonicalize_smiles  # noqa: E402
-from app.services.nmrexp_parser import parse_hnmr_string, validate_nmrexp_entry  # noqa: E402
+from app.services.nmrexp_parser import format_signal_short, parse_hnmr_string, validate_nmrexp_entry  # noqa: E402
 
 ALLOWED_ELEMENTS = {"C", "H", "O", "N", "F", "Cl", "Br", "S"}
 
@@ -97,7 +97,6 @@ def _infer_kps(signals: list[dict], ihd: float, has_chiral: bool) -> list[str]:
         kps.append("coupling_constant")
     if any(
         s["shift_category"] in ("exchangeable_acid", "exchangeable_amine", "exchangeable_amide")
-        or "宽" in s["multiplicity_zh"]
         for s in signals
     ):
         kps.append("exchangeable_protons")
@@ -109,9 +108,7 @@ def _infer_kps(signals: list[dict], ihd: float, has_chiral: bool) -> list[str]:
 
 
 def _build_hints(formula: str, ihd: float, signals: list[dict], canon: str, doi: str) -> dict[str, str]:
-    sig_preview = "、".join(
-        f"δ {s['ppm']:.2f} ({s['integration']}H, {s['multiplicity']})" for s in signals[:5]
-    )
+    sig_preview = "、".join(format_signal_short(s) for s in signals[:5])
     return {
         "1": f"先核对分子式 {formula}（不饱和度 IHD = {ihd}）与全谱 {len(signals)} 组真实实验信号（前 5 组：{sig_preview}）。",
         "2": "结合化学位移、积分、裂分和可能的连接关系检查偶合伙伴。仅凭 J 值相近不能确认配对。",

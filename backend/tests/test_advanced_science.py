@@ -27,7 +27,7 @@ def test_active_case_topics_and_future_imports_use_the_learning_catalog():
 
 
 def test_source_corrections():
-    assert {"ADV-010", "ADV-107", "ADV-519", "ADV-675"} <= RETIRED_CODES
+    assert {"ADV-010", "ADV-107", "ADV-253", "ADV-519", "ADV-675"} <= RETIRED_CODES
     for code, text, expected in [
         ("ADV-178", "6.72 (d, J = 3.2 Hz，1H)", [3.2]),  # 13118
         ("ADV-719", "7.58 (dt, 2H, J = 8.7 Hz, J = 8.7 Hz, 2.1 Hz)", [8.7, 2.1]),  # 15557
@@ -37,6 +37,16 @@ def test_source_corrections():
         stored, = [s for s in CASES[code]["spectrum"]["signals"] if s["ppm"] == raw["ppm"]]
         assert stored["j_values_hz"] == expected
         assert stored["multiplicity"] == raw["multiplicity"]
+
+
+def test_broad_amine_signals_follow_the_integrals_without_claiming_a_measured_assignment():
+    case = CASES["ADV-039"]
+    signals = [dict(s, experimental=True) for s in case["spectrum"]["signals"]]
+    review = build_interactive_molecule_map(case["target_smiles"], signals, case_code=case["code"])
+    assert review["signal_atom_map"]["H-i"] == [7]  # 6.20 ppm, 1H
+    assert review["signal_atom_map"]["H-j"] == [0]  # 3.87 ppm, 2H
+    assert "教学推断" in review["assignment_note"] and "仅作示意" in review["assignment_note"]
+    assert all("宽单峰" in s["multiplicity_zh"] for s in signals[-2:])
 
 
 def test_active_experimental_audit_and_displayed_edges():
@@ -118,6 +128,63 @@ def test_formamide_formyl_proton_is_not_described_as_an_aldehyde():
     for code in ("ADV-089", "ADV-090"):
         formyl, = [s for s in CASES[code]["spectrum"]["signals"] if s["assignment_fragment"] == "-CHO"]
         assert "甲酰胺" in formyl["chemical_environment"] and "醛基" not in formyl["chemical_environment"]
+
+
+def test_hydrazone_ch_and_nh_are_not_vinyl_or_aromatic_protons():
+    from scripts.finalize_advanced_pack import describe_atom_and_category
+
+    for code, ch, nh in [("ADV-087", 3, 5), ("ADV-158", 2, 0)]:
+        mol = Chem.MolFromSmiles(CASES[code]["target_smiles"])
+        env, fragment, category = describe_atom_and_category(mol, [ch], 7.4, "s")
+        assert category == "imine" and "C=N" in env and "C=N" in fragment
+        env, fragment, category = describe_atom_and_category(mol, [nh], 6.0, "s")
+        assert "腙" in env and "N-H" in env and category.startswith("exchangeable_")
+    ring = Chem.MolFromSmiles(CASES["ADV-158"]["target_smiles"])
+    assert describe_atom_and_category(ring, [4], 6.61, "s")[2] == "alkene"
+    assert "芳胺" in describe_atom_and_category(ring, [8], 3.69, "s")[0]
+
+
+def test_primary_arylamine_requires_a_neutral_nh2_bonded_to_aromatic_carbon():
+    from scripts.finalize_advanced_pack import describe_atom_and_category
+
+    def nitrogen(smiles):
+        mol = Chem.MolFromSmiles(smiles)
+        atom = next(a for a in mol.GetAtoms() if a.GetAtomicNum() == 7)
+        return describe_atom_and_category(mol, [atom.GetIdx()], 3.65, "s")
+
+    env, fragment, category = nitrogen("Nc1ccccc1")
+    assert "芳胺" in env and fragment == "Ar-NH2" and category == "exchangeable_amine"
+    for other in ("NCc1ccccc1", "NC(=O)c1ccccc1", "CNc1ccccc1", "C[NH2+]c1ccccc1", "Nn1cccc1", "[nH]1cccc1"):
+        assert "芳胺" not in nitrogen(other)[0], other
+
+
+def test_hydrazone_review_maps_separate_inferred_assignments_from_measured_splittings():
+    from copy import deepcopy
+    from scripts.finalize_advanced_pack import finalize_advanced
+
+    samples = deepcopy([CASES["ADV-087"], CASES["ADV-158"]])
+    finalize_advanced(samples, {"cases": {}, "coupling": {}})
+    for case in samples:
+        signals = {s["label"]: dict(s, experimental=True) for s in case["spectrum"]["signals"]}
+        review = build_interactive_molecule_map(case["target_smiles"], list(signals.values()), case_code=case["code"])
+        mapping = review["signal_atom_map"]
+        assert "教学推断" in review["assignment_note"]
+        if case["code"] == "ADV-087":  # NMRexp train row 8471
+            assert mapping["H-a"] == [5] and "宽" in signals["H-a"]["multiplicity_zh"]
+            assert mapping["H-b"] == [10] and mapping["H-c"] == [8]
+            assert review["coupling_edges"]["H-b"] == [[10, 8]]
+            assert set(mapping["H-d"]) == {3, 7} and mapping["H-e"] == [9]
+            assert signals["H-d"]["shift_category"] == "overlap"
+            assert "C=N" in signals["H-d"]["assignment_fragment"]
+        else:  # NMRexp train row 13059
+            assert mapping["H-a"] == [2] and signals["H-a"]["shift_category"] == "imine"
+            assert set(mapping["H-b"]) == {19, 20, 21, 22, 23}
+            assert mapping["H-e"] == [4] and signals["H-e"]["shift_category"] == "alkene"
+            assert {mapping[k][0] for k in ("H-f", "H-h")} == {0, 8}
+            assert "仅作示意" in review["assignment_note"]
+            assert mapping["H-i"] == mapping["H-j"] == [16]
+            assert signals["H-j"]["coupled_to"] == ["H-g", "H-i"]
+            assert review["coupling_edges"]["H-j"] == [[16, 17]]
 
 
 def test_adv090_vinyl_pair_is_distinct_from_the_aromatic_abx_pattern():

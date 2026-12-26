@@ -283,8 +283,9 @@ export const DashboardPage: React.FC<Props> = ({
                   <button
                     key={a.id}
                     type="button"
+                    disabled={a.retired}
                     onClick={() => onOpenCase(a.case_id)}
-                    className="w-full text-left rounded-xl border border-slate-800 bg-slate-950/60 p-2.5 hover:border-slate-700 transition flex items-center justify-between gap-2"
+                    className="w-full text-left rounded-xl border border-slate-800 bg-slate-950/60 p-2.5 enabled:hover:border-slate-700 transition flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-medium text-slate-200 truncate">
@@ -294,7 +295,9 @@ export const DashboardPage: React.FC<Props> = ({
                         过程分 {a.score} · 提示 {a.hints_used} 次
                       </div>
                     </div>
-                    {a.is_correct ? (
+                    {a.retired ? (
+                      <span className="text-[11px] text-slate-400 shrink-0">{a.is_correct ? '已通过' : '未通过'} · 已下架</span>
+                    ) : a.is_correct ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                     ) : (
                       <span className="text-[11px] text-rose-400 shrink-0">待修正</span>

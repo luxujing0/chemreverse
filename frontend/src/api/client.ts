@@ -243,6 +243,7 @@ export const api = {
           case_id: number;
           case_code: string;
           case_title: string;
+          retired: boolean;
           error_type: string;
           severity: string;
           detail: string;
@@ -316,6 +317,7 @@ export const api = {
       student_id?: number;
       submitted_smiles?: string;
       submitted_option_id?: string;
+      connectivity_retry?: string;
       signal_analyses: Array<{
         signal_label: string;
         shift_category?: string;

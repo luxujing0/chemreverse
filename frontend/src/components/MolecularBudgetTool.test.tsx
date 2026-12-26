@@ -21,3 +21,10 @@ it('warns about uncounted fragments even when the remaining counts are all zero'
   expect(screen.getByText(/原子完全守恒/)).toBeVisible();
   expect(screen.queryByText(/未计入/)).toBeNull();
 });
+
+it('counts a disubstituted alkene without specifying its geometry', () => {
+  render(<MolecularBudgetTool formula="C5H8O2" ihd={2} selectedFragments={['-CH=CH-']} />);
+  expect(screen.getByText('C: 3')).toBeVisible();
+  expect(screen.getByText('H: 6')).toBeVisible();
+  expect(screen.queryByText(/未计入/)).toBeNull();
+});

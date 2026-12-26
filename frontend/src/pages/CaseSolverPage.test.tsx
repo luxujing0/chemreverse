@@ -160,6 +160,8 @@ it('explains an accepted mirror only after solving and distinguishes it from the
   });
   render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
   fireEvent.change(await screen.findByLabelText('自定义 SMILES'), { target: { value: mirror } });
+  fireEvent.click(screen.getByText('手绘或输入时，哪些构型需要标注？'));
+  expect(screen.getByText(/单手性中心题允许省略 R\/S/)).toBeVisible();
   expect(screen.queryByText(stereoReview.stereo_note)).toBeNull();
   expect(screen.queryByText(stereoReview.target_smiles)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
@@ -169,6 +171,29 @@ it('explains an accepted mirror only after solving and distinguishes it from the
   expect(screen.getByText(message)).toBeVisible();
   expect(screen.getByText(mirror)).toBeVisible();
   expect(screen.getByText(stereoReview.target_smiles)).toBeVisible();
+});
+
+it('compares a personal variant on reopening without conflating it with the reference', async () => {
+  const previous = { submitted_canonical: 'CC[C@@H](C)O', message: '这是参考图的对映体。' };
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce({
+    ...stereoDetail, solved: true, review: { ...stereoReview, previous_variant: previous },
+  });
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByText('查看已解锁的复盘'));
+  expect(screen.getByText(/上次通过的提交/)).toHaveTextContent(previous.submitted_canonical);
+  expect(screen.getByText(previous.message)).toBeVisible();
+  expect(screen.getByText(stereoReview.target_smiles)).toBeVisible();
+});
+
+it('keeps complex splitting in the helper as m until review', async () => {
+  const signal = { ...sig(1, 'H-c', 6.69, 1, 'dt'), j_values_hz: [9.4, 1.9] };
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce({
+    ...DETAIL, spectrum: { ...DETAIL.spectrum, signals: [signal] },
+  });
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.click(await screen.findByRole('button', { name: /辅助解谱工具箱/ }));
+  expect(screen.getByText(/多重峰（m）/)).toBeVisible();
+  expect(screen.queryByText(/峰表标为 dt|9\.4, 1\.9/)).toBeNull();
 });
 
 it('shows the grading rule in a reopened walkthrough without crediting an incorrect attempt', async () => {
@@ -192,7 +217,70 @@ it('shows the grading rule in a reopened walkthrough without crediting an incorr
   expect(screen.queryByText(wrong)).toBeNull();
 });
 
+it('uses the same assessment scope when the answer happens to match a disputed reference', async () => {
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce(stereoDetail);
+  submit.mockResolvedValueOnce({
+    ...RESULT, ...stereoReview, stereo_note: '题面不能独立确定这处双键的构型。',
+    ai_feedback: '连接方式通过，立体标注未评分。',
+    structure_verification: {
+      ...RESULT.structure_verification, match_kind: 'exact', connectivity_only: true,
+    },
+  });
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  fireEvent.change(await screen.findByLabelText('自定义 SMILES'), { target: { value: stereoReview.target_smiles } });
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  expect(await screen.findByRole('heading', { name: /连接方式通过.*参考结构/ })).toBeVisible();
+  expect(screen.queryByText(/解谱成功！|零提示独立解谱|手绘大师/)).toBeNull();
+});
+
 const pendingReview: StereoReview = { status: 'stereo_review', message: '请核对立体标注后再提交。' };
+
+it('requires a separate opt-in for a reviewed connectivity-only submission and keeps the original drawing', async () => {
+  const answer = String.raw`C/C=C\Cc1cccc(Br)c1`;
+  const note = '文献报告 E 与 Z 的比例为 10∶1。';
+  const message = '本次只评连接方式，未判定构型。';
+  vi.mocked(api.getCaseDetail).mockResolvedValueOnce({ ...DETAIL, title: '构造式练习' });
+  submit.mockClear().mockResolvedValueOnce({ ...pendingReview, connectivity_retry: 'proof-of-current-answer' })
+    .mockResolvedValueOnce({
+      ...RESULT, stereo_note: note, target_smiles: 'C/C=C/Cc1cccc(Br)c1', target_name_zh: '文献参考图',
+      structure_verification: {
+        ...RESULT.structure_verification, is_exact_match: false, match_kind: 'connectivity',
+        submitted_canonical: answer, message,
+      },
+    });
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  const input = await screen.findByLabelText('自定义 SMILES');
+  fireEvent.change(input, { target: { value: answer } });
+  fireEvent.change(screen.getByPlaceholderText(/从哪组信号入手/), { target: { value: '核对积分和烯氢' } });
+  expect(screen.queryByRole('button', { name: '只评连接方式' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  const retry = await screen.findByRole('button', { name: '只评连接方式' });
+  expect(screen.queryByText(note)).toBeNull();
+  expect(submit).toHaveBeenCalledTimes(1);
+  expect(submit.mock.calls[0][1]).not.toMatchObject({ connectivity_retry: expect.any(String) });
+  fireEvent.click(retry);
+  expect(await screen.findByRole('heading', { name: /连接方式通过.*文献参考图/ })).toBeVisible();
+  expect(submit.mock.calls[1][1]).toEqual({ ...(submit.mock.calls[0][1] as object),
+    connectivity_retry: 'proof-of-current-answer', submitted_smiles: answer,
+    reasoning_text: '核对积分和烯氢', duration_seconds: expect.any(Number),
+  });
+  expect(screen.getByText(message)).toBeVisible();
+  expect(screen.getByText(answer)).toBeVisible();
+  expect(screen.getByText(note)).toBeVisible();
+  expect(screen.queryByText(/解谱成功！|本次不计分/)).toBeNull();
+});
+
+it('withdraws the connectivity-only option when a different structure is entered', async () => {
+  submit.mockResolvedValueOnce({ ...pendingReview, connectivity_retry: 'proof-of-current-answer' });
+  render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+  const input = await screen.findByLabelText('自定义 SMILES');
+  fireEvent.change(input, { target: { value: 'CC=CC' } });
+  fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
+  await screen.findByRole('button', { name: '只评连接方式' });
+  fireEvent.change(input, { target: { value: 'CCCO' } });
+  expect(screen.queryByRole('button', { name: '只评连接方式' })).toBeNull();
+  expect(screen.queryByText(pendingReview.message)).toBeNull();
+});
 
 it('keeps the draft on an ungraded response, clears prior feedback and allows retry', async () => {
   vi.mocked(api.getCaseDetail).mockResolvedValueOnce(stereoDetail);
@@ -211,6 +299,7 @@ it('keeps the draft on an ungraded response, clears prior feedback and allows re
   fireEvent.change(input, { target: { value: 'CCC(C)O' } });
   fireEvent.click(button);
   expect(await screen.findByText(pendingReview.message)).toBeVisible();
+  expect(screen.queryByRole('button', { name: '只评连接方式' })).toBeNull();
   expect(screen.getByText(/本次不计分/)).toBeVisible();
   expect(screen.queryByText('上一轮反馈')).toBeNull();
   expect(screen.queryByText(/结构尚未完全匹配|解谱成功！|过程分/)).toBeNull();

@@ -28,7 +28,7 @@ from ..services import gamification, ratelimit
 from ..services.micro_lessons import get_micro_lesson
 from ..retired_cases import RETIRED_CODES
 from ..services.provenance import redact_source_ids
-from ..services.stereo_grading import assessed_topics
+from ..services.stereo_grading import assessed_topics, discard_retries
 from ..services.access import (
     DEMO_USERNAMES,
     ensure_student_access,
@@ -259,6 +259,7 @@ def reset_student_progress(
     student.current_level = 1
     student.xp = 0
     db.commit()
+    discard_retries(student_id)
     return {"status": "reset_ok", "student_id": student.id}
 
 
@@ -319,6 +320,7 @@ def _recent_attempts(db: Session, student_id: int, limit: int, *, include_hint_l
             "case_id": a.case_id,
             "case_code": a.code or "",
             "case_title": redact_source_ids(a.title) or "",
+            "retired": a.code is None or a.code in RETIRED_CODES,
             "is_correct": a.is_correct,
             "score": a.score,
             "hints_used": a.hints_used,
@@ -546,6 +548,7 @@ def get_error_notebook(
                     "case_id": err.case_id,
                     "case_code": case_code or "",
                     "case_title": redact_source_ids(case_title) or "",
+                    "retired": case_code is None or case_code in RETIRED_CODES,
                     "error_type": err.error_type,
                     "severity": err.severity,
                     "detail": err.detail,

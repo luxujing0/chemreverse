@@ -119,8 +119,8 @@ class Achievement:
 
 ACHIEVEMENTS: list[Achievement] = [
     Achievement("first_solve", "🧪", "初见氢谱", "第一次解出一张谱图"),
-    Achievement("no_hint", "🕵️", "独立侦探", "不看任何提示解出一题"),
-    Achievement("sketcher", "✍️", "手绘大师", "不选候选卡片、手绘结构解出一题"),
+    Achievement("no_hint", "🕵️", "独立侦探", "不看提示，按本题的评分要求通过一次练习"),
+    Achievement("sketcher", "✍️", "自主构建", "不选候选卡，手绘或输入 SMILES 通过一次练习"),
     Achievement("persistent", "💪", "百折不挠", "在同一题答错两次以上后最终解出"),
     Achievement("daily", "📅", "每日一谱", "当天解出每日挑战题"),
     Achievement("experimental_5", "🔬", "真实世界", "解出 5 张真实实验谱", 5),

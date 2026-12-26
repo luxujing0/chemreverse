@@ -16,6 +16,7 @@ from .error_diagnosis import DiagnosisResult
 from .llm_client import llm_client
 from .micro_lessons import FIRST_ORDER_RULE, get_micro_lesson
 from .carbon_spectra import carbon_spectrum
+from .nmrexp_parser import FOLDED_MULTIPLETS, fold_peak_text
 from .provenance import redact_source_ids
 from .spoiler_guard import guard_reply
 from .stereo_grading import review_note
@@ -104,6 +105,17 @@ def _student_context_summary(db: Session, student_id: int) -> str:
     )
 
 
+def _signal_description(case: Case, *, revealed: bool) -> str:
+    rows = []
+    for s in case.spectrum.signals if case.spectrum else []:
+        mult = "br s" if s.multiplicity == "s" and "宽单峰" in s.multiplicity_zh else s.multiplicity
+        if not revealed and mult in FOLDED_MULTIPLETS:
+            mult = "m"
+        js = f", J={s.j_values_hz}" if s.j_values_hz and (revealed or mult != "m") else ""
+        rows.append(f"{s.label}: δ {s.ppm:.2f} ppm ({s.integration}H, {mult}{js})")
+    return "; ".join(rows)
+
+
 def generate_progressive_hint(
     db: Session,
     student: Student,
@@ -117,10 +129,7 @@ def generate_progressive_hint(
     level_title = HINT_LEVEL_LABELS.get(hint_level, f"提示 {hint_level}")
 
     student_ctx = _student_context_summary(db, student.id)
-    signal_desc = "; ".join(
-        f"{s.label}: δ {s.ppm:.2f} ppm ({s.integration}H, {s.multiplicity}, J={s.j_values_hz})"
-        for s in (case.spectrum.signals if case.spectrum else [])
-    )
+    signal_desc = _signal_description(case, revealed=hint_level == 4)
 
     carbon = carbon_spectrum(case, revealed=False)
     if carbon and hint_level >= 2:
@@ -133,6 +142,7 @@ def generate_progressive_hint(
             )
 
     if hint_level < 4:
+        base_hint = fold_peak_text(base_hint)
         spoiler_rule = "不得透露目标分子名称、SMILES、文献 DOI 或指定信号间的偶合配对。只按指定层级引导思考。"
     else:
         spoiler_rule = "现在学生请求第 4 级完整讲解，请清晰给出完整推导步骤、分子结构及每个信号的归属。"
@@ -189,6 +199,7 @@ def generate_attempt_feedback(
     reasoning_text: str,
     *,
     stereo_note: Optional[str] = None,
+    connectivity_only: bool = False,
 ) -> tuple[str, str]:
     student_ctx = _student_context_summary(db, student.id)
 
@@ -202,10 +213,14 @@ def generate_attempt_feedback(
     )
 
     if is_correct:
-        verdict = ("结构判定通过。复盘展示参考结构和本题的立体判分依据。"
-                   if stereo_note else f"你正确推断出 {case.target_name_zh} ({case.target_name_en})。")
+        if connectivity_only:
+            verdict = "连接方式通过，立体标注未评分。请对照参考图查看判分依据。"
+        elif stereo_note:
+            verdict = "解谱成功！结构判定通过。复盘展示参考结构和本题的立体判分依据。"
+        else:
+            verdict = f"解谱成功！你正确推断出 {case.target_name_zh} ({case.target_name_en})。"
         fallback = (
-            f"解谱成功！{verdict}过程得分 {diagnosis.process_score} 分。\n\n"
+            f"{verdict}过程得分 {diagnosis.process_score} 分。\n\n"
             f"做得好的地方：\n{correct_lines}\n\n"
             f"复习建议：可以把每个信号的位移区间和裂分原因再口头复述一遍，巩固迁移能力。"
         )
@@ -228,6 +243,8 @@ def generate_attempt_feedback(
         if is_correct
         else "学生本次未答对，切勿直接公布最终答案分子名或 SMILES！请只指出正确的部分、出错的知识点原因与改进方向。"
     )
+    if connectivity_only:
+        spoiler_guard = "本次只通过连接方式，立体标注未评分。请明确说明这一点，不得宣称完整结构或构型正确。"
     if is_correct and stereo_note:
         spoiler_guard += stereo_note + "请尊重 RDKit 判分，不要声称学生确定了绝对构型或把一对对映体称为同一化合物。"
     system_prompt = (
@@ -237,7 +254,7 @@ def generate_attempt_feedback(
     user_prompt = (
         f"【学生画像】{student_ctx}\n"
         f"【案件】{case.code} {redact_source_ids(case.title)} ({case.formula}, IHD={case.degree_of_unsaturation})\n"
-        f"【最终是否正确】{'是' if is_correct else '否'} | 过程得分 {diagnosis.process_score}\n"
+        f"【判分结果】{'仅连接方式通过' if connectivity_only else '正确' if is_correct else '错误'} | 过程得分 {diagnosis.process_score}\n"
         f"【学生推理说明】{reasoning_text or '未填写'}\n"
         f"【正确判断】\n{correct_lines}\n"
         f"【诊断错误】\n{error_lines}\n"
@@ -282,11 +299,9 @@ def chat_with_tutor(
 
     student_ctx = _student_context_summary(db, student.id)
     case_ctx = "无特定案件（综合概念答疑）"
+    revealed = case is not None and case_answer_revealed(db, student.id, case.id)
     if case:
-        sig_text = "; ".join(
-            f"{s.label}: δ {s.ppm:.2f} ppm ({s.integration}H, {s.multiplicity}, J={s.j_values_hz})"
-            for s in (case.spectrum.signals if case.spectrum else [])
-        )
+        sig_text = _signal_description(case, revealed=revealed)
         case_ctx = f"{case.code} {redact_source_ids(case.title)} | 分子式 {case.formula} | IHD={case.degree_of_unsaturation} | 信号: {sig_text}"
 
     # Smart deterministic pedagogical fallback based on question keywords
@@ -353,7 +368,7 @@ def chat_with_tutor(
     )
 
     content, model_used = llm_client.generate(system_prompt, user_prompt, fallback, rate_key=f"student:{student.id}")
-    if case is not None and not case_answer_revealed(db, student.id, case.id):
+    if case is not None and not revealed:
         content, model_used = guard_reply(content, case, fallback, model_used)
     reply_msg = TutorConversation(
         student_id=student.id,

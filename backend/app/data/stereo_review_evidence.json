@@ -1,0 +1,550 @@
+{
+  "alkenes": {
+    "ADV-090": {
+      "pair": [
+        "H-f",
+        "H-g"
+      ],
+      "fingerprint": "67cc6b8a9d9b84a78e27230ffd5e3d68e0434e43b3a908b76c671298db55fed8"
+    },
+    "ADV-261": {
+      "pair": [
+        "H-b",
+        "H-e"
+      ],
+      "fingerprint": "421907760a9c523933a28c1207ee711d1f04ae106cb247ccf440aca3d9def23b"
+    },
+    "ADV-264": {
+      "pair": [
+        "H-c",
+        "H-g"
+      ],
+      "fingerprint": "43cf4c65f745c89ff232039353e274aeaf5cdffa2639fe33a83f30254ee73821"
+    },
+    "ADV-269": {
+      "pair": [
+        "H-d",
+        "H-h"
+      ],
+      "fingerprint": "2cb63dcc8d6a667115f04b113100a0a84355bb14adea839c57792a364e0dac74"
+    },
+    "ADV-271": {
+      "pair": [
+        "H-d",
+        "H-e"
+      ],
+      "fingerprint": "36e837e4c833629b551819cb9952ecdddea04be9690fd2a0a59a47460fef379b"
+    },
+    "ADV-273": {
+      "pair": [
+        "H-c",
+        "H-d"
+      ],
+      "fingerprint": "7c2aa0e941b52d47c92dfc80f4e3418e890feb1d5ca3292372914947635128eb"
+    },
+    "ADV-279": {
+      "pair": [
+        "H-d",
+        "H-g"
+      ],
+      "fingerprint": "f7e91827653492b85b39b54629489d3a81c1077d515cf5c281f2b6daae95ac70"
+    },
+    "ADV-281": {
+      "pair": [
+        "H-c",
+        "H-d"
+      ],
+      "fingerprint": "dc7188098b179dfa887b0026be6a4138b32ca3ac5e09d1136ec357d54fc3cd15"
+    },
+    "ADV-283": {
+      "pair": [
+        "H-a",
+        "H-d"
+      ],
+      "fingerprint": "745efe66103dde87bdbd1329b0b56b4d1e25a3190e95b770d7130e221fd6a667"
+    },
+    "ADV-287": {
+      "pair": [
+        "H-c",
+        "H-d"
+      ],
+      "fingerprint": "255017245a364dd1e1dc00fb992025c400bc6ebac9ba1ff747d7c8ed73388da5"
+    },
+    "ADV-288": {
+      "pair": [
+        "H-c",
+        "H-d"
+      ],
+      "fingerprint": "dff82cb618f61c63a5b2193c6f18080f2bf6293a801f6062c2a576bac919bc1e"
+    },
+    "ADV-666": {
+      "pair": [
+        "H-b",
+        "H-e"
+      ],
+      "fingerprint": "64720debf6605c7c3bc0d719b8a077ec69b0c6ba2b36e14c50c1aa648ad4d422"
+    },
+    "ADV-667": {
+      "pair": [
+        "H-b",
+        "H-e"
+      ],
+      "fingerprint": "5b4f5031182aac5792cb9177f31c03f8aade47cde2ae7d32ea37f0f42b5e7565"
+    },
+    "ADV-668": {
+      "pair": [
+        "H-a",
+        "H-d"
+      ],
+      "fingerprint": "eee7ea385ff64623544b16c9afe2a38c20adc97fb9b543c2c1fc43091e0e93c0"
+    },
+    "ADV-669": {
+      "pair": [
+        "H-a",
+        "H-d"
+      ],
+      "fingerprint": "ccd3ab637f8e84637a3dabae125a066b60f9dd5a5845e71e513be1a22f435745"
+    },
+    "CASE-17": {
+      "pair": [
+        "H-c",
+        "H-d"
+      ],
+      "fingerprint": "a1dcfee08286b9734859ce061748706d77b5534efb7e1cd96e729dc16c79073d"
+    },
+    "CASE-19": {
+      "pair": [
+        "H-a",
+        "H-b"
+      ],
+      "fingerprint": "f6a8425a93d7e3366cd8c0d7ecd27f0dd1e5e786ea6e63318f51b62ff14b7ef2"
+    },
+    "EXP-16": {
+      "pair": [
+        "H-c",
+        "H-d"
+      ],
+      "fingerprint": "50ce48c55f97cd0984e74d1f717f41f01dbd51ccfbb77f6f0f5f56141a28fa73"
+    },
+    "NMR-038": {
+      "pair": [
+        "H-b",
+        "H-c"
+      ],
+      "fingerprint": "1b5e99a14461a94f80d241111a0ce119791f326029973da59d11753157c9efad"
+    }
+  },
+  "pending": {
+    "ADV-035": {
+      "doi": "10.1002/chem.201701501",
+      "row": 8215,
+      "note": "论文讨论了这类底物的轴手性，并用手性液相色谱拆分对映体。题面只有常规 CDCl₃ 氢谱，没有手性参照，不能据此指定轴的绝对构型。",
+      "article": "第 8375–8376 页，图式 1、表 1",
+      "fingerprint": "6e6e6de6a25c72560211e991e893770dac183dd3e66382299b7c704849cb353a"
+    },
+    "ADV-036": {
+      "doi": "10.1002/chem.201701501",
+      "row": 8217,
+      "note": "论文讨论了这类底物的轴手性，并用手性液相色谱拆分对映体。题面只有常规 CDCl₃ 氢谱，没有手性参照，不能据此指定轴的绝对构型。",
+      "article": "第 8375–8376 页，图式 1、表 1",
+      "fingerprint": "e6b618b9be9828b0e508cc316912240deb775f709e7dbc6ba8857f8c0c40dd4f"
+    },
+    "ADV-037": {
+      "doi": "10.1002/chem.201701501",
+      "row": 8218,
+      "note": "论文讨论了这类底物的轴手性，并用手性液相色谱拆分对映体。题面只有常规 CDCl₃ 氢谱，没有手性参照，不能据此指定轴的绝对构型。",
+      "article": "第 8375–8376 页，图式 1、表 1",
+      "fingerprint": "f5a0b8c4ff92776da9388a9653cfad2059e3e4fb6cf398cf84805e5a94c74999"
+    },
+    "ADV-038": {
+      "doi": "10.1002/chem.201701501",
+      "row": 8220,
+      "note": "论文讨论了这类底物的轴手性，并用手性液相色谱拆分对映体。题面只有常规 CDCl₃ 氢谱，没有手性参照，不能据此指定轴的绝对构型。",
+      "article": "第 8375–8376 页，图式 1、表 1",
+      "fingerprint": "dc8f3fe2f3fdeb14bc4d6e119f76fec5c7691b5d0cd21b950dc6e9b99c4880cc"
+    },
+    "ADV-040": {
+      "doi": "10.1002/ajoc.202200048",
+      "row": 8280,
+      "note": "6.54 ppm 的双峰给出 15.8 Hz，支持反式烯氢的可能性。另一组 6.17–6.25 ppm 只记作多重峰，无法核对两侧的共同 J。",
+      "fingerprint": "a0b11146d13e7567a3ef4824b04691b340990ceffd6649cd79a714d06c04e10a"
+    },
+    "ADV-046": {
+      "doi": "10.1002/anie.201411701",
+      "row": 8304,
+      "note": "7.76 和 6.24 ppm 的两个 1H 双峰均报 15.7 Hz，支持一对反式烯氢。但收录结构没有指定 E/Z，仍需核对原图和归属，不能把省略构型判错。",
+      "fingerprint": "482816b5e958238613f373aa4a1fac790477883e5a558c49ac65341d5be66594"
+    },
+    "ADV-087": {
+      "doi": "10.1039/c6ob00846a",
+      "row": 8471,
+      "note": "腙的 C=N 只有碳端带氢。8.62 ppm 的宽单峰与 NH 相符，不能和 7.17–7.10 ppm 的重叠信号当作一对烯氢来判断构型。",
+      "fingerprint": "90850f3f91e6f5488bcd7f4e0e97f978ddbfb240eb047539cefcd4e2919f42b9"
+    },
+    "ADV-158": {
+      "doi": "10.1021/ol402489e",
+      "row": 13059,
+      "location": "S10、S61–62，化合物 4",
+      "note": "3.31 和 3.15 ppm 的 16.4 Hz 与同一 CH₂ 上两个氢的偕偶合相符，不能据此判断 C=N 构型。5.44 和 3.69 ppm 在原文都记作宽单峰。",
+      "fingerprint": "d894580dd52f459d9968ddf5af905dbb33e1f9d3e2ebfc6b05b258d0c2f7eae2"
+    },
+    "ADV-159": {
+      "doi": "10.1021/ol101410g",
+      "row": 13068,
+      "location": "SI-13、SI-50–51，化合物 27",
+      "note": "两个双键都只有一端带氢，6.0 和 6.5 Hz 不能直接判定它们的构型。补充材料 SI-39 的核奥弗豪泽效应数据属于另一个化合物。",
+      "fingerprint": "d8cd29df7d2e9ea7b24260560aa05a1f5a36f62fe4be9bce59ed4090159e87be"
+    },
+    "ADV-236": {
+      "doi": "10.1002/anie.202203072",
+      "row": 13346,
+      "note": "5.55 ppm 的 1H 四重峰与 1.65 ppm 的 3H 双峰符合烯氢与甲基偶合的特征。双键另一端没有氢，6.9 Hz 不能确定 E/Z。",
+      "fingerprint": "4e43d1b6632ff3044f2f3c1541003c2832dcffb6761d8fae27155d3e5e9b4fd3"
+    },
+    "ADV-237": {
+      "doi": "10.1002/anie.202203072",
+      "row": 13348,
+      "note": "论文讨论了 E-17 和 Z-17 两种构型，正文没有把这组读数唯一对应到其中一种。5.55 ppm 的四重峰和 1.64 ppm 的甲基双峰均报 6.7 Hz，符合烯氢与甲基偶合，不能据此区分 E/Z。",
+      "fingerprint": "2729cc8cf1cb08211d6efb7f1195901b9f367010fafb53b5b3465ff9f7976309",
+      "article": "图 3 及相关段落（E-17 与 Z-17）"
+    },
+    "ADV-239": {
+      "doi": "10.1002/anie.202203072",
+      "row": 13358,
+      "note": "参考图未指定 C=N 构型。氮上有氢，亚胺碳上没有氢，8.45 ppm 的单峰不足以判定 C=N 两侧的空间关系。",
+      "fingerprint": "4e0d1c2cd503447bb9e070a6db7dbf4960198833163005320f6fcbf089dd6859"
+    },
+    "ADV-259": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13411,
+      "location": "S10、S47，3ab",
+      "note": "作者标注为 E。6.99 ppm 的 16.4 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "d78ad605d2d944abc20b295416be559d55c5d519959aef080b635dfc69e0e6b2"
+    },
+    "ADV-260": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13413,
+      "location": "S11，3ac",
+      "note": "作者标注为 E。7.40 ppm 的 16 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "68faf71a4d091c5ed086f3039c91e9233ff74d06fe275e614a252f3ebc236821"
+    },
+    "ADV-262": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13417,
+      "location": "S12，3ae",
+      "note": "作者标注为 E。6.89 ppm 的 16.4 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "15c4abf68dcef35799aa13a62de4b4d3807e4eb359e835a67f4ac92825b70bdc"
+    },
+    "ADV-263": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13419,
+      "location": "S13、S52，3ag",
+      "note": "作者标注为 E。芳香区与烯氢信号可能重叠，题面未列出可独立核对的一对烯氢偶合常数。",
+      "fingerprint": "a9e9d006e8ad462e93992accf025acb9779e6a4bc6494166691350644afbed34"
+    },
+    "ADV-265": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13422,
+      "location": "S14–15，3ai",
+      "note": "作者标注为 E。6.94 ppm 的 16 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "4cd70d1ba2b1466ced14d33599eaea8942869ddb2df27f031a4e49c64834c0ee"
+    },
+    "ADV-266": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13424,
+      "location": "S15，3aj",
+      "note": "作者标注为 E。6.89 ppm 的 16.4 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "2432c53e8c0b6c85c9914555dceb281fcbcc3e06b4a25f63ef166e835a75aa30"
+    },
+    "ADV-267": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13426,
+      "location": "S15–16，3ak",
+      "note": "作者标注为 E。7.00 ppm 的 16.4 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "31cca560a381cef4a9444bb129c901c2fc796fd0a9fe030e86e6bc1aec4cc561"
+    },
+    "ADV-268": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13428,
+      "location": "S16，3al",
+      "note": "作者标注为 E。7.57 ppm 的 16.4 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "71ce0b6613db6b7e926a6c5211791add00880072500fc087b10284584d7323b2"
+    },
+    "ADV-270": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13431,
+      "location": "S17，3an",
+      "note": "作者标注为 E。芳香区与烯氢信号可能重叠，题面未列出可独立核对的一对烯氢偶合常数。",
+      "fingerprint": "445c60f048ec943a45152af2b3899442cb94aa9622ea7e5fd6fb982ebac11895"
+    },
+    "ADV-272": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13439,
+      "location": "S20，3ba",
+      "note": "作者标注为 E。芳香区与烯氢信号可能重叠，题面未列出可独立核对的一对烯氢偶合常数。",
+      "fingerprint": "207568684eb42b05a078b091e00aece0b27832cd93610b6b281cc208899e0614"
+    },
+    "ADV-274": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13443,
+      "location": "S21–22，3da",
+      "note": "作者标注为 E。7.10 ppm 的 13.5 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "2b5532ad89764c765497416d3d5b613b45747edf01175f5e68694cef866b966c"
+    },
+    "ADV-275": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13445,
+      "location": "S22，3ea",
+      "note": "作者标注为 E。芳香区与烯氢信号可能重叠，题面未列出可独立核对的一对烯氢偶合常数。",
+      "fingerprint": "45d52dbf9007b2b2696ceecde617a79a7a0f3b5209e8514c8590143f80c96993"
+    },
+    "ADV-276": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13447,
+      "location": "S22–23，3fa",
+      "note": "作者标注为 E。7.00 ppm 的 16.4 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "a4bcc9d0dc73449805ffd602cad31ed57508ee7cab61008977278c18d5a67537"
+    },
+    "ADV-277": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13449,
+      "location": "S23，3ga",
+      "note": "作者标注为 E。7.08 ppm 的 16.4 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "c8fdc5a9ebf32822ace4d9f8920265b76b2d5f0330817394445e51c4fe5cf90a"
+    },
+    "ADV-278": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13453,
+      "location": "S24，3ia",
+      "note": "作者标注为 E。7.15 ppm 的 16.4 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "aef8b126fe3e80ac60d1f785951c464bc3a85805042823501c04ddb70d853135"
+    },
+    "ADV-280": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13457,
+      "location": "S25，3ka",
+      "note": "作者标注为 E。7.42 ppm 的 16.4 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "2497f63147946693fb670b74a3e5bdbdc7070219161bd8dd206df6ef7cdfa7a8"
+    },
+    "ADV-282": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13463,
+      "location": "S27、S79，3na",
+      "note": "作者标注为 (2Z,4E)。C2 上没有氢，6.60 和 6.33 ppm 分别给出 15.6 和 11.2 Hz，不能把不同的 J 当成一对共同偶合来判定两条双键。",
+      "fingerprint": "33846f1f93db2c4ce6fb83e976ae89d20a1b6a0bd7908029b849a9edaa16bb33"
+    },
+    "ADV-284": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13467,
+      "location": "S28–29，3qa",
+      "note": "作者标注为 E。7.06 ppm 的 16.8 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "6c25f9ec04aff3b620d31bada5d2e23b0ebb0b18b0e7ea8ab8d52ae580e0e68c"
+    },
+    "ADV-285": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13469,
+      "location": "S29，3ra",
+      "note": "作者标注为 E。芳香区与烯氢信号可能重叠，题面未列出可独立核对的一对烯氢偶合常数。",
+      "fingerprint": "f6a9eb8ec9e85010716271254fd3e751da59e36d0eaf6b1202d09d905f4000a0"
+    },
+    "ADV-286": {
+      "doi": "10.1002/anie.202005257",
+      "row": 13471,
+      "location": "S29–30，3sa",
+      "note": "作者标注为 E。7.00 ppm 的 16.4 Hz 可作线索，但峰表未单列另一侧烯氢的相同 J，无法从两侧交叉核对。",
+      "fingerprint": "c0fd24ae25f39c57e28d21328ef121468f46f36d0466c5d8ae0cf31f79b5ab07"
+    },
+    "ADV-393": {
+      "doi": "10.1021/acs.orglett.1c00659",
+      "row": 13806,
+      "location": "第 5 页，4b",
+      "note": "作者将 4b 标为 E，收录的参考结构没有标出 N=N 构型。题面所列的芳香氢偶合不能判断 N=N 的几何构型。",
+      "fingerprint": "b6e9de293d26dbe51c933cfaf738c163e4048d448e36a7691ced69b134df0073"
+    },
+    "ADV-422": {
+      "doi": "10.1002/adsc.202000363",
+      "row": 13913,
+      "note": "6.29 ppm 的 16.0 Hz 支持反式烯氢。另一组 6.65–6.61 ppm 未列出 J，参考图也未指定双键构型和相邻手性中心的构型。",
+      "fingerprint": "06c566158fbaf4df57d2ddb8d2ea75618fe3a8fbd11dbef4317145b19e7c7cd5"
+    },
+    "ADV-423": {
+      "doi": "10.1002/adsc.202000363",
+      "row": 13915,
+      "note": "6.39–6.24 ppm 合并为一组 2H 多重峰，没有分别报告两个烯氢的 J。参考图未指定 E/Z。",
+      "fingerprint": "bb5d3cb121641eb36ee7a1d6d5e867d089c36c8e9b703789ed66d175db5eb882"
+    },
+    "ADV-649": {
+      "doi": "10.1002/anie.201005183",
+      "row": 14829,
+      "note": "表中第 2 行底物的侧链为 Z 构型，第 1 行为 E 构型。题面两个烯氢在 5.75–5.54 ppm 合为一组 2H 多重峰。15.3 Hz 来自 1.84 ppm 的另一组 2H，不能移用来判定双键构型。",
+      "fingerprint": "5c7a4cc326e8d78e6f283086814c6a1a9034d1f8dc8fef50c342622209890773",
+      "article": "表 2 第 2 行底物（对照第 1 行）"
+    },
+    "ADV-650": {
+      "doi": "10.1002/anie.201005183",
+      "row": 14835,
+      "note": "表中第 6 行底物靠近醚氧的侧链双键为 Z 构型，第 5 行为 E 构型。这条双键只有一端连氢，不能把 5.40 和 5.07 ppm 当作跨这条双键的烯氢对。1.84 ppm 的 15.1 Hz 也不能作为构型证据。",
+      "fingerprint": "84154b43840453289f4f7190a075a1a752c196549bb80c326e9033de147484a6",
+      "article": "表 2 第 6 行底物（对照第 5 行）"
+    },
+    "ADV-655": {
+      "doi": "10.1021/acs.orglett.4c03919",
+      "row": 14870,
+      "location": "S9、S41，1m",
+      "note": "5.69 ppm 在原文为 qq，练习按复杂多重峰 m 显示，保留 6.8 和 1.5 Hz 两个 J 值。双键另一端没有氢，不能把这些 J 当作跨双键氢氢偶合。",
+      "fingerprint": "6621e3ed5bfcdac640516d4c5105d4dcfdbc1b98dbd4991050e0699e5a378d38"
+    },
+    "ADV-658": {
+      "doi": "10.1021/acs.orglett.4c03919",
+      "row": 14880,
+      "location": "S12、S47，3j",
+      "note": "双键只有一个烯氢。1.47 ppm 甲基的 7.0 Hz 不能用来判定烯烃构型。补充材料 S62 的 NOESY 谱属于另一化合物。",
+      "fingerprint": "7c6f003403c3f5de34b78eadd1c4ea0266d288a6d039ac36e761d684a5528190"
+    },
+    "ADV-665": {
+      "doi": "10.1002/chem.201701465",
+      "row": 15090,
+      "note": "带溴的烯碳没有氢。7.19 ppm 的单峰与唯一的烯氢相符，缺少可用来比较顺反构型的烯氢对。",
+      "fingerprint": "c75200292f4bf3df76520cf262ca2c659406aee3c2667059da762ccf2a365e2d"
+    },
+    "ADV-670": {
+      "doi": "10.1039/c5qo00212e",
+      "row": 15156,
+      "note": "6.91 ppm 的双峰给出 15.6 Hz，支持反式烯氢。低场另两组均为 3H 多重峰，无法核对另一侧烯氢的 J。",
+      "fingerprint": "333efba54fce6d4a223cf7dfef535d065c0182ef73ea1a4a26dbb87b780c42b2"
+    },
+    "ADV-689": {
+      "doi": "10.1039/c6cc09332a",
+      "row": 15230,
+      "note": "C=N 的两个原子都没有直接连氢。约 4.9–5.0 ppm 的两个 1H 信号与末端烯基相符，不能用来判定另一处 C=N 的构型。",
+      "fingerprint": "1aedf0c00213ef3ced74bcd62e827bbf2a09fa4890d83c6a62eb09e1e870bcdd"
+    },
+    "ADV-690": {
+      "doi": "10.1039/c6cc09332a",
+      "row": 15237,
+      "note": "C=N 的两个原子都没有直接连氢。约 4.9–5.0 ppm 的两个 1H 信号与末端烯基相符，不能用来判定另一处 C=N 的构型。",
+      "fingerprint": "9e857761f68c260bab0915e5932123dccc4cdff97c69941d666ac53e5b3b321e"
+    },
+    "ADV-691": {
+      "doi": "10.1039/c6cc09332a",
+      "row": 15241,
+      "note": "C=N 的两个原子都没有直接连氢。约 4.9–5.0 ppm 的两个 1H 信号与末端烯基相符，不能用来判定另一处 C=N 的构型。",
+      "fingerprint": "af7b76ce1dbfab0dcb643df06556a32816a6c592baedcdeffe9df0ba19f524a0"
+    },
+    "ADV-692": {
+      "doi": "10.1039/c6cc09332a",
+      "row": 15249,
+      "note": "C=N 的两个原子都没有直接连氢。约 4.9–5.0 ppm 的两个 1H 信号与末端烯基相符，不能用来判定另一处 C=N 的构型。",
+      "fingerprint": "552c3e8e11e6f9c97fdd4b1d1b1f786646d1a6b27795c59da812132e82342b63"
+    },
+    "ADV-693": {
+      "doi": "10.1039/c6cc09332a",
+      "row": 15257,
+      "note": "C=N 的两个原子都没有直接连氢。约 4.9–5.0 ppm 的两个 1H 信号与末端烯基相符，不能用来判定另一处 C=N 的构型。",
+      "fingerprint": "7118f91a8788a1e67ff2d16e7daceb50e257b5098a1405ee5dc422a3e81a7fee"
+    },
+    "EXP-03": {
+      "doi": "10.1021/jacs.3c07317",
+      "row": 2503334,
+      "location": "S-26、S-27 图 S11，化合物 10",
+      "note": "题面沿用文字峰表的 CDCl₃ 条件。谱图图注写的是 CDCl₃ 与 DMSO-d₆ 按 7∶1 混合，裂分标记也有差异。不能把两份读数拼在一起判断 C=N 构型。",
+      "fingerprint": "c10d0e32356d6ad1652a07c2d4c476724d8255aa94e169af8cee7a032649bcdc"
+    },
+    "EXP-04": {
+      "doi": "10.1021/acs.orglett.7b03204",
+      "row": 89310,
+      "location": "S12、S57，2bj",
+      "note": "原文写 DMSO，NMRexp 记为 DMSO-d₆。6.51 ppm 只有一个烯氢，1.62 ppm 的 5.0 Hz 来自另一组氢，不能用来判定双键构型。",
+      "fingerprint": "46a1e6e531cd0d6388f1156a09ffb090181de83b95264d19c28619e56896ea0a"
+    },
+    "EXP-10": {
+      "doi": "10.1021/acs.orglett.0c03236",
+      "row": 2061464,
+      "location": "第 22、54–55 页，3ha",
+      "note": "原文报告样品中 E 与 Z 的比例为 10∶1，参考图画出主要异构体。两个烯氢在 5.61–5.52 ppm 重叠为一组 2H 多重峰，题面没有列出两者之间的 J 值。",
+      "fingerprint": "8db2c987b593272b1804772ca2d181709edc1085deda205a5c30ac168ea0ebc4"
+    },
+    "EXP-12": {
+      "doi": "10.1021/jacs.3c02113",
+      "row": 872747,
+      "location": "S18、S60",
+      "note": "桥环结构存在对称相关的路径。6.58 ppm 的 2H 信号包含多项小偶合，不能据此为每个潜在位点单独指定绝对构型。",
+      "fingerprint": "4f7698d5920537652a47c5dc3d8508b9163bfb6ae5380ab98d819b4ea7bdaca7"
+    },
+    "EXP-18": {
+      "doi": "10.1002/ejoc.201901119",
+      "row": 1634919,
+      "note": "双键只有带溴的一端连氢。6.20 ppm 的 1.2 Hz 可能涉及长程偶合，不能当成跨双键的一对邻位烯氢的 J。",
+      "fingerprint": "cadaba6ea4a38cd4031d38ee807d15a4ca9282ea540fcf8b0cf98f66e6e1b647"
+    },
+    "EXP-23": {
+      "doi": "10.1002/adsc.201000499",
+      "row": 20021,
+      "note": "实验记录未注明溶剂和仪器频率，题面也未给手性参照。1.76 ppm 甲基的 22.8 Hz 与氢氟偶合相符，不能据此确定手性中心的绝对构型。",
+      "fingerprint": "cb225ec9bc78b4c6e3f4686695ac938ba486117509c9d76f08451202b68cf44b"
+    },
+    "NMR-048": {
+      "doi": "10.1039/c7cc06347d",
+      "row": 460,
+      "note": "峰表将 HC=CH 记为 6.89 ppm 的一组 2H 多重峰，没有列出两个烯氢间的 J。不能从合并积分直接推断 E/Z。",
+      "fingerprint": "da1a23fb485af4eb7e6d07d8090473325aa7fe39b83d6dd1c08fa6c82036f5c2"
+    },
+    "NMR-099": {
+      "doi": "10.1002/anie.201309650",
+      "row": 410,
+      "note": "双键只有一端带氢。1.74 ppm 的 3H 双峰与甲基邻近一个烯氢相符，7.1 Hz 不能作为跨双键的氢氢偶合。",
+      "fingerprint": "d8055a0a929875ad660a468f8a002a92ffe28972cd7c35e6c751040b46c72363"
+    },
+    "NMR-116": {
+      "doi": "10.1002/anie.201309650",
+      "row": 386,
+      "note": "6.46 ppm 的 1H 四重峰和 1.71 ppm 的 3H 双峰均报 7.0 Hz，符合烯氢与甲基偶合。双键另一端接两个芳基，没有烯氢。",
+      "fingerprint": "5e3187cb8f79f4c073e3927751c66d5c515143d43e60e2b1d96eb41a3fda2b72"
+    },
+    "NMR-131": {
+      "doi": "10.1002/anie.201309650",
+      "row": 432,
+      "note": "参考图未指定 E/Z。双键只有一端带氢，2.10 ppm 的 2H 五重峰不能代替双键另一端的烯氢。",
+      "fingerprint": "25c14840acbd4554b96c434f1741ca9380b7b5051619b2b7aacbb0390dc0065f"
+    },
+    "NMR-138": {
+      "doi": "10.1002/anie.201309650",
+      "row": 422,
+      "note": "双键只有一端带氢。2.07 ppm 的 2H 五重峰与 1.01 ppm 的 3H 三重峰反映侧链裂分，缺少跨双键的烯氢对。",
+      "fingerprint": "a323ba3c297dab83c3cf55d2689fc1f303579c3280de9b9b23b4e1e00bd4e5e0"
+    },
+    "NMR-144": {
+      "doi": "10.1021/acscatal.9b00405",
+      "row": 814,
+      "location": "S24–25、S83–84",
+      "note": "金刚烷骨架存在对称等价路径。四组积分反映等价氢的分组，不能用来逐一确定桥头碳的绝对构型。",
+      "fingerprint": "f7b5f7d8cc1e8a693833abfd4bca4f231e30ead914ffae81bcd1c9bf7eb53adc"
+    },
+    "NMR-151": {
+      "doi": "10.1002/anie.201309650",
+      "row": 388,
+      "note": "6.38 ppm 的 1H 三重峰与邻近 CH₂ 的烯氢相符。双键另一端连两个芳基，7.4 Hz 不能当成两个烯氢之间的 J。",
+      "fingerprint": "948602a77ab36a73de4f24c593d62f44dfd402368d3ae1e5ad34c1d10ea6664d"
+    },
+    "NMR-152": {
+      "doi": "10.1002/anie.201309650",
+      "row": 436,
+      "note": "双键只有一端带氢。2.00 ppm 的 2H 五重峰与 1.03 ppm 的 3H 三重峰反映侧链裂分，不能由这两组峰推出双键构型。",
+      "fingerprint": "7d472a5c261846bcf99e82d8b9c0f765d47f30172396a930bbc970774e52db06"
+    },
+    "NMR-190": {
+      "doi": "10.1021/jacs.4c01506",
+      "row": 1030,
+      "location": "文件 001 的 S15、文件 002 的 S33–34，S1v",
+      "note": "原文报告样品中 Z 与 E 的比例为 5∶1，参考图只画出 Z。含氟的烯碳没有氢，题面缺少可用于判断构型的跨双键氢氢偶合。",
+      "fingerprint": "fffd048b30c661af4e525d84d8d85002ec5a42555332f0013eef46afe581e73c"
+    },
+    "NMR-194": {
+      "doi": "10.1039/d1sc05161j",
+      "row": 1485,
+      "location": "第 18、177 页，2a",
+      "note": "作者将参考化合物标为 E。N=N 两端都不连氢，芳香区的偶合常数不能用作跨 N=N 的氢氢偶合。",
+      "fingerprint": "79b5e257d517f234e27f612d9d257248f23186e7318179e684e945a2544ffbbf"
+    }
+  }
+}

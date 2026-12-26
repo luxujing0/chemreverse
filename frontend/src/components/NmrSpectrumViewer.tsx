@@ -15,7 +15,10 @@ import {
 } from 'lucide-react';
 import type { Signal, Spectrum } from '../types/nmr';
 import { ChemText } from '../utils/chemFormat';
+import { formatDisplayMultiplicity } from '../utils/multiplicity';
 import { solveQuantumSpinSystem } from '../utils/quantumNmr';
+
+export { formatDisplayMultiplicity };
 
 function isExchangeableSignal(sig: Signal): boolean {
   return sig.d2o_exchangeable === true;
@@ -31,19 +34,6 @@ interface Props {
   blindOnly?: boolean;
   onSelectSignal: (signal: Signal) => void;
   onLogEvent?: (eventType: string, payload: Record<string, unknown>) => void;
-}
-
-const COMPLEX_MULT_TO_M = new Set(['p', 'quint', 'sext', 'sept', 'oct', 'nonet', 'dt', 'td', 'ddd', 'dq', 'qd', 'm']);
-
-/**
- * Realistic experimental ¹H NMR convention:
- * Quadruplet-and-above complex/unresolvable multiplets (quint, sext, sept, ddd, etc.)
- * are labeled `m` by default during solving; s/d/t/q/dd/br keep their clean symbols.
- */
-export function formatDisplayMultiplicity(mult: string, revealed = false): string {
-  const m = (mult || '').toLowerCase().trim();
-  if (!revealed && COMPLEX_MULT_TO_M.has(m)) return 'm';
-  return mult;
 }
 
 const PASCAL_WEIGHTS: Record<string, number[]> = {
@@ -84,8 +74,10 @@ export function expandMultipletLines(
   const mult = signal.multiplicity.toLowerCase();
   const freq = freqMhz;
   const js = signal.j_values_hz || [];
-  const required = mult === 'ddd' ? 3 : ['dd', 'dt', 'td'].includes(mult) ? 2 : 1;
-  if (mult === 's' || mult === 'br' || mult === 'm' || js.length < required) {
+  const mixedDoublet = ['dt', 'td', 'dq', 'qd'].includes(mult);
+  const required = mult === 'ddd' ? 3 : mult === 'dd' || mixedDoublet ? 2 : 1;
+  if (mult === 's' || mult === 'br' || mult === 'm' || js.length < required ||
+      (mixedDoublet && (js.length !== 2 || js.some(j => !Number.isFinite(j) || j === 0)))) {
     return [{ ppm: signal.ppm, weight: signal.integration, envelope: mult !== 's' || /宽/.test(signal.multiplicity_zh) }];
   }
 
@@ -172,24 +164,16 @@ export function expandMultipletLines(
     return offsets.map((off) => ({ ppm: signal.ppm + off, weight: signal.integration / 8 }));
   }
 
-  if (mult === 'dt' || mult === 'td') {
-    const j1 = js[0] / freq;
-    const j2 = js[1] / freq;
-    const dOffsets = [-0.5, 0.5];
-    const tOffsets = [-1, 0, 1];
-    const tWeights = [1, 2, 1];
-    const lines: Array<{ ppm: number; weight: number }> = [];
-    const jD = mult === 'dt' ? j1 : j2;
-    const jT = mult === 'dt' ? j2 : j1;
-    for (const dOff of dOffsets) {
-      tOffsets.forEach((tOff, idx) => {
-        lines.push({
-          ppm: signal.ppm + dOff * jD + tOff * jT,
-          weight: (tWeights[idx] / 8) * signal.integration,
-        });
-      });
-    }
-    return lines;
+  if (mixedDoublet) {
+    // The order of the letters determines which J splits the doublet.
+    const d = mult.indexOf('d');
+    const weights = PASCAL_WEIGHTS[mult[1 - d]];
+    const center = (weights.length - 1) / 2;
+    const total = 2 * weights.reduce((sum, w) => sum + w, 0);
+    return [-0.5, 0.5].flatMap(side => weights.map((w, i) => ({
+      ppm: signal.ppm + (side * js[d] + (i - center) * js[1 - d]) / freq,
+      weight: (w / total) * signal.integration,
+    })));
   }
 
   const weights = PASCAL_WEIGHTS[mult] || [1];
@@ -278,7 +262,9 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   const [showIntegration, setShowIntegration] = useState(true);
   const [showIntegralCurve, setShowIntegralCurve] = useState(true);
   const [showShiftBands, setShowShiftBands] = useState(false);
-  const [showPeakSpecs, setShowPeakSpecs] = useState(false);
+  const [peakReadout, setPeakReadout] = useState<{ id: number; includeMultiplets: boolean } | null>(null);
+  const showPeakSpecs = !blindOnly && (revealed || peakReadout?.id === spectrum.id);
+  const showMultipletJ = revealed || peakReadout?.includeMultiplets;
   const [showInsetZoom, setShowInsetZoom] = useState(true);
   const [shakeRequested, setD2oShake] = useState(false);
   const d2oAvailable = !blindOnly && spectrum.d2o_simulation_available === true;
@@ -315,7 +301,8 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   useEffect(() => {
     setViewRange([spectrum.ppm_max, spectrum.ppm_min]);
     setD2oShake(false);
-  }, [spectrum.id, spectrum.ppm_max, spectrum.ppm_min]);
+    setPeakReadout(null);
+  }, [spectrum.id, spectrum.ppm_max, spectrum.ppm_min, blindOnly]);
 
   // MestReNova-inspired keyboard shortcuts (R = reset, D = D2O shake, B = shift bands)
   useEffect(() => {
@@ -583,7 +570,11 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
     const leftP = sig.ppm + halfSpan;
     const rightP = sig.ppm - halfSpan;
     const spanI = leftP - rightP;
-    const gammaI = Math.max(0.0009, Math.min(0.0022, spanI * 0.011));
+    // Interleaved quartets can lose their weak inner lines to display broadening.
+    // Use a finer linewidth only in the idealized teaching inset.
+    const teachingQuartets = spectrum.data_source_type === 'simulated_pedagogical' &&
+      ['dq', 'qd'].includes(sig.multiplicity.toLowerCase());
+    const gammaI = Math.max(0.0009, Math.min(0.0022, spanI * (teachingQuartets ? 0.006 : 0.011)));
     const samplesI = 240;
     const ysI: number[] = [];
     let maxYI = 0.0001;
@@ -613,7 +604,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
       baseYI,
       padX,
     };
-  }, [visibleSignals, selectedSignalLabel, allLines]);
+  }, [visibleSignals, selectedSignalLabel, allLines, spectrum.data_source_type]);
 
   // Badge positions: peaks closer than one badge width are spread apart (and joined to
   // their peak by a leader line) so labels of nearby signals never overlap.
@@ -672,6 +663,9 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   };
 
   const selectedSignal = visibleSignals.find((s) => s.label === selectedSignalLabel) || null;
+  const insetMult = insetZoomData && formatDisplayMultiplicity(
+    insetZoomData.signal.multiplicity, revealed, insetZoomData.signal.multiplicity_zh
+  );
 
   // Theme-adaptive SVG colors
   const canvasBg = isLight ? '#ffffff' : '#060b16';
@@ -772,18 +766,32 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
           </button>
           <button
             type="button"
-            disabled={blindOnly}
-            onClick={() => setShowPeakSpecs((v) => !v)}
+            disabled={blindOnly || revealed}
+            aria-pressed={showPeakSpecs}
+            onClick={() => setPeakReadout(showPeakSpecs ? null : { id: spectrum.id, includeMultiplets: false })}
             className={`inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border transition ${
-              showPeakSpecs || revealed
+              showPeakSpecs
                 ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
                 : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
             }`}
-            title={blindOnly ? '挑战中不显示文字裂分和 J 值' : '默认隐藏文字裂分与 J 值避免剧透；点击可切换显示（五重及以上和复杂峰统一标 m）'}
+            title={blindOnly ? '挑战中不显示文字裂分和 J 值' : revealed ? '复盘已显示题面记录的裂分和 J 值' : '切换文字裂分和 J 值。五重及以上和复杂峰统一标 m，可单独展开其 J 值。'}
           >
-            {showPeakSpecs || revealed ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-            {showPeakSpecs || revealed ? '显示 J 值' : '实战盲看'}
+            {showPeakSpecs ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+            {showPeakSpecs ? '显示 J 值' : '实战盲看'}
           </button>
+          {showPeakSpecs && !revealed && visibleSignals.some(s =>
+            s.j_values_hz.length > 0 && formatDisplayMultiplicity(s.multiplicity) === 'm'
+          ) && (
+            <button
+              type="button"
+              aria-expanded={showMultipletJ}
+              onClick={() => setPeakReadout({ id: spectrum.id, includeMultiplets: !showMultipletJ })}
+              className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs text-amber-200 hover:bg-amber-500/20"
+              title="只显示峰表中记录的 J 值。数值相近不等于两峰一定相互偶合。"
+            >
+              {showMultipletJ ? '收起' : '展开'} m 峰 J 值
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowIntegration((v) => !v)}
@@ -1101,12 +1109,12 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
               <span className="font-semibold text-emerald-300">
                 {insetZoomData.signal.integration}H
               </span>
-              {!blindOnly && (showPeakSpecs || revealed) && (
+              {showPeakSpecs && (
                 <>
                   <span className="font-mono text-amber-300">
-                    {formatDisplayMultiplicity(insetZoomData.signal.multiplicity, revealed)}
+                    {insetMult}
                   </span>
-                  {insetZoomData.signal.j_values_hz.length > 0 && (revealed || formatDisplayMultiplicity(insetZoomData.signal.multiplicity) !== 'm') && (
+                  {insetZoomData.signal.j_values_hz.length > 0 && (showMultipletJ || insetMult !== 'm') && (
                     <span className="font-mono text-slate-400">
                       J = {insetZoomData.signal.j_values_hz.join(', ')} Hz
                     </span>
@@ -1116,7 +1124,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
             </div>
             <p className="text-[11px] text-slate-400">
               局部裂分示意（δ {insetZoomData.leftP.toFixed(2)} → {insetZoomData.rightP.toFixed(2)} ppm）
-              {blindOnly ? ' · 实战盲看，请直接观察峰形裂分' : !revealed && !showPeakSpecs ? ' · 实战盲看模式：请直接观察峰形裂分，或点右上角「实战盲看」显示 J 值' : ''}
+              {blindOnly ? ' · 实战盲看，请直接观察峰形裂分' : !showPeakSpecs ? ' · 实战盲看模式：请直接观察峰形裂分，或点右上角「实战盲看」显示 J 值' : ''}
             </p>
           </div>
           <svg
@@ -1173,8 +1181,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
         {visibleSignals.map((sig) => {
           const active = sig.label === selectedSignalLabel;
           const done = analyzedLabels.includes(sig.label);
-          const displayMult = formatDisplayMultiplicity(sig.multiplicity, revealed);
-          const revealChipMult = !blindOnly && (revealed || showPeakSpecs);
+          const displayMult = formatDisplayMultiplicity(sig.multiplicity, revealed, sig.multiplicity_zh);
           return (
             <button
               key={sig.id}
@@ -1194,10 +1201,10 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
               <span className="font-semibold text-cyan-300">{sig.label}</span>
               <span className="font-mono text-slate-200">δ {sig.ppm.toFixed(2)}</span>
               <span className="text-emerald-300">{sig.integration}H</span>
-              {revealChipMult && (
+              {showPeakSpecs && (
                 <>
                   <span className="text-amber-300 font-mono">{displayMult}</span>
-                  {sig.j_values_hz.length > 0 && (revealed || displayMult !== 'm') && (
+                  {sig.j_values_hz.length > 0 && (showMultipletJ || displayMult !== 'm') && (
                     <span className="text-slate-400 font-mono">J={sig.j_values_hz.join(', ')}Hz</span>
                   )}
                 </>

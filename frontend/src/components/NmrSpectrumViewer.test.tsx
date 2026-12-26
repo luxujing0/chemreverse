@@ -32,6 +32,66 @@ it('does not disclose the underlying J list for a multiplet folded into m', () =
   expect(formatDisplayMultiplicity('p')).toBe('m');
 });
 
+it('offers both EXP-16 peak readings on request without disclosing the precise splitting', () => {
+  const vinyl = { ...peak, label: 'H-c', ppm: 6.69, multiplicity: 'dt', multiplicity_zh: '双三重峰', j_values_hz: [9.4, 1.9] };
+  const partner = { ...vinyl, id: 2, label: 'H-d', ppm: 5.63, j_values_hz: [9.4, 7.2] };
+  const spectrum = { ...data, signals: [vinyl, partner] };
+  const props = { spectrum, selectedSignalLabel: 'H-c', onSelectSignal: vi.fn() };
+  const { rerender } = render(<NmrSpectrumViewer {...props} />);
+  const expand = () => screen.queryByRole('button', { name: '展开 m 峰 J 值' });
+  expect(expand()).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '实战盲看' }));
+  expect(screen.queryByText(/9\.4,/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '展开 m 峰 J 值' }));
+  expect(screen.getAllByText(/9\.4, 1\.9/)).toHaveLength(2);
+  expect(screen.getByText(/9\.4, 7\.2/)).toBeVisible();
+  expect(screen.getAllByText('m')).toHaveLength(3);
+  expect(screen.queryByText(/^(dt|双三重峰)$|↔/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '收起 m 峰 J 值' }));
+  expect(screen.queryByText(/9\.4,/)).toBeNull();
+  fireEvent.click(expand()!);
+  fireEvent.click(screen.getByRole('button', { name: '显示 J 值' }));
+  expect(expand()).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '实战盲看' }));
+  expect(screen.queryByText(/9\.4,/)).toBeNull();
+  fireEvent.click(expand()!);
+  rerender(<NmrSpectrumViewer {...props} spectrum={{ ...spectrum, id: 6 }} />);
+  expect(screen.queryByText(/9\.4,|^m$/)).toBeNull();
+  expect(expand()).toBeNull();
+  rerender(<NmrSpectrumViewer {...props} revealed />);
+  expect(screen.getAllByText('dt')).toHaveLength(3);
+  expect(screen.getAllByText(/9\.4, 1\.9/)).toHaveLength(2);
+  expect(expand()).toBeNull();
+  rerender(<NmrSpectrumViewer {...props} blindOnly revealed />);
+  expect(screen.getByRole('button', { name: '实战盲看' })).toBeDisabled();
+  expect(screen.queryByText(/9\.4,|^dt$|^m$/)).toBeNull();
+  expect(expand()).toBeNull();
+});
+
+it('offers no extra readout for an m envelope without reported J values', () => {
+  const spectrum = { ...data, signals: [peak, { ...peak, id: 2, label: 'H-b', ppm: 3, multiplicity: 'm', j_values_hz: [] }] };
+  render(<NmrSpectrumViewer spectrum={spectrum} selectedSignalLabel="H-b" onSelectSignal={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '实战盲看' }));
+  expect(screen.queryByRole('button', { name: /展开 m 峰/ })).toBeNull();
+  expect(screen.getByText(/J=3\.2Hz/)).toBeVisible();
+});
+
+it('shows br s in the inset and signal chip only when peak labels are allowed', () => {
+  const broad = { ...peak, multiplicity: 's', multiplicity_zh: '宽单峰 (broad singlet)', j_values_hz: [] };
+  const sharp = { ...broad, id: 2, label: 'H-b', ppm: 3.2, multiplicity_zh: '单峰 (singlet)' };
+  const props = { spectrum: { ...data, signals: [broad, sharp] }, selectedSignalLabel: 'H-a', onSelectSignal: vi.fn() };
+  const { rerender } = render(<NmrSpectrumViewer {...props} />);
+  expect(screen.queryByText('br s')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '实战盲看' }));
+  expect(screen.getAllByText('br s')).toHaveLength(2);
+  expect(screen.getByText('s')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '显示 J 值' }));
+  rerender(<NmrSpectrumViewer {...props} revealed />);
+  expect(screen.getAllByText('br s')).toHaveLength(2);
+  rerender(<NmrSpectrumViewer {...props} blindOnly revealed />);
+  expect(screen.queryByText('br s')).toBeNull();
+});
+
 it('preserves an unresolved envelope and never uses a fabricated J to split it', () => {
   const envelope = expandMultipletLines({ ...peak, multiplicity: 'm', j_values_hz: [] }, 400);
   expect(envelope).toHaveLength(1);
@@ -39,6 +99,46 @@ it('preserves an unresolved envelope and never uses a fabricated J to split it',
   expect(expandMultipletLines({ ...peak, j_values_hz: [] }, 400)).toHaveLength(1);
   const pentet = expandMultipletLines({ ...peak, multiplicity: 'p', j_values_hz: [6.9] }, 400);
   expect(pentet.map(line => line.weight * 16)).toEqual([1, 4, 6, 4, 1]);
+});
+
+const vinylDq = { ...peak, ppm: 6.97, multiplicity: 'dq', multiplicity_zh: '双四重峰', j_values_hz: [15.5, 6.9] };
+
+it('splits CASE-19 into two quartets and respects the J order, field and integral', () => {
+  const lines = expandMultipletLines(vinylDq, 400);
+  const reversed = expandMultipletLines({ ...vinylDq, multiplicity: 'qd', j_values_hz: [6.9, 15.5] }, 400);
+  expect(reversed).toEqual(lines);
+  const sorted = lines.sort((a, b) => a.ppm - b.ppm);
+  expect(sorted.map(line => Number(((line.ppm - vinylDq.ppm) * 400).toFixed(2))))
+    .toEqual([-18.1, -11.2, -4.3, -2.6, 2.6, 4.3, 11.2, 18.1]);
+  expect(sorted.map(line => line.weight * 16)).toEqual([1, 3, 3, 1, 1, 3, 3, 1]);
+  const other = expandMultipletLines({ ...vinylDq, integration: 3 }, 600);
+  expect(other.reduce((sum, line) => sum + line.weight, 0)).toBeCloseTo(3);
+  expect((Math.max(...other.map(line => line.ppm)) - vinylDq.ppm) * 600).toBeCloseTo(18.1);
+});
+
+it('preserves dt and td triplet spacing and leaves ambiguous mixed multiplets unresolved', () => {
+  const dt = expandMultipletLines({ ...peak, multiplicity: 'dt', j_values_hz: [12, 2] }, 400);
+  expect(expandMultipletLines({ ...peak, multiplicity: 'td', j_values_hz: [2, 12] }, 400)).toEqual(dt);
+  expect(dt.map(line => Math.round((line.ppm - peak.ppm) * 400))).toEqual([-8, -6, -4, 4, 6, 8]);
+  expect(dt.map(line => line.weight * 8)).toEqual([1, 2, 1, 1, 2, 1]);
+  const unresolved = [{ ppm: 6.97, weight: 1, envelope: true }];
+  expect(expandMultipletLines({ ...vinylDq, multiplicity: 'm' }, 400)).toEqual(unresolved);
+  for (const multiplicity of ['dq', 'qd', 'dt', 'td']) {
+    for (const j_values_hz of [[], [15.5], [15.5, 0], [15.5, NaN], [15.5, 6.9, 2]]) {
+      expect(expandMultipletLines({ ...vinylDq, multiplicity, j_values_hz }, 400)).toEqual(unresolved);
+    }
+  }
+});
+
+it('shows eight resolved maxima in the CASE-19 blind inset without naming the splitting or J', () => {
+  const spectrum = { ...data, frequency_mhz: 400, data_source_type: 'simulated_pedagogical', signals: [vinylDq] };
+  render(<NmrSpectrumViewer spectrum={spectrum} blindOnly selectedSignalLabel="H-a" onSelectSignal={vi.fn()} />);
+  expect(screen.queryByText(/15\.5|双四重峰|^dq$|^m$/)).toBeNull();
+  const inset = screen.getByLabelText('H-a high-resolution multiplet inset');
+  const trace = inset.querySelector('path')!.getAttribute('d')!;
+  const ys = Array.from(trace.matchAll(/[ML] [\d.]+ ([\d.]+)/g), match => Number(match[1]));
+  // SVG y decreases as the spectral intensity rises.
+  expect(ys.filter((y, i) => y < ys[i - 1] && y < ys[i + 1])).toHaveLength(8);
 });
 
 it('matches unequal ABX constants to the correct partners irrespective of peak order', () => {

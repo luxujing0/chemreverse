@@ -23,7 +23,6 @@ from ..chemistry.validator import (
 MULTIPLICITY_ZH_MAP = {
     "s": "单峰 (singlet)",
     "br s": "宽单峰 (broad singlet)",
-    "brs": "宽单峰 (broad singlet)",
     "d": "二重峰 (doublet)",
     "t": "三重峰 (triplet)",
     "q": "四重峰 (quartet)",
@@ -36,6 +35,32 @@ MULTIPLICITY_ZH_MAP = {
     "ddd": "双双二重峰 (ddd)",
     "m": "多重峰 (multiplet)",
 }
+
+
+_BROAD_SINGLET = re.compile(r"\b(?:br\.?\s*s|bs)\b\.?", re.I)
+# Keep the pre-review convention in sync with frontend/src/utils/multiplicity.ts.
+FOLDED_MULTIPLETS = {"p", "quint", "sext", "sept", "oct", "nonet", "dt", "td", "ddd", "dq", "qd"}
+
+
+def fold_peak_text(text: str) -> str:
+    """Only mask labels in peak tables, leaving general lessons about splitting intact."""
+    return re.sub(
+        r"(?<=H, )([a-z]+)(?=\))",
+        lambda m: "m" if m[1] in FOLDED_MULTIPLETS else m[1],
+        text,
+    )
+
+
+def is_broad_singlet(token: str) -> bool:
+    return _BROAD_SINGLET.fullmatch(token.strip()) is not None
+
+
+def format_signal_short(signal: dict) -> str:
+    """Keep the 's' line count while preserving broadening in the peak table."""
+    mult = signal["multiplicity"]
+    if mult == "s" and "宽单峰" in signal.get("multiplicity_zh", ""):
+        mult = "br s"
+    return f"δ {signal['ppm']:.2f} ({signal['integration']}H, {mult})"
 
 
 def _extract_h_count(formula: str) -> int:
@@ -130,14 +155,16 @@ def parse_hnmr_string(nmr_text: str) -> dict[str, Any]:
 
         # Multiplicity token (first non-J, non-H token)
         mult_raw = "m"
-        first_part = inside.split(",")[0].strip().lower()
+        # Sources put the multiplicity either before or after the integral.
+        tokens = _BROAD_SINGLET.sub("br s", inside)
+        first_part = tokens.split(",")[0].strip().lower()
         if first_part in MULTIPLICITY_ZH_MAP:
-            mult_raw = "s" if first_part in ("br s", "brs") else first_part
+            mult_raw = "s" if first_part == "br s" else first_part
             mult_zh = MULTIPLICITY_ZH_MAP[first_part]
         else:
             m_tok = re.search(
                 r"\b(br\s*s|dd|dt|td|ddd|sept|sext|quint|s|d|t|q|m)\b",
-                inside,
+                tokens,
                 flags=re.IGNORECASE,
             )
             if m_tok:
@@ -208,7 +235,9 @@ def validate_nmrexp_entry(
         for idx, p in enumerate(sorted_peaks):
             ppm = round(float(p.get("delta_ppm", 0.0)), 2)
             mult = str(p.get("multiplicity", "m")).strip().lower()
-            mult_norm = "s" if mult in ("br s", "brs") else mult
+            if is_broad_singlet(mult):
+                mult = "br s"
+            mult_norm = "s" if mult == "br s" else mult
             j_vals = [round(float(x), 1) for x in (p.get("j_hz") or [])]
             nh = max(1, int(round(float(p.get("n_hydrogens", 1)))))
             signals.append(

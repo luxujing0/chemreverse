@@ -130,6 +130,29 @@ def test_recommendation_and_path_avoid_full_attempts(learning_db):
     assert "10.1000" not in str(related) and "ADV-519" not in str(related)
 
 
+def test_withdrawn_mistakes_remain_in_history_but_are_not_practice_links(learning_db):
+    db, key = learning_db
+    # Simulate a withdrawal after the class has already submitted this case.
+    db.query(Case).filter_by(code="Q-01").one().code = "ADV-253"
+    db.commit()
+    for endpoint, field, budget in [
+        (students.get_dashboard, "recent_attempts", 20),
+        (students.get_profile_analytics, "attempt_history", 9),
+        (students.get_error_notebook, "groups", 5),
+    ]:
+        result, count = _read(db, endpoint, 1, db, None)
+        assert count <= budget
+        rows = result[field][0]["items"] if field == "groups" else result[field]
+        by_code = {row["case_code"]: row for row in rows}
+        assert by_code["ADV-253"]["retired"] is True
+        assert by_code["Q-04"]["retired"] is False
+        assert "10.1000" not in str(rows)
+    overview, count = _read(db, classes.class_overview, 1, db, key)
+    assert count <= 9 and overview["summary"]["attempts"] == 40
+    assert len(overview["hard_cases"]) == 7
+    assert "ADV-253" not in str(overview["hard_cases"])
+
+
 def test_empty_rotation_preserves_historical_achievements(learning_db):
     db, _ = learning_db
     db.query(Spectrum).delete()
