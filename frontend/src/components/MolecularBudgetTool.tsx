@@ -29,7 +29,7 @@ const FRAGMENT_ATOMS: Record<string, AtomCounts> = {
   '-CHO': { C: 1, H: 1, O: 1 },
   'H-C(=O)O-': { C: 1, H: 1, O: 2 },
   'H-C(=O)N-': { C: 1, H: 1, O: 1, N: 1 },
-  'trans-CH=CH-': { C: 2, H: 2 },
+  '-CH=CH-': { C: 2, H: 2 },
   '-CH=CH2': { C: 2, H: 3 },
   'epoxide-ring': { C: 2, H: 3, O: 1 },
   'mono-C6H5-': { C: 6, H: 5 },

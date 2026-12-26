@@ -11,6 +11,11 @@ RETIRED_CASES: dict[str, str] = {
     # NMRexp ml_ready/train, zero-based source rows. Preserve the verbatim snapshot.
     "ADV-010": "Row 8033: 2.00 (q, J = 18.7, 11.8 Hz, 4H). Ambiguous quartet.",
     "ADV-107": "Row 8571: 7.69 (dd, J = 9.0 Hz, 1H). Missing second J in source.",
+    "ADV-253": (
+        "Row 13395 (10.1039/c6gc03066a): the trisubstituted ring has only 3 aromatic H. "
+        "Four separate 1H signals at 7.02-7.39, a 10.01 singlet (1H) and an ester OCH3 "
+        "reported as a 2.5 Hz doublet remain unexplained. Hold for the original spectrum."
+    ),
     "ADV-519": "INT: 1/1/1/1/1/1/2/3/2/2/1/6 cannot be partitioned into the structure's H groups.",
     "ADV-675": "Row 15188: 7.08 (td, J = 8.9, 8.5, 3.3 Hz, 2H). Ambiguous multiplicity.",
     # 2026-12-14 review, AUDIT_nmrexp_2026-12-14.md (check INT).

@@ -40,25 +40,7 @@ export const ProfilePage: React.FC<Props> = ({
   onProtected,
 }) => {
   const [data, setData] = useState<ProfileAnalytics | null>(null);
-  const [notebook, setNotebook] = useState<{
-    total_errors: number;
-    groups: Array<{
-      knowledge_point_code: string;
-      knowledge_point_name_zh: string;
-      knowledge_point_name_en: string;
-      total_count: number;
-      recurring_count: number;
-      items: Array<{
-        id: number;
-        case_id: number;
-        case_code: string;
-        case_title: string;
-        error_type: string;
-        severity: string;
-        detail: string;
-      }>;
-    }>;
-  } | null>(null);
+  const [notebook, setNotebook] = useState<Awaited<ReturnType<typeof api.getErrorNotebook>> | null>(null);
   const [game, setGame] = useState<GameSummary | null>(null);
   const [microQuizKp, setMicroQuizKp] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -241,8 +223,9 @@ export const ProfilePage: React.FC<Props> = ({
                   <button
                     key={a.id}
                     type="button"
+                    disabled={a.retired}
                     onClick={() => onOpenCase(a.case_id)}
-                    className="w-full text-left rounded-xl border border-slate-800 bg-slate-950/60 p-3 hover:border-slate-600 transition flex items-center justify-between gap-2"
+                    className="w-full text-left rounded-xl border border-slate-800 bg-slate-950/60 p-3 enabled:hover:border-slate-600 transition flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-medium text-slate-100 truncate">
@@ -252,7 +235,9 @@ export const ProfilePage: React.FC<Props> = ({
                         过程分 {a.score} · 提示 {a.hints_used} 次 (最高 L{a.max_hint_level})
                       </div>
                     </div>
-                    {a.is_correct ? (
+                    {a.retired ? (
+                      <span className="text-[11px] text-slate-400 shrink-0">{a.is_correct ? '已通过' : '未通过'} · 已下架</span>
+                    ) : a.is_correct ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                     ) : (
                       <span className="text-[11px] text-rose-400 shrink-0">未通过</span>
@@ -324,10 +309,11 @@ export const ProfilePage: React.FC<Props> = ({
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
+                          disabled={item.retired}
                           onClick={() => onOpenCase(item.case_id)}
-                          className="font-semibold text-cyan-300 hover:underline"
+                          className="font-semibold text-cyan-300 enabled:hover:underline disabled:text-slate-400"
                         >
-                          {item.case_code} · {item.case_title} →
+                          {item.case_code} · {item.case_title} {item.retired ? '· 已下架' : '→'}
                         </button>
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] ${

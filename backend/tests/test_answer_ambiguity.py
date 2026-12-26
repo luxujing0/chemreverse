@@ -58,6 +58,11 @@ def test_blind_requires_a_defined_double_bond_and_independent_splitting_evidence
     assert "unassigned_double_bond" in report["review"]["ADV-046"]
     assert "ez_unverified" in report["review"]["ADV-263"]
     assert not audit._stereo_flags(Chem.MolFromSmiles("C=CCC"), "CDCl3")
+    # A generic m is drawn as a single envelope in blind mode. Even an
+    # accompanying printed J is unavailable to a student in that mode.
+    hidden = deepcopy(EXAMPLES["CASE-19"])
+    hidden["spectrum"]["signals"][0]["multiplicity"] = "m"
+    assert "ez_unverified" in audit.build_report([hidden], {})["review"]["CASE-19"]
     teaching = deepcopy(EXAMPLES["CASE-17"])
     for s in teaching["spectrum"]["signals"]:
         if s["label"] == "H-d":

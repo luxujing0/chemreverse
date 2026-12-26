@@ -41,6 +41,7 @@ import type {
   CaseSummary,
   Signal,
   SignalAnalysisDraft,
+  StereoReview,
 } from '../types/nmr';
 import { ChemText } from '../utils/chemFormat';
 import { kpNameZh } from '../utils/kpLabels';
@@ -67,6 +68,7 @@ const SHIFT_CATEGORIES = [
   { value: 'alpha_sulfur', label: '连硫 α-位 S-CH₃/S-CH₂- (2.0–3.5 ppm；二硫缩醛 S-CH-S 约 4.5–6)' },
   { value: 'exchangeable_amine', label: '活泼胺基/醇羟基区 (1.0–5.0 ppm, D₂O 交换)' },
   { value: 'alkene', label: '烯烃区 C=C-H (4.8–7.6 ppm)' },
+  { value: 'imine', label: '亚胺或腙的 H–C=N（约 6.0–9.5 ppm）' },
   { value: 'aromatic', label: '芳香/杂芳区 Ar-H (6.5–8.8 ppm；呋喃、吡咯 β-H 可低至 ~5.7，含氮杂环 N 邻位可达 ~9.3)' },
   { value: 'formate_aldehyde', label: '醛基 / 甲酸酯 / 螯合酚羟基 (8.0–11.5 ppm；与羰基螯合的酚羟基可达 ~13)' },
   { value: 'exchangeable_acid', label: '羧酸超低场活泼氢 -COOH (10.5–13.0 ppm, D₂O 交换)' },
@@ -86,6 +88,7 @@ const MULTIPLICITIES = [
   { value: 'dt', label: 'dt · 双三重峰 (doublet of triplets)' },
   { value: 'td', label: 'td · 三二重峰 (triplet of doublets)' },
   { value: 'ddd', label: 'ddd · 双双二重峰' },
+  { value: 'dq', label: 'dq · 双四重峰 (doublet of quartets)' },
   { value: 'br', label: 'br · 宽峰 / 宽单峰 (broad)' },
   { value: 'm', label: 'm · 多重峰 (multiplet)' },
 ];
@@ -151,7 +154,9 @@ export const CaseSolverPage: React.FC<Props> = ({
   const [showSavedReview, setShowSavedReview] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [submitError, setSubmitError] = useState('');
-  const [reviewMessage, setReviewMessage] = useState('');
+  const [paused, setPaused] = useState<(StereoReview & { smiles: string; optionId: string }) | null>(null);
+  const pendingReview = paused && paused.smiles === customSmiles.trim() && paused.optionId === selectedOptionId
+    ? paused : null;
   const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
   const startTimeRef = useRef<number>(Date.now());
@@ -198,7 +203,7 @@ export const CaseSolverPage: React.FC<Props> = ({
     setLoading(true);
     setLoadError('');
     setSubmitError('');
-    setReviewMessage('');
+    setPaused(null);
     setSubmitting(false);
     setSpectraView('proton');
     setShowSavedReview(false);
@@ -297,11 +302,11 @@ export const CaseSolverPage: React.FC<Props> = ({
     }).catch(() => { /* The verdict or full hint is already available. */ });
   };
 
-  const handleSubmit = async () => {
-    if (!detail) return;
+  const handleSubmit = async (connectivityOnly = false) => {
+    if (!detail || submitting || (connectivityOnly && !pendingReview?.connectivity_retry)) return;
     if (!selectedOptionId && !customSmiles.trim()) return;
     setSubmitError('');
-    setReviewMessage('');
+    setPaused(null);
     setSubmitting(true);
     try {
       const signalAnalyses = Object.values(drafts)
@@ -325,6 +330,7 @@ export const CaseSolverPage: React.FC<Props> = ({
         student_id: studentId,
         submitted_option_id: selectedOptionId || undefined,
         submitted_smiles: customSmiles.trim() || undefined,
+        connectivity_retry: connectivityOnly ? pendingReview?.connectivity_retry ?? undefined : undefined,
         signal_analyses: signalAnalyses,
         selected_fragments: selectedFragments,
         reasoning_text: reasoningText,
@@ -336,7 +342,7 @@ export const CaseSolverPage: React.FC<Props> = ({
       if (activeId.current !== detail.id) return;
       if ('status' in res) {
         setResult(null);
-        setReviewMessage(res.message);
+        setPaused({ ...res, smiles: customSmiles.trim(), optionId: selectedOptionId });
         return;
       }
       setResult(res);
@@ -366,8 +372,11 @@ export const CaseSolverPage: React.FC<Props> = ({
   const activeDraft = selectedSignal ? drafts[selectedSignal.label] : null;
   const carbon = result?.carbon_spectrum ?? detail.carbon_spectrum;
   const review = result?.target_smiles ? result : detail.review;
-  const acceptedVariant = result?.is_correct && !result.structure_verification.is_exact_match
-    ? result.structure_verification : null;
+  const acceptedVariant = result
+    ? result.is_correct && !result.structure_verification.is_exact_match ? result.structure_verification : null
+    : detail.review?.previous_variant;
+  const connectivityPassed = result?.structure_verification.connectivity_only
+    ?? (result?.structure_verification.match_kind === 'connectivity');
   const reviewPanel = review && (
     <>
       {review.stereo_note && (
@@ -376,7 +385,7 @@ export const CaseSolverPage: React.FC<Props> = ({
           {acceptedVariant && <p>{acceptedVariant.message}</p>}
           <p>{review.stereo_note}</p>
           {acceptedVariant?.submitted_canonical && (
-            <p>你的提交（规范 SMILES） <code className="break-all text-teal-200">{acceptedVariant.submitted_canonical}</code></p>
+            <p>{result ? '你的提交' : '上次通过的提交'}（规范 SMILES） <code className="break-all text-teal-200">{acceptedVariant.submitted_canonical}</code></p>
           )}
         </aside>
       )}
@@ -692,7 +701,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                       </div>
                     </div>
 
-                    <SplittingTreeVisualizer signal={selectedSignal} />
+                    <SplittingTreeVisualizer signal={selectedSignal} revealed={Boolean(review)} />
                   </div>
                 )}
 
@@ -907,6 +916,14 @@ export const CaseSolverPage: React.FC<Props> = ({
                     placeholder="输入你推断的 SMILES"
                     className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-mono text-slate-100 placeholder-slate-600 focus:border-cyan-500 focus:outline-none"
                   />
+                  <details className="text-xs leading-relaxed text-slate-400">
+                    <summary className="cursor-pointer text-slate-300">手绘或输入时，哪些构型需要标注？</summary>
+                    <p className="mt-1">
+                      常规非手性氢谱通常无法区分一对对映体。已核实的单手性中心题允许省略 R/S。
+                      若两个烯氢的 J 值支持判断 E/Z，请画清双键两侧的相对方向。
+                      点击谱图上的「实战盲看」可查看 J 值，复杂峰还可展开读数。
+                    </p>
+                  </details>
                   {smilesPreview && (
                     <div
                       className={`rounded-xl border p-3 flex items-center gap-3 ${
@@ -950,10 +967,23 @@ export const CaseSolverPage: React.FC<Props> = ({
                 />
               </div>
 
-              {reviewMessage && (
+              {pendingReview && (
                 <div role="status" className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-3 text-sm leading-relaxed text-slate-200">
                   <p className="font-semibold text-sky-300">立体化学待复核 · 本次不计分</p>
-                  <p>{reviewMessage}</p>
+                  <p>{pendingReview.message}</p>
+                  {pendingReview.connectivity_retry ? (
+                    <>
+                      <p className="mt-1 text-xs text-slate-300">可以保留原图，单独提交连接方式。逐峰笔记照常计分，不评立体构型和完整结构推断。</p>
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => handleSubmit(true)}
+                        className="mt-2 rounded-lg border border-sky-400/50 bg-sky-400/10 px-3 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-400/20 disabled:opacity-40"
+                      >
+                        只评连接方式
+                      </button>
+                    </>
+                  ) : <p className="mt-1 text-xs text-slate-300">可以保留草稿，或在导师页查看四级讲解。</p>}
                 </div>
               )}
               {submitError && <p role="alert" className="text-sm text-rose-300">{submitError}</p>}
@@ -968,7 +998,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                 <button
                   type="button"
                   disabled={submitting || (!selectedOptionId && !customSmiles.trim())}
-                  onClick={handleSubmit}
+                  onClick={() => handleSubmit()}
                   className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40 transition shadow-lg shadow-cyan-500/20"
                 >
                   <Send className="w-4 h-4" />
@@ -1000,20 +1030,20 @@ export const CaseSolverPage: React.FC<Props> = ({
                   <h3 className="min-w-0 text-base font-bold text-white [overflow-wrap:anywhere]">
                     {result.is_correct ? (
                       <>
-                        解谱成功！{review?.stereo_note ? '参考结构' : '目标分子'}：{result.target_name_zh}{' '}
+                        {connectivityPassed ? '连接方式通过 · ' : '解谱成功！'}{review?.stereo_note ? '参考结构' : '目标分子'}：{result.target_name_zh}{' '}
                         <TargetSource label={result.target_name_en} />
                       </>
                     ) : (
                       '结构尚未完全匹配 · 请查看 AI 过程诊断'
                     )}
                   </h3>
-                  {zeroHintSuccess && (
+                  {zeroHintSuccess && !connectivityPassed && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                       <Award className="w-3.5 h-3.5" />
                       零提示独立解谱 ✓
                     </span>
                   )}
-                  {blindSolved && (
+                  {blindSolved && !connectivityPassed && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200">
                       <PenTool className="w-3.5 h-3.5" />
                       高阶盲解手绘大师 ✓

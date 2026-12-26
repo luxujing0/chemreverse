@@ -31,6 +31,19 @@ def test_rich_text_and_wrapped_alternative_smiles_are_checked(text):
     assert guard_reply(clean, case, "先看积分", "model") == (clean, "model")
 
 
+@pytest.mark.parametrize(("target", "mapped_or_directional"), [
+    ("N=C(N)c1ccncc1", "[H]/N=C(/N)c1ccncc1"),
+    ("Cc1ccc(Br)c(COC(=N)C(Cl)(Cl)Cl)c1", r"Cc1ccc(Br)c(CO/C(=N\[H])C(Cl)(Cl)Cl)c1"),
+    ("C/C=C/Cc1cccc(Br)c1", "Brc1cccc(C/C=C/[CH3:1])c1"),
+    ("CCOC(=O)C", "CC(=O)OC[CH3:8]"),
+])
+def test_guard_checks_the_same_connectivity_as_the_structure_grader(target, mapped_or_directional):
+    case = SimpleNamespace(target_smiles=target, target_name_zh="", target_name_en="")
+    assert guard_reply(f"结构为 {mapped_or_directional}。", case, "先看积分", "model") == (
+        "先看积分", "model+spoiler_guard",
+    )
+
+
 def test_guard_keeps_observations_and_general_coupling_guidance():
     case = SimpleNamespace(target_smiles="CCOC(=O)C", target_name_zh="乙酸乙酯", target_name_en="ethyl acetate")
     for text in ("先比较 H-a 和 H-b 的偶合常数。", "H-a 1H，H-b 2H。相近的 J 值不能单独证明偶合。"):

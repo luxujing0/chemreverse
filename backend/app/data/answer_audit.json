@@ -2,8 +2,8 @@
   "schema_version": 1,
   "scope": "离线风险初筛，仅比较库内已知峰表及给定选项。理想碳等价组数不考虑重叠、构象交换等效应。候选需人工复核，不证明答案唯一，未经专家认证。",
   "summary": {
-    "active": 1011,
-    "experimental": 971,
+    "active": 1010,
+    "experimental": 970,
     "simulated": 40,
     "paired_13c": 405,
     "carbon_count_selects_one_option": 107,

@@ -34,6 +34,7 @@ from ..models import (
     Student,
     StudentCredential,
 )
+from ..retired_cases import RETIRED_CODES
 from ..services import gamification, ratelimit
 from ..services.access import (
     classroom_for_key,
@@ -298,7 +299,7 @@ def class_overview(
             st["wrong"] += 1
     case_map = {
         c.id: c for c in db.query(Case.id, Case.code, Case.title, Case.difficulty)
-        .filter(Case.id.in_(list(case_stats)))
+        .filter(Case.id.in_(list(case_stats)), Case.code.notin_(RETIRED_CODES))
     } if case_stats else {}
     hard = sorted(
         (cid for cid in case_stats if case_stats[cid]["wrong"] > 0 and cid in case_map),

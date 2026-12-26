@@ -1591,8 +1591,8 @@ CASES_SEED = [
     },
     {
         "code": "CASE-17",
-        "title": "反式烯烃 ³J = 16 Hz 与双二重峰 (dd)",
-        "subtitle": "Level 4 · 复杂偶合树 (dd) 与反式共轭烯醛判定",
+        "title": "从双二重峰判断烯烃构型",
+        "subtitle": "Level 4 · 区分两组偶合常数，判断双键构型",
         "difficulty": 4,
         "is_diagnostic": False,
         "formula": "C9H8O",
@@ -1614,23 +1614,23 @@ CASES_SEED = [
             {"id": "opt_indanone", "name_zh": "1-茚满酮", "name_en": "1-Indanone", "smiles": "O=C1CCc2ccccc21", "formula": "C9H8O"},
             {"id": "opt_4v_benz", "name_zh": "对乙烯基苯甲醛", "name_en": "4-Vinylbenzaldehyde", "smiles": "C=Cc1ccc(C=O)cc1", "formula": "C9H8O"},
         ],
-        "expected_fragments": ["-CHO", "trans-CH=CH-", "mono-C6H5-"],
+        "expected_fragments": ["-CHO", "-CH=CH-", "mono-C6H5-"],
         "step_by_step_solution": [
             "δ 9.70 ppm (1H, d, J=7.7 Hz) 为醛基氢 -CHO，因与邻位烯烃氢偶合裂分为二重峰。",
             "δ 6.72 ppm (1H, dd, J=16.0, 7.7 Hz) 同时与醛基氢 (7.7 Hz) 和另一个烯烃氢 (16.0 Hz) 偶合，形成标准双二重峰 (dd)。",
-            "烯烃偶合常数 ³J = 16.0 Hz 位于反式双键典型区间 (12–18 Hz，顺式仅 6–12 Hz)，确证为反式肉桂醛。",
+            "两个烯氢共有的 ³J = 16.0 Hz 处于反式烯氢的常见区间，结合单取代苯环和醛基，支持反式肉桂醛。",
         ],
         "hints": {
             "1": "请先放大 δ 6.72 ppm 观察它的 4 条谱线，再比较它与 δ 9.70 (J=7.7 Hz) 和 δ 7.48 (J=16.0 Hz) 的偶合常数！",
-            "2": "复习【烯烃偶合常数 ³J】：反式烯烃 (trans) ³J = 12–18 Hz；顺式烯烃 (cis) ³J = 6–12 Hz。同时与两个不等价氢偶合会产生 dd。",
-            "3": "J = 16.0 Hz 直接锁定 trans-CH=CH-，且 9.70 ppm 与 6.72 ppm 共享 J = 7.7 Hz，说明 -CH=CH- 直接连在 -CHO 上。",
+            "2": "对普通的 1,2-二取代烯烃，反式烯氢的邻位偶合常数通常大于顺式。请先区分跨双键的偶合与其他偶合。",
+            "3": "把双二重峰拆成两组间距。先找出哪一个间距也出现在醛氢信号中，再用另一个间距判断两个烯氢的相对位置。",
             "4": "完整解析：单取代苯环 (5H) + 反式双键 (³J=16.0 Hz) + 醛基 (9.70 ppm, d, J=7.7 Hz)，目标分子为反式肉桂醛。",
         },
         "spectrum": {
             "ppm_min": 0.0,
             "ppm_max": 10.5,
             "data_source_type": "simulated_pedagogical",
-            "data_source_note": "教学模拟谱图（400 MHz, CDCl3），基于反式肉桂醛标准 ³J_trans=16.0 Hz 与 ³J=7.7 Hz 构建。",
+            "data_source_note": "教学模拟谱图（400 MHz, CDCl3），以两组邻位偶合演示双二重峰。",
             "signals": [
                 {
                     "label": "H-a",
@@ -1787,7 +1787,7 @@ CASES_SEED = [
     {
         "code": "CASE-19",
         "title": "共轭不饱和酯的立体构型解析",
-        "subtitle": "Level 5 · 综合烯烃 ³J_trans、酯甲氧基与烯丙位甲基",
+        "subtitle": "Level 5 · 结合烯氢裂分、甲基信号和积分推断结构",
         "difficulty": 5,
         "is_diagnostic": False,
         "formula": "C5H8O2",
@@ -1809,30 +1809,30 @@ CASES_SEED = [
             {"id": "opt_ea_acr", "name_zh": "丙烯酸乙酯", "name_en": "Ethyl acrylate", "smiles": "C=CC(=O)OCC", "formula": "C5H8O2"},
             {"id": "opt_v_prop", "name_zh": "丙酸乙烯酯", "name_en": "Vinyl propanoate", "smiles": "CCC(=O)OC=C", "formula": "C5H8O2"},
         ],
-        "expected_fragments": ["trans-CH=CH-", "-OCH3", "-CH3"],
+        "expected_fragments": ["-CH=CH-", "-OCH3", "-CH3"],
         "step_by_step_solution": [
             "δ 3.72 (3H, s) 为甲酯基 -COOCH3，排除含乙基的丙烯酸乙酯与丙酸乙烯酯。",
-            "δ 6.97 与 δ 5.84 共享 ³J = 15.5 Hz，确证为反式 1,2-二取代烯烃 trans-CH=CH-（排除偕二取代的甲基丙烯酸甲酯）。",
+            "δ 6.97 的双四重峰包含 15.5 和 6.9 Hz 两组间距。δ 5.84 的双峰也有 15.5 Hz，支持两个烯氢跨双键反式排列。",
             "δ 1.88 (3H, d, J=6.9 Hz) 为烯丙位甲基 CH3-CH=，与 β-烯烃氢 (6.97 ppm) 偶合，确证为反式-2-丁烯酸甲酯。",
         ],
         "hints": {
-            "1": "先用 3.72 ppm (3H, s) 锁定 -OCH3；再比较 6.97 与 5.84 ppm 的 ³J = 15.5 Hz，能排除甲基丙烯酸甲酯吗？",
-            "2": "复习【共轭烯酯】：β-位烯烃氢受羰基共轭缺电子影响常移至 ~7.0 ppm，而 α-位在 ~5.8 ppm；³J = 15.5 Hz 证明为反式双键。",
-            "3": "1.88 ppm (3H, d, J=6.9 Hz) 说明甲基连在只带 1 个氢的烯碳上，拼合得 CH3-CH=CH-COOCH3。",
+            "1": "先观察 3.72 ppm 的 3H 单峰。再放大两组烯氢信号，比较谱线之间的距离。",
+            "2": "共轭酯中的两个烯氢所处环境不同。试着用 6.97 ppm 和 5.84 ppm 的信号核对跨双键的邻位偶合常数。",
+            "3": "1.88 ppm 的甲基双峰给出 6.9 Hz。先在烯氢信号中找到相同的间距，再比较另一个间距与常见顺、反式偶合常数的范围。",
             "4": "完整解析：trans-CH=CH- (6.97 & 5.84 ppm, J=15.5 Hz) 一端连 -CH3 (1.88 ppm, d)，一端连 -COOCH3 (3.72 ppm, s)，目标分子为反式-2-丁烯酸甲酯。",
         },
         "spectrum": {
             "ppm_min": 0.0,
             "ppm_max": 8.0,
             "data_source_type": "simulated_pedagogical",
-            "data_source_note": "教学模拟谱图（400 MHz, CDCl3），基于反式-2-丁烯酸甲酯标准 ³J_trans=15.5 Hz 构建。",
+            "data_source_note": "教学模拟谱图（400 MHz, CDCl3），按一级谱近似绘制烯氢与甲基的裂分。",
             "signals": [
                 {
                     "label": "H-a",
                     "ppm": 6.97,
                     "integration": 1,
-                    "multiplicity": "m",
-                    "multiplicity_zh": "双四重峰/多重峰 (dq)",
+                    "multiplicity": "dq",
+                    "multiplicity_zh": "双四重峰 (doublet of quartets)",
                     "j_values_hz": [15.5, 6.9],
                     "coupled_to": ["H-b", "H-d"],
                     "chemical_environment": "β-烯烃氢 CH3-CH=CH-",
@@ -3527,6 +3527,7 @@ def seed_database(db: Session) -> None:
             existing = existing_cases[cdata["code"]]
             queue_update(existing, cdata, (
                 "title", "subtitle", "candidate_options", "hints", "step_by_step_solution", "known_clues",
+                "expected_fragments",
                 "target_name_zh", "target_name_en", "solvent", "frequency_mhz", "knowledge_point_codes",
             ))
             # Per-signal data follow the source too.  The measured values are included because the

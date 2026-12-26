@@ -27,7 +27,7 @@ except ImportError:
 @dataclass
 class StructureVerificationResult:
     valid_smiles: bool
-    match_kind: Literal["exact", "enantiomer", "omitted", "specified", "none"]
+    match_kind: Literal["exact", "enantiomer", "omitted", "specified", "connectivity", "none"]
     formula_match: bool
     submitted_canonical: Optional[str]
     target_canonical: Optional[str]
@@ -46,13 +46,24 @@ class StructureVerificationResult:
         return self.match_kind != "none"
 
 
-def canonicalize_smiles(smiles: str) -> Optional[str]:
+def canonicalize_smiles(smiles: str, *, connectivity_only: bool = False) -> Optional[str]:
+    """Use molecular identity for grading. The connectivity form is only for diagnosis and redaction."""
     if not smiles or not smiles.strip():
         return None
     if RDKIT_AVAILABLE:
         mol = Chem.MolFromSmiles(smiles.strip())
         if mol is None:
             return None
+        if ":" in smiles:
+            # Editors may export atom map numbers, which can even make two
+            # equivalent ligands appear different during stereo perception.
+            for atom in mol.GetAtoms():
+                atom.SetAtomMapNum(0)
+            Chem.AssignStereochemistry(mol, cleanIt=True, force=True)
+        if connectivity_only:
+            Chem.RemoveStereochemistry(mol)
+            # A directional explicit H can now be folded into N-H. Keep isotopes.
+            mol = Chem.RemoveHs(mol)
         return Chem.MolToSmiles(mol, canonical=True)
     return smiles.strip()
 
@@ -572,7 +583,8 @@ def single_center_forms(target_smiles: str) -> tuple[str, ...]:
 
 
 def verify_structure(
-    submitted_smiles: Optional[str], target_smiles: str, *, allow_single_center: bool = False
+    submitted_smiles: Optional[str], target_smiles: str, *,
+    allow_single_center: bool = False, allow_connectivity_only: bool = False,
 ) -> StructureVerificationResult:
     if not RDKIT_AVAILABLE:
         raise RuntimeError("RDKit is required for structure verification")
@@ -610,7 +622,7 @@ def verify_structure(
     formula_match = sub_formula == target_formula
     stereo_only_mismatch = False
     match_kind = "none"
-    forms = single_center_forms(target_smiles) if allow_single_center and formula_match else ()
+    forms = single_center_forms(target_canon) if allow_single_center and formula_match and target_canon else ()
 
     if sub_canon == target_canon:
         match_kind = "exact"
@@ -626,17 +638,15 @@ def verify_structure(
             match_kind = "enantiomer"
             msg = "你提交的是参考结构的对映体，本题两种绝对构型都判对。"
     elif formula_match:
-        # Remove stereo only for the diagnostic, never for the verdict.
-        submitted = Chem.MolFromSmiles(sub_canon)
-        target = Chem.MolFromSmiles(target_canon)
-        Chem.RemoveStereochemistry(submitted)
-        Chem.RemoveStereochemistry(target)
-        # RDKit keeps an explicit H that defines imine geometry. Only after
-        # clearing stereo can it be folded into N-H. Isotopic H stays distinct.
-        if Chem.MolToSmiles(Chem.RemoveHs(submitted)) == Chem.MolToSmiles(Chem.RemoveHs(target)):
-            stereo_only_mismatch = True
-            msg = (f"分子式（{sub_formula}）和连接方式一致，立体化学标注与参考结构不同。"
-                   + ("请核对双键的 E/Z 构型及标注。" if forms else "请核对构型或是否需要标注。"))
+        submitted = canonicalize_smiles(sub_canon, connectivity_only=True)
+        if submitted and submitted == canonicalize_smiles(target_canon, connectivity_only=True):
+            if allow_connectivity_only:
+                match_kind = "connectivity"
+                msg = "连接方式正确。你和参考图的立体标注不同，本次只评连接方式，未判定构型。"
+            else:
+                stereo_only_mismatch = True
+                msg = (f"分子式（{sub_formula}）和连接方式一致，立体化学标注与参考结构不同。"
+                       + ("请核对双键的 E/Z 构型及标注。" if forms else "请核对构型或是否需要标注。"))
         else:
             msg = f"分子式一致（{sub_formula}），但连接方式/官能团位置与目标结构不同（同分异构体差异）。"
     else:

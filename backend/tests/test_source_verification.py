@@ -57,6 +57,47 @@ def test_parser_keeps_every_j_value(text, expected):
     assert sig["j_values_hz"] == expected
 
 
+@pytest.mark.parametrize("token", ["bs", "brs", "br s", "br. s", "br. s.", "BR.  S."])
+def test_broad_singlet_in_text_and_structured_imports(token):
+    from types import SimpleNamespace
+
+    from app.services.error_diagnosis import multiplicity_matches
+    from app.services.nmrexp_parser import validate_nmrexp_entry
+
+    structured = validate_nmrexp_entry("C", structured_peaks=[
+        {"delta_ppm": 1.2, "multiplicity": token, "n_hydrogens": 4},
+    ])
+    for sig in (structured["signals"][0], parse_hnmr_string(f"1.20 ({token}, 4H)")["signals"][0],
+                parse_hnmr_string(f"1.20 (4H, {token})")["signals"][0]):
+        assert sig["multiplicity"] == "s" and "宽单峰" in sig["multiplicity_zh"]
+        assert sig["integration"] == 4 and sig["j_values_hz"] == []
+        peak = SimpleNamespace(**sig)
+        assert all(multiplicity_matches(m, peak) for m in ("s", "br", token))
+        assert not multiplicity_matches("m", peak)
+
+
+def test_singlet_width_requires_source_evidence():
+    for text, kind in [("1.21 (s, 1H)", "s"), ("1.21 (m, 1H)", "m"), ("1.21 (br. d, J = 8 Hz, 1H)", "d")]:
+        sig, = parse_hnmr_string(text)["signals"]
+        assert sig["multiplicity"] == kind and "宽单峰" not in sig["multiplicity_zh"]
+
+
+def test_restored_broad_singlets_match_quoted_source_and_hints():
+    records = CURATION["source_broad_singlets"]
+    assert len(records) == 23 and sum(len(r["peaks"]) for r in records.values()) == 29
+    for code, record in records.items():
+        assert isinstance(record["row"], int)
+        for label, text in record["peaks"].items():
+            raw, = parse_hnmr_string(text)["signals"]
+            stored = _sig(code, label)
+            assert all(raw[k] == stored[k] for k in (
+                "ppm", "integration", "multiplicity", "multiplicity_zh", "j_values_hz",
+            )), (code, label)
+            assert "宽单峰" in stored["multiplicity_zh"] and "宽单峰" in stored["explanation"]
+            assert f"δ {raw['ppm']:.2f} ({raw['integration']}H, br s)" in CASES[code]["hints"]["1"]
+            assert any(f"信号 {label}：" in step and "宽单峰" in step for step in CASES[code]["step_by_step_solution"])
+
+
 def test_restored_j_values_match_the_verbatim_source_text():
     restored = CURATION["source_j"]
     assert len(restored) == 7 and sum(len(v) for v in restored.values()) == 9

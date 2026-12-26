@@ -9086,8 +9086,8 @@
       },
       "H-j": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       }
     },
     "ADV-040": {
@@ -11286,14 +11286,14 @@
     },
     "ADV-087": {
       "H-a": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "杂芳环邻位 C-H"
+        "shift_category": "exchangeable_amide",
+        "assignment_fragment": "-NH-",
+        "chemical_environment": "腙基活泼氢 N-H"
       },
       "H-b": {
         "shift_category": "aromatic",
         "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
+        "chemical_environment": "杂芳环邻位 C-H"
       },
       "H-c": {
         "shift_category": "aromatic",
@@ -11302,13 +11302,13 @@
       },
       "H-d": {
         "shift_category": "overlap",
-        "assignment_fragment": "Ar-H / C=C-H",
-        "chemical_environment": "可能重叠的氢环境（芳香环 C-H、烯烃质子 C=C-H）"
+        "assignment_fragment": "Ar-H / H-C=N",
+        "chemical_environment": "可能重叠的氢环境（芳香环 C-H、亚胺碳上的氢 H–C=N）"
       },
       "H-e": {
-        "shift_category": "exchangeable_amide",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "shift_category": "aromatic",
+        "assignment_fragment": "Ar-H",
+        "chemical_environment": "芳香环 C-H"
       },
       "H-f": {
         "shift_category": "aliphatic",
@@ -14181,14 +14181,14 @@
     },
     "ADV-158": {
       "H-a": {
+        "shift_category": "imine",
+        "assignment_fragment": "H-C=N",
+        "chemical_environment": "亚胺碳上的氢 H–C=N"
+      },
+      "H-b": {
         "shift_category": "aromatic",
         "assignment_fragment": "Ar-H",
         "chemical_environment": "芳香环 C-H"
-      },
-      "H-b": {
-        "shift_category": "overlap",
-        "assignment_fragment": "Ar-H / C=C-H",
-        "chemical_environment": "可能重叠的氢环境（芳香环 C-H、烯烃质子 C=C-H）"
       },
       "H-c": {
         "shift_category": "aromatic",
@@ -14207,8 +14207,8 @@
       },
       "H-f": {
         "shift_category": "exchangeable_amide",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "-NH2",
+        "chemical_environment": "腙基活泼氢 N-H"
       },
       "H-g": {
         "shift_category": "benzylic",
@@ -14217,8 +14217,8 @@
       },
       "H-h": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-i": {
         "shift_category": "benzylic",
@@ -14422,8 +14422,8 @@
       },
       "H-c": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-d": {
         "shift_category": "alpha_oxygen",
@@ -18267,38 +18267,6 @@
         "shift_category": "benzylic",
         "assignment_fragment": "-CH3",
         "chemical_environment": "苄位 甲基 -CH3"
-      }
-    },
-    "ADV-253": {
-      "H-a": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-b": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-c": {
-        "shift_category": "exchangeable_amide",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
-      },
-      "H-d": {
-        "shift_category": "aromatic",
-        "assignment_fragment": "Ar-H",
-        "chemical_environment": "芳香环 C-H"
-      },
-      "H-e": {
-        "shift_category": "exchangeable_amide",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
-      },
-      "H-f": {
-        "shift_category": "alpha_oxygen",
-        "assignment_fragment": "-CH3",
-        "chemical_environment": "连氧 α-甲基 -CH3"
       }
     },
     "ADV-254": {
@@ -22164,8 +22132,8 @@
       },
       "H-j": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-k": {
         "shift_category": "benzylic",
@@ -22218,13 +22186,13 @@
       },
       "H-e": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-f": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-g": {
         "shift_category": "benzylic",
@@ -22280,8 +22248,8 @@
       },
       "H-i": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-j": {
         "shift_category": "benzylic",
@@ -23619,8 +23587,8 @@
       },
       "H-c": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-d": {
         "shift_category": "benzylic",
@@ -23641,8 +23609,8 @@
       },
       "H-c": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-d": {
         "shift_category": "aliphatic",
@@ -23673,8 +23641,8 @@
       },
       "H-e": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-f": {
         "shift_category": "benzylic",
@@ -23710,8 +23678,8 @@
       },
       "H-e": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       }
     },
     "ADV-398": {
@@ -23727,8 +23695,8 @@
       },
       "H-c": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-d": {
         "shift_category": "alpha_sulfur",
@@ -23754,8 +23722,8 @@
       },
       "H-d": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       }
     },
     "ADV-400": {
@@ -23781,8 +23749,8 @@
       },
       "H-e": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       }
     },
     "ADV-401": {
@@ -23808,8 +23776,8 @@
       },
       "H-e": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       }
     },
     "ADV-402": {
@@ -23825,8 +23793,8 @@
       },
       "H-c": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-d": {
         "shift_category": "alpha_oxygen",
@@ -23857,8 +23825,8 @@
       },
       "H-e": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-f": {
         "shift_category": "aliphatic",
@@ -23899,8 +23867,8 @@
       },
       "H-g": {
         "shift_category": "exchangeable_amine",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       }
     },
     "ADV-405": {
@@ -23941,8 +23909,8 @@
       },
       "H-h": {
         "shift_category": "exchangeable_amide",
-        "assignment_fragment": "-NH-",
-        "chemical_environment": "胺基 / 酰胺活泼氢 N-H"
+        "assignment_fragment": "Ar-NH2",
+        "chemical_environment": "芳胺 NH₂ 上的氢"
       },
       "H-i": {
         "shift_category": "overlap",
@@ -39094,15 +39062,15 @@
     ],
     "ADV-039": [
       [
-        "H-b",
-        "H-c"
+        "H-c",
+        "H-f"
       ],
       [
-        "H-b",
-        "H-d"
+        "H-d",
+        "H-e"
       ],
       [
-        "H-e",
+        "H-d",
         "H-f"
       ]
     ],
@@ -40303,12 +40271,6 @@
       [
         "H-a",
         "H-c"
-      ]
-    ],
-    "ADV-253": [
-      [
-        "H-b",
-        "H-d"
       ]
     ],
     "ADV-254": [
@@ -42535,6 +42497,152 @@
         "freq": 400,
         "text": "7.96 (dd, J = 3.8, 1.3 Hz, 1H, Ar-H), 7.54 (dd, J = 5.1, 1.3 Hz, 1H, Ar-H), 7.10 (dd, J = 5.1, 3.8 Hz, 1H, Ar-H), 3.77 (s, 3H, OCH3), 3.36 (s, 3H, NCH3)",
         "reason": "原记录（文献来源 DOI: 10.1021/acs.orglett.4c02314，300 MHz）的噻吩 J 值 4.8 / 6.1 / 4.9, 4.0 Hz 彼此对不上；另两篇独立文献位移相同，J 值为 3.8 / 5.1 / 1.3 Hz（即现用记录）与 3.8 / 5.0 / 1.1 Hz（J. Korean Chem. Soc. 2005）"
+      }
+    }
+  },
+  "source_broad_singlets": {
+    "ADV-039": {
+      "row": 8222,
+      "peaks": {
+        "H-i": "6.20 (bs, 1H)",
+        "H-j": "3.87 (bs, 2H)"
+      }
+    },
+    "ADV-117": {
+      "row": 8637,
+      "peaks": {
+        "H-a": "7.92 (bs, 1H)"
+      }
+    },
+    "ADV-118": {
+      "row": 8639,
+      "peaks": {
+        "H-a": "7.65 (bs, 1H)"
+      }
+    },
+    "ADV-158": {
+      "row": 13059,
+      "peaks": {
+        "H-f": "5.44 (bs, 2H)",
+        "H-h": "3.69 (bs, 2H)"
+      }
+    },
+    "ADV-160": {
+      "row": 13078,
+      "peaks": {
+        "H-a": "3.35 (bs, 2H)",
+        "H-b": "2.70 (bs, 1H)",
+        "H-c": "2.44 (bs, 1H)",
+        "H-d": "1.80 (bs, 1H)"
+      }
+    },
+    "ADV-200": {
+      "row": 13235,
+      "peaks": {
+        "H-d": "6.58 (bs, 1H)"
+      }
+    },
+    "ADV-201": {
+      "row": 13237,
+      "peaks": {
+        "H-d": "6.75 (bs, 1H)"
+      }
+    },
+    "ADV-205": {
+      "row": 13248,
+      "peaks": {
+        "H-f": "7.28 (bs, 1H)"
+      }
+    },
+    "ADV-206": {
+      "row": 13251,
+      "peaks": {
+        "H-e": "7.29 (bs, 1H)"
+      }
+    },
+    "ADV-207": {
+      "row": 13253,
+      "peaks": {
+        "H-f": "7.27 (bs, 1H)"
+      }
+    },
+    "ADV-209": {
+      "row": 13259,
+      "peaks": {
+        "H-d": "7.15 (bs, 1H)"
+      }
+    },
+    "ADV-210": {
+      "row": 13261,
+      "peaks": {
+        "H-d": "7.42 (bs, 1H)"
+      }
+    },
+    "ADV-211": {
+      "row": 13263,
+      "peaks": {
+        "H-d": "6.72 (bs, 1H)"
+      }
+    },
+    "ADV-213": {
+      "row": 13267,
+      "peaks": {
+        "H-d": "5.52 (bs, 1H)"
+      }
+    },
+    "ADV-221": {
+      "row": 13283,
+      "peaks": {
+        "H-e": "6.57 (bs, 1H)"
+      }
+    },
+    "ADV-223": {
+      "row": 13288,
+      "peaks": {
+        "H-f": "6.63 (bs, 1H)"
+      }
+    },
+    "ADV-225": {
+      "row": 13294,
+      "peaks": {
+        "H-d": "6.62 (bs, 1H)"
+      }
+    },
+    "ADV-650": {
+      "row": 14835,
+      "peaks": {
+        "H-b": "5.07 (br. s., 1 H)"
+      }
+    },
+    "NMR-087": {
+      "row": 707,
+      "peaks": {
+        "H-a": "11.63 (bs, 1 H, COOH)"
+      }
+    },
+    "NMR-145": {
+      "row": 709,
+      "peaks": {
+        "H-a": "9.42 (bs, 1 H, COOH)"
+      }
+    },
+    "NMR-150": {
+      "row": 307,
+      "peaks": {
+        "H-a": "7.94 (br. s, 1H)"
+      }
+    },
+    "NMR-199": {
+      "row": 1319,
+      "peaks": {
+        "H-d": "5.96 (bs, 1H)"
+      }
+    },
+    "NMR-200": {
+      "row": 1306,
+      "peaks": {
+        "H-d": "6.00 (bs, 1H)",
+        "H-g": "1.75 (bs, 6H)"
       }
     }
   }

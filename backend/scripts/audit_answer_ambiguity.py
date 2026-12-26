@@ -72,6 +72,10 @@ def _supported_alkene(case, bond):
              if s.get("shift_category") == "alkene" and s["integration"] == 1]
     if len(peaks) != 2:
         return False
+    # The blind viewer does not print J. A generic m or broad envelope
+    # cannot supply the second readable splitting even if its table lists J.
+    if any(s["multiplicity"] not in {"d", "dd", "dt", "td", "dq", "qd", "ddd"} for s in peaks):
+        return False
     a, b = peaks
     if b["label"] not in a["coupled_to"] or a["label"] not in b["coupled_to"]:
         return False

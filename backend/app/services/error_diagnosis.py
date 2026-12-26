@@ -14,7 +14,8 @@ from ..chemistry.validator import StructureVerificationResult
 from ..models import Attempt, Case, ErrorRecord, Signal
 from ..schemas import SignalAnalysisInput
 from .micro_lessons import FIRST_ORDER_RULE
-from .stereo_grading import ALKENE_PAIRS, STEREO_KP, assessed_topics, pending_stereo
+from .nmrexp_parser import FOLDED_MULTIPLETS, is_broad_singlet
+from .stereo_grading import ALKENE_PAIRS, STEREO_KP, assessed_topics, cards_test_geometry, pending_stereo
 
 
 SHIFT_CATEGORY_LABELS = {
@@ -28,6 +29,7 @@ SHIFT_CATEGORY_LABELS = {
     "alpha_sulfur": "连硫 α-位 S-CH₃/S-CH₂- (2.0–3.5 ppm；二硫缩醛 S-CH-S 约 4.5–6)",
     "exchangeable_amine": "活泼胺基/醇羟基区 (1.0–5.0 ppm, D₂O 交换)",
     "alkene": "烯烃区 C=C-H (4.8–7.6 ppm)",
+    "imine": "亚胺或腙的 H–C=N（约 6.0–9.5 ppm）",
     "aromatic": "芳香/杂芳区 Ar-H (6.5–8.8 ppm；呋喃、吡咯 β-H 可低至 ~5.7，含氮杂环 N 邻位可达 ~9.3)",
     "formate_aldehyde": "醛基 / 甲酸酯 / 螯合酚羟基 (8.0–11.5 ppm；与羰基螯合的酚羟基可达 ~13)",
     "exchangeable_acid": "羧酸超低场活泼氢 -COOH (10.5–13.0 ppm, D₂O 交换)",
@@ -48,6 +50,7 @@ SHIFT_CATEGORY_PPM = {
     "alpha_sulfur": (1.9, 3.6),
     "exchangeable_amine": (0.5, 5.5),
     "alkene": (4.5, 7.7),
+    "imine": (6.0, 9.5),
     "aromatic": (6.2, 9.3),
     "formate_aldehyde": (7.9, 11.6),
     "exchangeable_acid": (9.5, 14.5),
@@ -61,14 +64,13 @@ _MULT_ALIASES = {
     "sextet": "sext",
     "septet": "sept",
     "hept": "sept",
-    "brs": "br",
-    "br s": "br",
-    "bs": "br",
 }
 
 
 def normalize_multiplicity(code: str) -> str:
     c = (code or "").strip().lower()
+    if is_broad_singlet(c):
+        return "br"
     return _MULT_ALIASES.get(c, c)
 
 
@@ -167,14 +169,20 @@ def diagnose_attempt(
     selected_fragments: list[str],
     reasoning_text: str,
     verification: StructureVerificationResult,
+    *,
+    from_card: bool = False,
 ) -> DiagnosisResult:
     correct_judgments: list[str] = []
     errors: list[DiagnosedError] = []
     topics = assessed_topics(case)
     # A different skeleton does not demonstrate a mistake on a particular
     # double bond. Do not reset an earlier geometry error on that basis either.
-    if case.code in ALKENE_PAIRS and (not verification.accepted or pending_stereo(case)):
-        topics = [kp for kp in topics if kp != STEREO_KP]
+    if case.code in ALKENE_PAIRS:
+        if not verification.accepted or pending_stereo(case):
+            topics = [kp for kp in topics if kp != STEREO_KP]
+        elif from_card and not cards_test_geometry(case):
+            topics = [kp for kp in topics if kp != STEREO_KP]
+            correct_judgments.append("候选卡中没有同一连接方式的两种双键构型，本次不计入 E/Z 掌握度。")
     kp_outcomes: dict[str, bool] = {kp: True for kp in topics}
     # KPs for which this attempt produced direct, graded sub-skill evidence
     evidenced_kps: set[str] = set()
@@ -239,8 +247,12 @@ def diagnose_attempt(
                 )
                 kp_outcomes["integration"] = False
 
-        # Multiplicity check
-        if item.multiplicity_guess:
+        # Leave a coarse "m" observation unscored without skipping other notes.
+        coarse_m = (
+            normalize_multiplicity(item.multiplicity_guess or "") == "m"
+            and normalize_multiplicity(sig.multiplicity) in FOLDED_MULTIPLETS
+        )
+        if item.multiplicity_guess and not coarse_m:
             total_checks += 1
             evidenced_kps.add("multiplicity")
             if multiplicity_matches(item.multiplicity_guess, sig):

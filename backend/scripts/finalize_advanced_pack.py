@@ -12,6 +12,7 @@ sys.path.insert(0, str(BACKEND_DIR / "scripts"))
 
 from app.chemistry.validator import build_interactive_molecule_map, plausible_hh_pair  # noqa: E402
 from app.retired_cases import RETIRED_CODES  # noqa: E402
+from app.services.nmrexp_parser import format_signal_short  # noqa: E402
 from audit_nmrexp_assignments import audit_case  # noqa: E402
 
 
@@ -47,7 +48,20 @@ def describe_atom_and_category(mol, atom_idxs: list[int], ppm: float, mult: str)
                 return "羧酸活泼氢 -COOH", "-COOH", "exchangeable_acid"
             return "羟基活泼氢 -OH", "-OH", "exchangeable_amine" if ppm < 6.0 else "exchangeable_amide"
         if sym == "N":
-            return "胺基 / 酰胺活泼氢 N-H", "-NH-", "exchangeable_amide" if ppm >= 4.5 else "exchangeable_amine"
+            category = "exchangeable_amide" if ppm >= 4.5 else "exchangeable_amine"
+            if nh == 2 and not a.GetIsAromatic() and a.GetFormalCharge() == 0 and any(
+                n.GetAtomicNum() == 6 and n.GetIsAromatic() for n in a.GetNeighbors()
+            ):
+                return "芳胺 NH₂ 上的氢", "Ar-NH2", category
+            if any(
+                n.GetAtomicNum() == 7 and any(
+                    b.GetBondType() == Chem.BondType.DOUBLE and b.GetOtherAtom(n).GetAtomicNum() == 6
+                    for b in n.GetBonds()
+                )
+                for n in a.GetNeighbors()
+            ):
+                return "腙基活泼氢 N-H", "-NH2" if nh == 2 else "-NH-", category
+            return "胺基 / 酰胺活泼氢 N-H", "-NH-", category
         if a.GetIsAromatic():
             ring_hetero = any(n.GetSymbol() in ("N", "O", "S") for n in a.GetNeighbors())
             return ("杂芳环邻位 C-H" if ring_hetero else "芳香环 C-H"), "Ar-H", "aromatic"
@@ -55,6 +69,10 @@ def describe_atom_and_category(mol, atom_idxs: list[int], ppm: float, mult: str)
             if any(n.GetAtomicNum() == 7 for n in a.GetNeighbors()):
                 return "可能为甲酰胺的甲酰氢 H–C(=O)–N", "-CHO", "formate_aldehyde"
             return "醛基质子 -CHO", "-CHO", "formate_aldehyde"
+        if sym == "C" and any(
+            b.GetBondType() == Chem.BondType.DOUBLE and b.GetOtherAtom(a).GetAtomicNum() == 7 for b in a.GetBonds()
+        ):
+            return "亚胺碳上的氢 H–C=N", "H-C=N", "imine"
         if "SP2" in str(a.GetHybridization()):
             return "烯烃质子 C=C-H", "C=C-H", "alkene"
         if str(a.GetHybridization()) == "SP":
@@ -184,9 +202,7 @@ def finalize_advanced(cases: list[dict], cur: dict) -> tuple[int, int, int]:
             cur["coupling"].pop(c["code"], None)
 
         # Hint 1 lists EVERY signal; Hint 2 has no auto-inferred '↔' pairs
-        sig_all = "、".join(
-            f"δ {s['ppm']:.2f} ({s['integration']}H, {s['multiplicity']})" for s in sigs
-        )
+        sig_all = "、".join(format_signal_short(s) for s in sigs)
         c["hints"]["1"] = (
             f"先核对分子式 {c['formula']}（不饱和度 IHD = {c['degree_of_unsaturation']}）"
             f"与全谱全部 {len(sigs)} 组真实实验信号：{sig_all}。"

@@ -43,7 +43,7 @@ REPORT = ROOT.parent / "AUDIT_nmrexp_2026-12-14.md"
 
 J_COUNT = {
     "s": {0}, "br": {0}, "d": {1}, "t": {1}, "q": {1}, "quint": {1}, "p": {1},
-    "sext": {1}, "sept": {1}, "dd": {2}, "dt": {2}, "td": {2}, "ddd": {3},
+    "sext": {1}, "sept": {1}, "dd": {2}, "dt": {2}, "td": {2}, "dq": {2}, "qd": {2}, "ddd": {3},
 }
 
 CAT_REQUIRES = {
@@ -57,6 +57,7 @@ CAT_REQUIRES = {
     "alkyne": ("a C≡C", lambda f: f["triple"] > 0),
     "aromatic": ("an aromatic ring", lambda f: f["arom"] > 0),
     "alkene": ("a C=C or aromatic/hetero C–H", lambda f: f["alkene"] > 0 or f["arom"] > 0),
+    "imine": ("an H–C=N group", lambda f: f["imine"] > 0),
     "formate_aldehyde": ("a C=O or chelated O–H", lambda f: f["CO"] > 0 or f["XH"] > 0),
     "alpha_carbonyl": ("a C=O / C=N / nitrile or aromatic ring", lambda f: f["CO"] + f["CN"] + f["arom"] > 0),
     "benzylic": ("an aromatic ring", lambda f: f["arom"] > 0),
@@ -88,6 +89,9 @@ def _features(mol) -> Counter:
             f["CO"] += 1
         if bt == Chem.BondType.DOUBLE and {a1, a2} == {"C", "N"}:
             f["CN"] += 1
+            carbon = b.GetBeginAtom() if a1 == "C" else b.GetEndAtom()
+            if carbon.GetTotalNumHs():
+                f["imine"] += 1
     acid = Chem.MolFromSmarts("[$([OX2H][CX3]=[OX1]),$([OX2H][SX4](=O)=O),$([OX2H]C=C),$([OX2H]c)]")
     f["acidH"] = len(mol.GetSubstructMatches(acid))
     return f
@@ -244,12 +248,15 @@ def main() -> None:
         code = f"{c['code']}（已下架）" if c["code"] in RETIRED_CODES else c["code"]
         lines.append(f"| {code} | `{c['target_smiles']}` | " + "<br>".join(x.replace("|", "\\|") for x in f) + " |")
     lines += [
-        "", "## ADV 原始记录复核（2026-12-22）", "",
+        "", "## 原始记录复核（2026-12-26 更新）", "",
         "按 DOI 和 RDKit 规范结构匹配 [NMRexp](https://huggingface.co/datasets/structure-epflai/nmrexp) 的 "
         "`ml_ready/train`，行号从 0 开始。保留文献实验峰表与教学归属的区别。", "",
         "- ADV-178（13118）原文 `6.72 (d, J = 3.2 Hz，1H)`，修复全角逗号造成的漏读。",
         "- ADV-719（15557）原文 `7.58 (dt, 2H, J = 8.7 Hz, J = 8.7 Hz, 2.1 Hz)`，重复值只列一次。",
         "- ADV-010（8033）、ADV-107（8571）、ADV-675（15188）的原文与表中异常一致，无法唯一修正，暂时下架。ADV-519 积分不匹配，暂时下架。",
+        "- ADV-253（13395，[论文](https://doi.org/10.1039/c6gc03066a)）总氢数吻合，但参考结构只有 3 个芳氢，7.02–7.39 ppm 有四组各 1H，另有 10.01 ppm 单峰和 3.80 ppm 的 3H 双峰（2.5 Hz）。暂时下架，保留原始记录，等待原谱及独立归属。该疑点超出自动积分检查的范围。",
+        "- 23 道题的 29 组宽单峰已按 NMRexp 原文恢复。27 组原记作 m，另 2 组缺少峰宽标记。原始行号及峰文本见精校文件的 source_broad_singlets。宽峰本身不能证明发生交换。",
+        "- ADV-039（8222，[补充材料](https://doi.org/10.1021/jacs.5b05252.s001) S3、S42）的 6.20 和 3.87 ppm 分别为 1H 和 2H 宽单峰。与桥连 NH 和芳胺 NH₂ 的对应是教学推断。",
         "- ADV 配对要求两侧 J 值相差不超过 0.35 Hz。含氢重原子图距离为 0 或 1 时允许配对，"
         "图距离为 2 时要求对应的两个 J 值都不超过 3 Hz。位移和原子归属仍是教学推断。",
         "", "## 旧题复核记录（2026-12-17）", "",

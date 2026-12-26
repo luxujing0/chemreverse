@@ -122,6 +122,7 @@ class AttemptSubmitRequest(BaseModel):
     student_id: int = 1
     submitted_smiles: Optional[str] = Field(default=None, max_length=500)
     submitted_option_id: Optional[str] = Field(default=None, max_length=64)
+    connectivity_retry: Optional[str] = Field(default=None, min_length=32, max_length=32)
     signal_analyses: list[SignalAnalysisInput] = Field(default_factory=list, max_length=100)
     selected_fragments: list[str] = Field(default_factory=list)
     reasoning_text: str = ""
@@ -155,6 +156,7 @@ class ErrorItemOut(BaseModel):
 class StereoReviewOut(BaseModel):
     status: Literal["stereo_review"] = "stereo_review"
     message: str
+    connectivity_retry: Optional[str] = None
 
 
 class AttemptResultOut(BaseModel):

@@ -10,7 +10,7 @@ What it changes (deterministic, idempotent):
    and stop presenting J-value-matched coupling partners as facts: those pairs were inferred
    automatically (|ΔJ| <= 0.3 Hz) and are not curated assignments.
 
-3. multiplicity_zh: fixes two mistranslated derived labels (br, p).
+3. Corrects the derived br/p labels and restores broad singlets from quoted source peaks.
 4. coupled_to: replaces the J-value-matched partners with the structure-based pairs from the
    curation file ("coupling"), when the case has them.  Every pair must name two existing
    signals and at least one of them must report a J value (the pair explains a reported
@@ -47,7 +47,8 @@ sys.path.insert(0, str(ROOT))
 
 from app.chemistry.isomers import flat_canonical_smiles, generate_isomer_distractors  # noqa: E402
 from app.chemistry.validator import get_molecular_formula  # noqa: E402
-from app.services.nmrexp_parser import parse_hnmr_string  # noqa: E402
+from app.retired_cases import RETIRED_CODES  # noqa: E402
+from app.services.nmrexp_parser import format_signal_short, parse_hnmr_string  # noqa: E402
 from scripts.finalize_advanced_pack import finalize_advanced  # noqa: E402
 
 SNAPSHOT = ROOT / "app" / "data" / "nmrexp_imported.json"
@@ -59,10 +60,6 @@ LEGACY_TAGS = ("｜归属（AI 化学审查，待人工复核）：", "｜归属
 ANON_NAME_ZH = "候选结构"
 # Derived Chinese labels the importer mistranslated (the raw multiplicity code is kept as-is).
 MULT_ZH_FIX = {"br": "宽峰 (broad)", "p": "五重峰 (pentet)"}
-
-
-def _fmt_signal_short(s: dict) -> str:
-    return f"δ {s['ppm']:.2f} ({s['integration']}H, {s['multiplicity']})"
 
 
 def _fmt_signal_long(s: dict) -> str:
@@ -85,7 +82,7 @@ def _build_hints(case: dict) -> dict[str, str]:
     sigs = case["spectrum"]["signals"]
     formula, ihd = case["formula"], case["degree_of_unsaturation"]
     has_j = any(s.get("j_values_hz") for s in sigs)
-    sig_list = "、".join(_fmt_signal_short(s) for s in sigs)
+    sig_list = "、".join(format_signal_short(s) for s in sigs)
     j_clue = (
         "比较各组峰的 J 值：相互偶合的两组氢 J 值相等，但 J 相近不等于一定相邻，请结合位移与积分自行配对。"
         if has_j
@@ -171,6 +168,21 @@ def _apply_coupling(case: dict, pairs: list[str]) -> None:
         partners[y].add(x)
     for lbl, s in sig.items():
         s["coupled_to"] = sorted(partners[lbl])
+
+
+def _restore_broad_singlets(case: dict, record: dict) -> None:
+    """Apply only cited NMRexp peaks, never infer broadening from an assignment."""
+    by_label = {s["label"]: s for s in case["spectrum"]["signals"]}
+    for label, text in record["peaks"].items():
+        stored = by_label[label]
+        source, = parse_hnmr_string(text)["signals"]
+        if (source["multiplicity"] != "s" or "宽单峰" not in source["multiplicity_zh"]
+                or stored["multiplicity"] not in {"s", "m"} or source["j_values_hz"]
+                or any(source[k] != stored[k] for k in ("ppm", "integration", "j_values_hz"))):
+            raise ValueError(f"{case['code']} {label}: source row {record['row']} does not match {text!r}")
+        stored["explanation"] = stored["explanation"].replace(stored["multiplicity_zh"], source["multiplicity_zh"], 1)
+        stored["multiplicity"] = source["multiplicity"]
+        stored["multiplicity_zh"] = source["multiplicity_zh"]
 
 
 def _restore_source_j(case: dict, fixes: dict) -> None:
@@ -300,12 +312,17 @@ def refine(cases: list[dict]) -> list[dict]:
     curation = cur_doc.get("cases", {})
     coupling = cur_doc.get("coupling", {})
     source_j = cur_doc.get("source_j", {})
+    broad_singlets = cur_doc.get("source_broad_singlets", {})
     provenance = cur_doc.get("provenance", {})
     for case in cases:
         if case["spectrum"].get("data_source_type") != "experimental_nmrexp":
             continue
         target_formula = get_molecular_formula(case["target_smiles"])
         assert target_formula == case["formula"], f"{case['code']}: target formula mismatch"
+        if case["code"] in RETIRED_CODES:
+            continue  # keep the original record intact, including its archived hints
+        if case["code"] in broad_singlets:
+            _restore_broad_singlets(case, broad_singlets[case["code"]])
         if case["code"].startswith("ADV-"):
             options = case["candidate_options"]
             smiles = [o["smiles"] for o in options]
