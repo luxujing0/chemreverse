@@ -1,5 +1,6 @@
 import type {
   AttemptResult,
+  StereoReview,
   CaseDetail,
   CaseSummary,
   DashboardData,
@@ -330,7 +331,7 @@ export const api = {
       events: Array<{ event_type: string; payload: Record<string, unknown> }>;
     }
   ) =>
-    request<AttemptResult>(`/cases/${caseId}/submit`, {
+    request<AttemptResult | StereoReview>(`/cases/${caseId}/submit`, {
       method: 'POST',
       body: JSON.stringify({ student_id: 1, ...payload }),
     }),

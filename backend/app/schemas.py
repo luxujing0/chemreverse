@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 # Request size bounds (storage and LLM prompt cost).
@@ -152,12 +152,18 @@ class ErrorItemOut(BaseModel):
     detail: str
 
 
+class StereoReviewOut(BaseModel):
+    status: Literal["stereo_review"] = "stereo_review"
+    message: str
+
+
 class AttemptResultOut(BaseModel):
     attempt_id: int
     case_id: int
     is_correct: bool
     score: float
     structure_verification: dict[str, Any]
+    stereo_note: Optional[str] = None
     correct_judgments: list[str]
     errors: list[ErrorItemOut]
     ai_feedback: str

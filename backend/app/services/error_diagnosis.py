@@ -14,6 +14,7 @@ from ..chemistry.validator import StructureVerificationResult
 from ..models import Attempt, Case, ErrorRecord, Signal
 from ..schemas import SignalAnalysisInput
 from .micro_lessons import FIRST_ORDER_RULE
+from .stereo_grading import ALKENE_PAIRS, STEREO_KP, assessed_topics, pending_stereo
 
 
 SHIFT_CATEGORY_LABELS = {
@@ -149,7 +150,9 @@ def _classify_severity(db: Session, student_id: int, kp_code: str, error_type: s
     for att in recent:
         if att.id in errored_ids:
             break
-        case_kps = (att.case.knowledge_point_codes or []) if att.case else []
+        case_kps = (att.diagnosis_summary or {}).get("assessed_kps")
+        if case_kps is None:  # Older records predate per-attempt evidence.
+            case_kps = assessed_topics(att.case) if att.case else []
         if kp_code in case_kps:
             return "slip"  # practised this KP cleanly since the last such error
     return "recurring_gap"
@@ -167,7 +170,12 @@ def diagnose_attempt(
 ) -> DiagnosisResult:
     correct_judgments: list[str] = []
     errors: list[DiagnosedError] = []
-    kp_outcomes: dict[str, bool] = {kp: True for kp in case.knowledge_point_codes}
+    topics = assessed_topics(case)
+    # A different skeleton does not demonstrate a mistake on a particular
+    # double bond. Do not reset an earlier geometry error on that basis either.
+    if case.code in ALKENE_PAIRS and (not verification.accepted or pending_stereo(case)):
+        topics = [kp for kp in topics if kp != STEREO_KP]
+    kp_outcomes: dict[str, bool] = {kp: True for kp in topics}
     # KPs for which this attempt produced direct, graded sub-skill evidence
     evidenced_kps: set[str] = set()
 
@@ -356,22 +364,22 @@ def diagnose_attempt(
 
     # 4. Final chemical structure verification (RDKit)
     total_checks += 2  # structure carries higher weight
-    if verification.is_exact_match:
+    if verification.accepted:
         passed_checks += 2
-        correct_judgments.append(f"最终分子结构验证通过：{verification.message}")
+        correct_judgments.append(verification.message)
     else:
         # Attribute the structure failure to a KP the student has NOT already demonstrated
         # through graded sub-skill checks in this attempt.
         primary_kp = next(
-            (kp for kp in case.knowledge_point_codes if kp not in evidenced_kps),
-            case.knowledge_point_codes[0] if case.knowledge_point_codes else "full_structure_elucidation",
+            (kp for kp in topics if kp not in evidenced_kps),
+            topics[0] if topics else "full_structure_elucidation",
         )
         err_type = "structure_error"
         if not verification.formula_match and verification.valid_smiles:
             detail = f"{verification.message} 请先确认所有信号积分之和与分子式 {case.formula} 一致。"
         elif verification.stereo_only_mismatch:
-            primary_kp = "stereochemical_nmr"
-            detail = verification.message + " 普通非手性溶剂中的氢谱通常不能区分一对对映体。"
+            primary_kp = STEREO_KP
+            detail = verification.message
         elif verification.formula_match:
             detail = f"{verification.message} 你的分子式正确，说明主要差距在于官能团连接位置、对称性或取代模式判断。"
             if "aromatic_substitution" in case.knowledge_point_codes:
@@ -400,7 +408,7 @@ def diagnose_attempt(
             kp_outcomes = {kp: passed for kp, passed in kp_outcomes.items() if kp in evidenced_kps or not passed}
             kp_outcomes[primary_kp] = False
         else:
-            for kp in case.knowledge_point_codes:
+            for kp in topics:
                 if kp not in evidenced_kps or kp == primary_kp:
                     kp_outcomes[kp] = False
 

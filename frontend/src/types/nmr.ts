@@ -65,6 +65,7 @@ export interface CaseSummary {
 export interface CaseDetail extends CaseSummary {
   carbon_spectrum?: CarbonSpectrum | null;
   review?: {
+    stereo_note?: string | null;
     target_name_zh: string;
     target_name_en: string;
     target_smiles: string;
@@ -200,8 +201,14 @@ export interface SignalAnalysisDraft {
   coupled_to_guess: string[];
 }
 
+export interface StereoReview {
+  status: 'stereo_review';
+  message: string;
+}
+
 export interface AttemptResult {
   carbon_spectrum?: CarbonSpectrum | null;
+  stereo_note?: string | null;
   attempt_id: number;
   case_id: number;
   is_correct: boolean;
@@ -209,6 +216,7 @@ export interface AttemptResult {
   structure_verification: {
     valid_smiles: boolean;
     is_exact_match: boolean;
+    match_kind?: 'exact' | 'enantiomer' | 'omitted' | 'specified' | 'none';
     formula_match: boolean;
     submitted_canonical?: string | null;
     submitted_formula?: string | null;
