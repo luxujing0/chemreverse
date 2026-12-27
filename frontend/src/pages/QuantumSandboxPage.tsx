@@ -47,16 +47,16 @@ export function QuantumSandboxPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-white">量子模拟沙盒</h2>
+          <h2 className="cr-page-heading">量子模拟沙盒</h2>
           <p className="mt-1 text-sm text-amber-300">教学模拟 · 非实验谱。所有参数均可自行设定，不对应特定分子。</p>
         </div>
-        <button type="button" className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm"
+        <button type="button" className="cr-btn cr-btn-secondary"
           onClick={() => { setCount(3); setParams(initial); }}>
           <RotateCcw size={15} /> 恢复初始值
         </button>
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-4 lg:sticky lg:top-24">
+        <section className="cr-panel space-y-4 p-4 lg:sticky lg:top-24">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <h3 className="font-semibold text-cyan-300">¹H 模拟谱 · {field} MHz</h3>
             <span className="text-slate-400">{lines.length} 条跃迁线（合并简并后）</span>
@@ -81,15 +81,14 @@ export function QuantumSandboxPage() {
             试一试：选双自旋，逐渐拉近 A 和 B 的位移，观察内侧谱线如何增强。再加入 X，分别调节 J_AX 和 J_BX，比较两组裂分的变化。
           </div>
         </section>
-        <section className="space-y-5 rounded-2xl border border-slate-800 bg-slate-900 p-5">
-          <div className="grid grid-cols-3 gap-2">
-            {[2, 3, 4].map(n => <button type="button" key={n} aria-pressed={count === n} onClick={() => setCount(n)}
-              className={`rounded-lg border py-2 text-sm ${count === n ? 'border-cyan-500 bg-cyan-500/10 text-cyan-300' : 'border-slate-700 text-slate-300'}`}>
+        <section className="cr-panel space-y-5 p-5">
+          <div className="cr-segmented w-full" role="group" aria-label="自旋数量">
+            {[2, 3, 4].map(n => <button type="button" key={n} aria-pressed={count === n} onClick={() => setCount(n)}>
               {n} 自旋
             </button>)}
           </div>
           <label className="flex items-center justify-between text-sm">仪器频率
-            <select className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" value={field}
+            <select className="cr-select" value={field}
               onChange={e => setParams({ ...params, field: Number(e.target.value) })}>
               {[60, 100, 200, 400, 600, 800].map(mhz => <option key={mhz} value={mhz}>{mhz} MHz</option>)}
             </select>

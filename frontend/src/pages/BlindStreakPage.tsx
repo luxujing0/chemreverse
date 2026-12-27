@@ -6,8 +6,8 @@ import { NmrSpectrumViewer } from '../components/NmrSpectrumViewer';
 import { ChemText } from '../utils/chemFormat';
 
 const badges = [[1, '盲解首胜'], [3, '三连破谱'], [10, '十连大师']] as const;
-const primary = 'rounded-xl bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40';
-const panel = 'rounded-2xl border border-slate-800 bg-slate-900 p-4';
+const primary = 'cr-btn cr-btn-primary';
+const panel = 'cr-panel p-5';
 
 function Round({ question, submit, busy, theme }: {
   question: NonNullable<BlindStreak['question']>;
@@ -31,7 +31,7 @@ function Round({ question, submit, busy, theme }: {
           <div className="font-bold text-xl"><ChemText text={question.formula} />
             <span className="ml-2 text-xs text-amber-300">L{question.difficulty}</span>
           </div>
-          <button className="text-xs text-cyan-300" onClick={() => setManual(!manual)}>
+          <button type="button" className="cr-link" onClick={() => setManual(!manual)}>
             {manual ? '返回手绘' : '切换到 SMILES'}
           </button>
         </div>
@@ -79,8 +79,8 @@ export function BlindStreakPage({ studentId, theme }: { studentId: number; theme
     <section className="space-y-4">
       <header className={panel + ' flex flex-wrap items-center justify-between gap-4'}>
         <div>
-          <h1 className="text-xl font-bold">无尽盲解</h1>
-          <p className="mt-1 text-sm text-slate-400">L4–L5+ 随机出题 · 无候选、无提示 · 答错即止，离开可续挑战</p>
+          <h1 className="cr-page-heading">无尽盲解</h1>
+          <p className="mt-1 text-sm text-slate-400">L4–L5+ 随机出题，不提供候选和提示。答错即止，离开后可以续答。</p>
         </div>
         {game && <div className="flex gap-5 text-sm">
           <span>当前连胜 <b className="text-xl text-cyan-300">{game.current}</b></span>

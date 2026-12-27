@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Lock, Play, Unlock } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown } from 'lucide-react';
 import { api } from '../api/client';
 import { PageLoader } from '../components/PageLoader';
 import { MasteryBadge, MasteryBar } from '../components/MasteryBadge';
 import type { MasteryItem, RecommendedCase } from '../types/nmr';
 import { ChemText } from '../utils/chemFormat';
-import { kpNameZh } from '../utils/kpLabels';
+import { kpNameZh, LEVEL_NAMES } from '../utils/kpLabels';
 
 interface Props {
   studentId: number;
@@ -15,55 +15,144 @@ interface Props {
 type Drill = { code: string; state: 'loading' | 'failed' }
   | { code: string; state: 'fallback'; recommendation: RecommendedCase };
 
-const LEVEL_NAMES: Record<number, string> = {
-  1: 'Level 1 · 基础化学位移与信号识别',
-  2: 'Level 2 · 积分与氢原子等价性',
-  3: 'Level 3 · 峰裂分与自旋偶合关系',
-  4: 'Level 4 · 局部结构片段与芳香取代',
-  5: 'Level 5 · 综合氢谱解析与完整结构推断',
-};
-
 type RelatedCase = NonNullable<MasteryItem['related_cases']>[number];
 
-const PREVIEW = 8;
+const PAGE_SIZE = 8;
 
-/** Up to 8 case chips (unsolved first: those are what to practise), the rest behind a toggle. */
 const RelatedCases: React.FC<{ cases: RelatedCase[]; onOpenCase: (id: number) => void }> = ({ cases, onOpenCase }) => {
-  const [open, setOpen] = useState(false);
-  if (cases.length === 0) return null;
-  const solved = cases.filter((c) => c.solved).length;
-  const ordered = [...cases.filter((c) => !c.solved), ...cases.filter((c) => c.solved)];
-  const shown = open ? ordered : ordered.slice(0, PREVIEW);
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
+  if (!cases.length) return null;
+
+  const term = query.trim().toLowerCase();
+  // Preserve difficulty order within each group. Only search what the learner can see.
+  const matches = cases
+    .filter(c => c.code.toLowerCase().includes(term) || c.formula.toLowerCase().includes(term))
+    .sort((a, b) => Number(a.solved) - Number(b.solved));
+  const pageCount = Math.ceil(matches.length / PAGE_SIZE);
+  const shown = matches.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   return (
-    <div className="space-y-2">
-      <div className="text-[11px] text-slate-400">
-        相关题目 {cases.length} 道 · 已解出 <span className="text-emerald-300">{solved}</span>
+    <div className="space-y-2 border-t border-[var(--cr-line)] pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p>自选题 {cases.length} 道 · 已解出 {cases.filter(c => c.solved).length} 道</p>
+        {cases.length > PAGE_SIZE && (
+          <input
+            type="search"
+            aria-label="搜索题号或分子式"
+            placeholder="搜索题号或分子式"
+            value={query}
+            onChange={e => { setQuery(e.target.value); setPage(0); }}
+            className="min-h-10 w-full rounded-lg border border-[var(--cr-line)] bg-[var(--cr-surface)] px-3 text-base text-[var(--cr-ink)] sm:w-52 sm:text-sm"
+          />
+        )}
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        {shown.map((c) => (
+      {shown.length === 0 && <p role="status">没有匹配的题目，请换个题号或分子式。</p>}
+      <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
+        {shown.map(c => (
           <button
             key={c.id}
             type="button"
             onClick={() => onOpenCase(c.id)}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] transition hover:border-cyan-500/60 ${
-              c.solved ? 'border-emerald-500/30 bg-emerald-500/5 text-slate-300' : 'border-slate-700 bg-slate-950 text-slate-200'
-            }`}
+            className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-left text-[var(--cr-ink)] hover:bg-[var(--cr-subtle)] hover:text-[var(--cr-accent)]"
           >
-            {c.solved && <CheckCircle2 className="w-3 h-3 text-emerald-400" />}
             <span className="font-mono">{c.code}</span>
-            <span className="text-slate-400">
-              <ChemText text={c.formula} />
-            </span>
+            <ChemText text={c.formula} className="min-w-0 break-all text-[var(--cr-muted)]" />
+            {c.solved && <><CheckCircle2 aria-hidden className="ml-auto size-4 shrink-0 text-emerald-400" /><span className="sr-only">已解出</span></>}
           </button>
         ))}
-        {cases.length > PREVIEW && (
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            className="rounded-lg px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:bg-cyan-500/10 transition"
-          >
-            {open ? '收起' : `展开其余 ${cases.length - PREVIEW} 道`}
+      </div>
+      {pageCount > 1 && (
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs tabular-nums">
+          <button type="button" className="cr-btn cr-btn-quiet" disabled={page === 0}
+            onClick={() => setPage(page - 1)}>上一页</button>
+          <span role="status">{page + 1} / {pageCount} 页</span>
+          <button type="button" className="cr-btn cr-btn-quiet" disabled={page + 1 === pageCount}
+            onClick={() => setPage(page + 1)}>下一页</button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface TopicProps {
+  item: MasteryItem;
+  current: Drill | null;
+  onPractice: (code: string) => void;
+  onOpenCase: (id: number) => void;
+}
+
+const Topic: React.FC<TopicProps> = ({ item, current, onPractice, onOpenCase }) => {
+  const [expanded, setExpanded] = useState(false);
+  const id = React.useId();
+  const kp = item.knowledge_point;
+  const prereqs = kp.prerequisites.map(kpNameZh).join('、');
+  const cases = item.related_cases ?? [];
+  return (
+    <div className="px-4 py-4 sm:px-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(11rem,26%)_auto] md:gap-x-8">
+        <div className="col-span-full md:col-span-1">
+          <h3>
+            <button
+              type="button"
+              className="flex min-h-10 w-full items-center gap-2 rounded-lg text-left hover:text-[var(--cr-accent)]"
+              aria-expanded={expanded}
+              aria-controls={id}
+              onClick={() => setExpanded(v => !v)}
+            >
+              <ChevronDown aria-hidden className={`size-4 shrink-0 text-[var(--cr-muted)] ${expanded ? '' : '-rotate-90'}`} />
+              <span id={id + '-name'} className="text-sm font-semibold sm:text-base">{kp.name_zh}</span>
+              <span className="sr-only">
+                {expanded ? '收起' : cases.length ? '要点与自选题' : '知识要点'}
+              </span>
+            </button>
+          </h3>
+          {!item.prerequisites_met && prereqs && (
+            <p className="pl-6 text-xs leading-relaxed text-[var(--cr-muted)]">建议先巩固 {prereqs}</p>
+          )}
+        </div>
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs tabular-nums text-[var(--cr-muted)]">
+            {item.status !== 'unassessed' && (
+              <span>{item.attempts_count === 0 ? '诊断估计' : '掌握度'} {Math.round(item.mastery_score * 100)}%</span>
+            )}
+            <MasteryBadge status={item.status} />
+          </div>
+          <MasteryBar score={item.mastery_score} status={item.status} />
+        </div>
+        <button
+          type="button"
+          aria-describedby={id + '-name'}
+          disabled={current?.state === 'loading'}
+          onClick={() => onPractice(kp.code)}
+          className="cr-btn cr-btn-secondary"
+        >
+          {current?.state === 'loading' ? '正在选题…' : '专项训练'}
+          <ArrowRight aria-hidden className="size-4" />
+        </button>
+      </div>
+      {current?.state === 'failed' && (
+        <p role="alert" className="mt-3 text-sm text-amber-200">暂时无法获取专项练习，请再试一次。</p>
+      )}
+      {current?.state === 'fallback' && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-[var(--cr-muted)]">
+          <p role="status">{current.recommendation.reason}</p>
+          <button type="button" className="cr-btn cr-btn-quiet" onClick={() => onOpenCase(current.recommendation.case_id)}>
+            进入综合练习
           </button>
+        </div>
+      )}
+      <div id={id} hidden={!expanded}>
+        {expanded && (
+          <div className="mt-4 space-y-3 border-t border-[var(--cr-line)] pt-4 text-sm leading-relaxed text-[var(--cr-muted)] md:ml-6">
+            <div className="flex flex-wrap justify-between gap-1 text-xs">
+              <span lang="en">{kp.name_en}</span>
+              {item.attempts_count > 0 && <span>练习 {item.attempts_count} 次 · 提示依赖 {Math.round(item.hint_dependency * 100)}%</span>}
+            </div>
+            {kp.description && <p className="text-[var(--cr-ink)]">{kp.description}</p>}
+            {kp.key_concepts.length > 0 && <p>要点 · {kp.key_concepts.join('、')}</p>}
+            {item.prerequisites_met && prereqs && <p>前置知识 · {prereqs}</p>}
+            <RelatedCases cases={cases} onOpenCase={onOpenCase} />
+          </div>
         )}
       </div>
     </div>
@@ -122,114 +211,36 @@ export const LearningPathPage: React.FC<Props> = ({ studentId, onOpenCase }) => 
     );
   }
 
-  const levels = [1, 2, 3, 4, 5];
-
+  const weakCount = items.filter(item => item.status === 'weak').length;
   return (
-    <div className="space-y-8">
-      <div>
-        <h2 className="text-xl font-bold text-white">¹H NMR 知识体系与自适应学习路径</h2>
-        <p className="text-xs text-slate-400 mt-1">
-          共 12 项大学本科核心知识点（涵盖位移、等价性、积分、裂分、偶合常数、活泼氢 D₂O 交换、芳香/杂芳取代、非对映异构氢与综合推断）。
+    <div className="mx-auto max-w-5xl space-y-6 text-[var(--cr-ink)]">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="cr-page-heading">知识体系</h1>
+        <p className="text-sm text-[var(--cr-muted)]">
+          {items.length} 个知识点{weakCount > 0 && ` · ${weakCount} 项薄弱`} · 点击名称查看要点与自选题
         </p>
       </div>
 
-      {levels.map((lvl) => {
-        const group = items.filter((i) => i.knowledge_point.level === lvl);
-        if (group.length === 0) return null;
+      {items.length === 0 && <p role="status" className="text-[var(--cr-muted)]">暂无可学习的知识点。</p>}
+      {Object.entries(LEVEL_NAMES).map(([level, title]) => {
+        const group = items.filter(item => item.knowledge_point.level === Number(level));
+        if (!group.length) return null;
         return (
-          <section key={lvl} className="space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-cyan-400" />
-              <h3 className="text-sm font-semibold text-cyan-200">{LEVEL_NAMES[lvl]}</h3>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {group.map((item) => {
-                const kp = item.knowledge_point;
-                const current = drill?.code === kp.code ? drill : null;
-                return (
-                  <div
-                    key={kp.code}
-                    className={`rounded-2xl border p-5 space-y-3 transition ${
-                      item.prerequisites_met
-                        ? 'border-slate-800 bg-slate-900/80'
-                        : 'border-slate-800/70 bg-slate-950/60 opacity-85'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          {item.prerequisites_met ? (
-                            <Unlock className="w-3.5 h-3.5 text-cyan-400" />
-                          ) : (
-                            <Lock className="w-3.5 h-3.5 text-slate-500" />
-                          )}
-                          <h4 className="text-sm font-bold text-white">{kp.name_zh}</h4>
-                          <span className="text-xs text-slate-500">{kp.name_en}</span>
-                        </div>
-                        <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">{kp.description}</p>
-                      </div>
-                      <MasteryBadge status={item.status} />
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px] text-slate-400">
-                        <span>掌握度 {Math.round(item.mastery_score * 100)}%</span>
-                        <span>
-                          练习 {item.attempts_count} 次 · 提示依赖 {Math.round(item.hint_dependency * 100)}%
-                        </span>
-                      </div>
-                      <MasteryBar score={item.mastery_score} status={item.status} />
-                    </div>
-
-                    {kp.prerequisites.length > 0 && (
-                      <div className="text-[11px] text-slate-500">
-                        前置知识：{kp.prerequisites.map(kpNameZh).join(' · ')}
-                        {!item.prerequisites_met && (
-                          <span className="ml-2 text-amber-400">（建议先巩固前置知识）</span>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {kp.key_concepts.map((c) => (
-                        <span
-                          key={c}
-                          className="rounded-md bg-slate-800/90 px-2 py-0.5 text-[11px] text-slate-300"
-                        >
-                          {c}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-800/80 space-y-3">
-                      <RelatedCases cases={item.related_cases || []} onOpenCase={onOpenCase} />
-                      <button
-                        type="button"
-                        disabled={current?.state === 'loading'}
-                        onClick={() => handleTargetedPractice(kp.code)}
-                        className="w-full sm:w-auto justify-center inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 border border-cyan-500/35 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/25 transition"
-                      >
-                        <Play className="w-3 h-3" />
-                        {current?.state === 'loading' ? '正在选题…' : '专项训练'}
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                      {current?.state === 'failed' && (
-                        <p role="alert" className="text-xs text-amber-200">暂时无法获取专项练习，请再试一次。</p>
-                      )}
-                      {current?.state === 'fallback' && (
-                        <div className="space-y-2 rounded-lg border border-slate-700 bg-slate-950/60 p-3 text-xs leading-relaxed text-slate-200">
-                          <p role="status">{current.recommendation.reason}</p>
-                          <button type="button" className="font-medium text-cyan-300 hover:underline"
-                            onClick={() => onOpenCase(current.recommendation.case_id)}>
-                            进入综合练习
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+          <section key={level} className="space-y-2">
+            <h2 className="flex items-baseline gap-3 text-sm font-semibold">
+              <span className="font-mono text-xs text-[var(--cr-accent)]">Level {level}</span>
+              {title}
+            </h2>
+            <div className="cr-panel divide-y divide-[var(--cr-line)]">
+              {group.map(item => (
+                <Topic
+                  key={item.knowledge_point.code}
+                  item={item}
+                  current={drill?.code === item.knowledge_point.code ? drill : null}
+                  onPractice={handleTargetedPractice}
+                  onOpenCase={onOpenCase}
+                />
+              ))}
             </div>
           </section>
         );

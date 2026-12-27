@@ -174,7 +174,7 @@ function Lesson({ kpCode, onClose }: { kpCode: string; onClose: () => void }) {
                   type="button"
                   disabled={!allAnswered}
                   onClick={() => setChecked(true)}
-                  className="rounded-xl bg-cyan-500 px-4 py-2 font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40 transition"
+                  className="cr-btn cr-btn-primary"
                 >
                   核对答案
                 </button>

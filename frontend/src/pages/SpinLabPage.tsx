@@ -1,12 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  Atom,
   Award,
   CheckCircle2,
   Eye,
   RotateCcw,
   Sliders,
-  Sparkles,
   Target,
   Waves,
 } from 'lucide-react';
@@ -182,9 +180,18 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
     setMode('challenge');
   };
 
-  // SVG layout
-  const width = 900;
-  const height = 310;
+  // Match the plot to its panel so both ends of the axis remain visible on a phone.
+  const plot = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(900);
+  useLayoutEffect(() => {
+    if (!plot.current) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width) setWidth(Math.max(240, Math.round(entry.contentRect.width)));
+    });
+    observer.observe(plot.current);
+    return () => observer.disconnect();
+  }, []);
+  const height = Math.min(340, Math.max(230, width * 0.34));
   const padL = 44;
   const padR = 26;
   const padT = 28;
@@ -205,11 +212,16 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
   const maxStickI = Math.max(...transitions.map((t) => t.intensity), 1e-6);
 
   const ticks = useMemo(() => {
-    const step = hzSpan > 60 ? 20 : 10;
-    const arr: number[] = [];
-    for (let v = hzSpan; v >= -hzSpan; v -= step) arr.push(v);
-    return arr;
-  }, [hzSpan]);
+    const step = Math.max(10, Math.ceil(2 * hzSpan / (plotW / 48) / 10) * 10);
+    const half = Math.floor(hzSpan / step);
+    return Array.from({ length: half * 2 + 1 }, (_, i) => (half - i) * step);
+  }, [hzSpan, plotW]);
+
+  const preset = PRESETS.find(p => p.params === params && p.fieldMhz === fieldMhz);
+  const loadExample = (example: typeof PRESETS[number]) => {
+    setParams(example.params);
+    setFieldMhz(example.fieldMhz);
+  };
 
   const isChallengeSolved =
     mode === 'challenge' &&
@@ -217,46 +229,22 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
-            <Atom className="w-4 h-4" />
-            Exact Quantum Spin-Hamiltonian Simulator · 零硬编码实时物理计算
-          </div>
-          <h2 className="text-xl font-bold text-white">量子自旋与二级谱实验台（AB & AA&apos;BB&apos;）</h2>
-          <p className="text-xs text-slate-400">
-            基于精确自旋哈密顿矩阵本征解，60 FPS 实时演示屋顶效应（Roof Effect）、磁不等价翼峰与磁场强度效应。
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="cr-page-heading">量子自旋实验台</h1>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--cr-muted)]">
+            <span className="text-amber-300">教学模拟</span> · 调节位移差和偶合常数，观察 AB 与 AA′BB′ 体系的谱线。
           </p>
         </div>
-
-        <div className="inline-flex rounded-xl border border-slate-700 bg-slate-950 p-1 text-xs shrink-0">
-          <button
-            type="button"
-            onClick={() => setMode('explore')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 font-semibold transition ${
-              mode === 'explore'
-                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/40'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Waves className="w-3.5 h-3.5" />
-            自由探索实验台
+        <div className="cr-segmented" role="group" aria-label="实验模式">
+          <button type="button" aria-pressed={mode === 'explore'} onClick={() => setMode('explore')}>
+            <Waves className="hidden size-4 sm:block" />自由探索
           </button>
-          <button
-            type="button"
-            onClick={() => startChallenge(challengeIdx)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 font-semibold transition ${
-              mode === 'challenge'
-                ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Target className="w-3.5 h-3.5" />
-            逆向调参挑战 ({solvedChallenges.length}/{CHALLENGES.length})
+          <button type="button" aria-pressed={mode === 'challenge'} onClick={() => startChallenge(challengeIdx)}>
+            <Target className="hidden size-4 sm:block" />调参挑战 ({solvedChallenges.length}/{CHALLENGES.length})
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Challenge Banner (only in Challenge mode) */}
       {mode === 'challenge' && (
@@ -334,13 +322,13 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
       )}
 
       {/* Main Spectrum Canvas */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/90 overflow-hidden shadow-xl">
+      <div className="cr-panel overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/70 px-4 py-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-cyan-500/15 border border-cyan-500/35 px-2.5 py-0.5 font-semibold text-cyan-300">
+            <span className="font-semibold text-cyan-300">
               {params.system === 'AABB' ? "AA'BB' 四自旋哈密顿体系" : 'AB / AX 二自旋哈密顿体系'}
             </span>
-            <span className="rounded-md bg-indigo-500/15 border border-indigo-500/35 px-2.5 py-0.5 text-indigo-200">
+            <span className="text-slate-300">
               {regimeLabel}
             </span>
             <span className="font-mono text-slate-400">
@@ -351,8 +339,8 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setShowSticks((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 transition ${
+              aria-pressed={showSticks} onClick={() => setShowSticks(v => !v)}
+              className={`inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 py-1 transition ${
                 showSticks
                   ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
                   : 'border-slate-700 bg-slate-800 text-slate-400'
@@ -365,8 +353,9 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
         </div>
 
         <div className="px-2 pt-2 pb-1" style={{ backgroundColor: isLight ? '#ffffff' : '#060b16' }}>
-          <div className="overflow-x-auto">
-          <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[640px] h-auto select-none">
+          <div ref={plot}>
+          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto select-none" role="img"
+            aria-label="教学模拟谱，相对频率偏移，高频在左">
             {/* Grid */}
             {ticks.map((t) => {
               const x = freqToX(t);
@@ -410,7 +399,7 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
               fill={isLight ? '#475569' : '#64748b'}
               fontSize={10.5}
             >
-              相对频率偏移 ν − ν₀ (Hz) ← 高频低场在左 · 低频高场在右
+              {width < 490 ? '相对频率偏移 (Hz) · 高频在左' : '相对频率偏移 ν − ν₀ (Hz) · 高频低场在左，低频高场在右'}
             </text>
 
             {/* Target Ghost Spectrum in Challenge Mode */}
@@ -461,30 +450,18 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
       {/* Controls & Presets Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Sliders Panel */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
+        <div className="cr-panel lg:col-span-7 p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-white">
               <Sliders className="w-4 h-4 text-cyan-400" />
-              自旋哈密顿参数实时调节
+              自旋参数
             </div>
             {mode === 'explore' && (
-              <div className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setParams((p) => ({ ...p, system: 'AABB' }))}
-                  className={`rounded-md px-2.5 py-1 transition ${
-                    params.system === 'AABB' ? 'bg-cyan-500/20 text-cyan-200 font-semibold' : 'text-slate-400'
-                  }`}
-                >
-                  AA&apos;BB&apos; (4 核)
+              <div className="cr-segmented" role="group" aria-label="自旋体系">
+                <button type="button" aria-pressed={params.system === 'AABB'} onClick={() => setParams(p => ({ ...p, system: 'AABB' }))}>
+                  AA′BB′ (4 核)
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setParams((p) => ({ ...p, system: 'AB' }))}
-                  className={`rounded-md px-2.5 py-1 transition ${
-                    params.system === 'AB' ? 'bg-cyan-500/20 text-cyan-200 font-semibold' : 'text-slate-400'
-                  }`}
-                >
+                <button type="button" aria-pressed={params.system === 'AB'} onClick={() => setParams(p => ({ ...p, system: 'AB' }))}>
                   AB / AX (2 核)
                 </button>
               </div>
@@ -569,26 +546,15 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
 
           {/* Field Strength Switcher (in Explore mode) */}
           {mode === 'explore' && (
-            <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-slate-400">
-                🧲 切换核磁共振仪频率（自动按比例缩放 Δν，保持 J 恒定）：
-              </span>
-              <div className="flex items-center gap-1.5">
-                {[60, 200, 400, 600].map((mhz) => (
-                  <button
-                    key={mhz}
-                    type="button"
-                    onClick={() => handleFieldScale(mhz)}
-                    className={`rounded-md border px-2.5 py-1 font-mono transition ${
-                      fieldMhz === mhz
-                        ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200 font-semibold'
-                        : 'border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {mhz} MHz
-                  </button>
-                ))}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--cr-line)] pt-4 text-sm">
+              <div>
+                <label htmlFor="lab-frequency">仪器频率</label>
+                <p className="mt-1 text-xs text-[var(--cr-muted)]">Δν 按比例变化，J 保持不变。</p>
               </div>
+              <select id="lab-frequency" className="cr-select" value={fieldMhz}
+                onChange={event => handleFieldScale(Number(event.target.value))}>
+                {[60, 200, 400, 600].map(mhz => <option key={mhz} value={mhz}>{mhz} MHz</option>)}
+              </select>
             </div>
           )}
         </div>
@@ -596,45 +562,27 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
         {/* Right Panel: Classic Presets & Physics Takeaways */}
         <div className="lg:col-span-5 space-y-4">
           {mode === 'explore' && (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-3">
+            <div className="cr-panel space-y-2 px-5 pb-5 pt-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-cyan-400" />
-                  教材经典体系一键加载
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setParams(PRESETS[0].params);
-                    setFieldMhz(PRESETS[0].fieldMhz);
-                  }}
-                  className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-cyan-300"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  重置
+                <label htmlFor="lab-preset" className="text-sm font-semibold">教材示例</label>
+                <button type="button" className="cr-btn cr-btn-quiet" onClick={() => loadExample(PRESETS[0])}>
+                  <RotateCcw className="size-3.5" />重置
                 </button>
               </div>
-              <div className="space-y-2">
-                {PRESETS.map((pr) => (
-                  <button
-                    key={pr.id}
-                    type="button"
-                    onClick={() => {
-                      setParams(pr.params);
-                      setFieldMhz(pr.fieldMhz);
-                    }}
-                    className="w-full text-left rounded-xl border border-slate-800 bg-slate-950/70 p-3 hover:border-cyan-500/50 transition"
-                  >
-                    <div className="text-xs font-bold text-slate-100">{pr.name}</div>
-                    <div className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">{pr.desc}</div>
-                  </button>
-                ))}
-              </div>
+              <select id="lab-preset" className="cr-select w-full" value={preset?.id ?? ''}
+                onChange={event => {
+                  const example = PRESETS.find(p => p.id === event.target.value);
+                  if (example) loadExample(example);
+                }}>
+                <option disabled value="">自定义参数</option>
+                {PRESETS.map(p => <option value={p.id} key={p.id}>{p.name}</option>)}
+              </select>
+              {preset && <p className="text-sm leading-relaxed text-[var(--cr-muted)]">{preset.desc}</p>}
             </div>
           )}
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-2 text-xs text-slate-300 leading-relaxed">
-            <h3 className="text-sm font-semibold text-white">核心物理解读（本科考试必懂）</h3>
+          <div className="cr-panel space-y-3 p-5 text-[13px] leading-relaxed text-[var(--cr-muted)]">
+            <h3 className="text-sm font-semibold text-white">如何读这张模拟谱</h3>
             <p>
               • <strong className="text-cyan-300">屋顶效应（Roof Effect）</strong>：两组相互偶合的峰，Δν/J 越小，峰强越向彼此倾斜（内高外低），指向自己的偶合伙伴！
             </p>
@@ -642,7 +590,7 @@ export const SpinLabPage: React.FC<Props> = ({ theme = 'dark' }) => {
               • <strong className="text-amber-300">为什么对位苯环有“小翅膀”？</strong>：对位双取代苯环的 A 与 A&apos; 虽然化学等价，但与 B 的偶合不同（J_AB ≠ J_AB&apos;），因此属于<strong>磁不等价 (AA&apos;BB&apos;)</strong>，会裂分出对称的额外二级谱线。
             </p>
             <p>
-              • <strong className="text-emerald-300">高场仪器的威力</strong>：点击 60 MHz → 600 MHz，Δν (Hz) 扩大 10 倍而 J (Hz) 恒定不变，Δν/J 增大，二级谱逐渐化简为接近一级谱（磁不等价体系如 AA&apos;XX&apos; 仍保留弱的额外谱线）。
+              • <strong className="text-emerald-300">高场仪器的威力</strong>：把仪器频率从 60 MHz 调到 600 MHz，Δν (Hz) 扩大 10 倍而 J (Hz) 恒定不变，Δν/J 增大，二级谱逐渐化简为接近一级谱（磁不等价体系如 AA&apos;XX&apos; 仍保留弱的额外谱线）。
             </p>
           </div>
         </div>
@@ -670,12 +618,13 @@ const SliderRow: React.FC<{
     </div>
     <input
       type="range"
+      aria-label={label}
       min={min}
       max={max}
       step={step}
       value={value}
       onChange={(e) => onChange(parseFloat(e.target.value))}
-      className="w-full accent-cyan-400 cursor-pointer"
+      className="h-6 w-full accent-[var(--cr-solid)] cursor-pointer"
     />
   </div>
 );

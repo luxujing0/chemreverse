@@ -9,7 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  EyeOff,
+  ChartNoAxesCombined,
   FlaskConical,
   FolderSearch,
   ListChecks,
@@ -19,7 +19,6 @@ import {
   ShieldCheck,
   Sparkles,
   Wrench,
-  X,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { RichText } from '../utils/richText';
@@ -132,6 +131,7 @@ export const CaseSolverPage: React.FC<Props> = ({
     field?: ReviewField;
   } | null>(null);
   const [rightTab, setRightTab] = useState<RightPaneTab>('solve');
+  const [inView, setInView] = useState<'plot' | 'tools' | 'workspace'>('plot');
   const [helperOpen, setHelperOpen] = useState(false);
   const [helperTab, setHelperTab] = useState<HelperToolTab>('signals');
   const [drafts, setDrafts] = useState<Record<string, SignalAnalysisDraft>>({});
@@ -153,13 +153,6 @@ export const CaseSolverPage: React.FC<Props> = ({
   const [microQuizKp, setMicroQuizKp] = useState<string | null>(null);
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [submitMode, setSubmitMode] = useState<'cards' | 'sketcher'>('cards');
-  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('chemreverse_onboard_dismissed') !== '1';
-    } catch {
-      return true;
-    }
-  });
   const [spectraView, setSpectraView] = useState<'proton' | 'carbon' | 'both'>('proton');
   const [showSavedReview, setShowSavedReview] = useState(false);
   const [reviewLoadFailed, setReviewLoadFailed] = useState(false);
@@ -173,6 +166,8 @@ export const CaseSolverPage: React.FC<Props> = ({
   const startTimeRef = useRef<number>(Date.now());
   const activeId = useRef(caseId);
   activeId.current = caseId;
+  const spectrumRef = useRef<HTMLElement>(null);
+  const helperButton = useRef<HTMLButtonElement>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const readingRef = useRef<HTMLDivElement>(null);
@@ -182,6 +177,38 @@ export const CaseSolverPage: React.FC<Props> = ({
   const [returnTo, setReturnTo] = useState<{
     destination: 'reading' | 'notes' | 'result'; field?: ReviewField;
   } | null>(null);
+
+  // On phones the selected answer tab can be far below the visible spectrum.
+  // Track the reading position separately, including short panels at the page end.
+  useEffect(() => {
+    const plot = spectrumRef.current;
+    const workspace = workspaceRef.current;
+    const tools = helperButton.current;
+    if (!plot || !workspace || !tools) return;
+    const desktop = window.matchMedia?.('(min-width: 64rem)');
+    const update = () => {
+      if (desktop?.matches) return;
+      const middle = window.innerHeight / 2;
+      const atEnd = window.scrollY > 0 &&
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const box = workspace.getBoundingClientRect();
+      if (!box.height) return;
+      if (box.top <= middle || atEnd) setInView('workspace');
+      else if (helperOpen && tools.getBoundingClientRect().top <= middle) setInView('tools');
+      else setInView('plot');
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(plot);
+    observer.observe(workspace);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [loading, detail?.id, helperOpen]);
 
   // The requested pane may be collapsed, or hidden by the tutor. Focus after React
   // has rendered it again so the same action works with touch and keyboard.
@@ -250,6 +277,7 @@ export const CaseSolverPage: React.FC<Props> = ({
     setMicroQuizKp(null);
     setResult(null);
     setRightTab('solve');
+    setInView('plot');
     setHelperOpen(false);
     setSelectedFragments([]);
     setSelectedOptionId('');
@@ -299,15 +327,6 @@ export const CaseSolverPage: React.FC<Props> = ({
       )
       .map((d) => d.signal_label);
   }, [drafts]);
-
-  const dismissOnboarding = () => {
-    setShowOnboarding(false);
-    try {
-      localStorage.setItem('chemreverse_onboard_dismissed', '1');
-    } catch {
-      // ignore storage errors
-    }
-  };
 
   const logEvent = (eventType: string, payload: Record<string, unknown>) => {
     setEvents((prev) => [...prev.slice(-40), { event_type: eventType, payload }]);
@@ -516,104 +535,56 @@ export const CaseSolverPage: React.FC<Props> = ({
     && (result.hints_used ?? hintsUsed) === 0;
   const blindSolved = freshSolve && submitMode === 'sketcher' && !selectedOptionId;
 
+  const experimental = detail.spectrum.data_source_type === 'experimental_nmrexp';
+  const caseTitle = detail.title.replace(/^【(?:进阶科研谱|进阶实验谱|真实实验谱)】\s*/, '');
+  const source = detail.subtitle.replace(/^Level\s*\d+\s*·\s*/, '');
+  const clues = detail.known_clues.map((clue, idx) => <p key={idx}><ChemText text={clue} /></p>);
+
   return (
-    <div className="space-y-4 pb-20 xl:pb-0 [&_:is(button,input,select,textarea)]:scroll-mt-28 max-lg:[&_:is(button,input,select,textarea)]:scroll-mb-20">
-      {/* Dismissible First-Time Onboarding Tip Bar */}
-      {showOnboarding && (
-        <div className="rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-200">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="font-semibold text-cyan-300">🧪 实验室操作指南：</span>
-            <span>① 谱图支持<strong>滚轮缩放 / 框选放大 / 双击复位</strong>（触屏：横向拖动框选、双指缩放）</span>
-            <span>② 支持模拟的题目可按 <strong>D</strong> 观察 <strong>D₂O 交换示意</strong>，实际交换程度因条件而异</span>
-            <span>③ <strong>AI 导师</strong> 前三级引导思考，第四级会公开答案</span>
+    <div className="space-y-4 pb-20 lg:pb-0">
+      <div className="cr-case-head">
+        <div className="cr-case-meta">
+          <span className="font-mono font-semibold text-[var(--cr-accent)]">{detail.code}</span>
+          <span>L{detail.difficulty}</span>
+          <ChemText text={source} />
+        </div>
+        <div className="cr-case-title">
+          <h1 className="cr-page-heading"><ChemText text={caseTitle} /></h1>
+          <div className="flex items-baseline gap-x-4 text-sm text-[var(--cr-muted)]">
+            {!caseTitle.includes(detail.formula) && <span>分子式 <strong className="text-[var(--cr-ink)]"><ChemText text={detail.formula} /></strong></span>}
+            {!source.includes('IHD') && <span>IHD <strong className="text-[var(--cr-ink)]">{detail.degree_of_unsaturation}</strong></span>}
           </div>
-          <button
-            type="button"
-            onClick={dismissOnboarding}
-            className="rounded-md p-1 text-cyan-300 hover:bg-cyan-500/20"
-            title="我知道了"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
         </div>
-      )}
-
-      {/* Top Case Selector & Metadata Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/80 px-5 py-3.5">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-cyan-500/20 border border-cyan-500/40 px-2 py-0.5 text-xs font-mono font-bold text-cyan-200">
-              {detail.code}
-            </span>
-            <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-              Level {detail.difficulty}
-            </span>
-            <span className="rounded-md bg-indigo-500/15 border border-indigo-500/35 px-2.5 py-0.5 text-xs font-mono font-semibold text-indigo-200">
-              分子式：<ChemText text={detail.formula} />
-            </span>
-            <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs font-mono text-amber-300">
-              IHD = {detail.degree_of_unsaturation}
-            </span>
-          </div>
-          <h2 className="text-lg font-bold text-white">{detail.title}</h2>
-          <p className="text-xs text-slate-400">{detail.subtitle}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={() => setExplorerOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/25 transition shrink-0"
-          >
-            <FolderSearch className="w-3.5 h-3.5" />
-            浏览 {casesList.length} 题库
-          </button>
-          <select
-            value={detail.id}
-            onChange={(e) => onSelectCase(Number(e.target.value))}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none min-w-0 max-w-full sm:max-w-[230px]"
-          >
-            {casesList.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.solved ? '✓ ' : ''}
-                {c.code} · L{c.difficulty} · {c.title} ({c.formula})
-              </option>
-            ))}
-          </select>
-        </div>
+        <button type="button" className="cr-btn cr-btn-secondary" onClick={() => setExplorerOpen(true)}
+          aria-label={`浏览 ${casesList.length} 道题库`} aria-haspopup="dialog">
+          <FolderSearch className="size-4" />浏览题库
+        </button>
       </div>
 
-      {/* Main Left-Spectrum / Right-Problem Split Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT COLUMN: Sticky Interactive ¹H NMR Spectrum + Optional Collapsible Scaffolding Tools */}
-        <div className="lg:col-span-7 lg:sticky lg:top-28 space-y-3">
-          {/* Known Clues Strip */}
-          <div className="rounded-xl border border-slate-800/90 bg-slate-900/50 px-3.5 py-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
-            <span className="font-semibold text-cyan-300 inline-flex items-center gap-1">
-              <FlaskConical className="w-3.5 h-3.5" />
-              实验线索：
-            </span>
-            {detail.known_clues.map((clue, idx) => (
-              <span key={idx} className="inline-flex items-center gap-1">
-                <ChevronRight className="w-3 h-3 text-slate-500" />
-                <ChemText text={clue} />
-              </span>
-            ))}
-          </div>
-
-          {/* Star Visual Centerpiece: Interactive SVG ¹H NMR Spectrum */}
+        <section aria-label="读谱区" ref={spectrumRef} tabIndex={-1}
+          className="min-w-0 lg:col-span-7 lg:sticky lg:top-[5.25rem] space-y-3 scroll-mt-28">
+          {clues.length > 0 && (
+            <div className="flex gap-2 px-1 py-1 text-[13px] leading-relaxed text-[var(--cr-muted)]">
+              <FlaskConical className="mt-0.5 size-4 shrink-0 text-[var(--cr-accent)]" />
+              {experimental ? (
+                <details className="space-y-1">
+                  <summary className="w-fit text-[var(--cr-ink)]">实验线索 · {clues.length} 条</summary>
+                  {clues}
+                </details>
+              ) : <div>{clues}</div>}
+            </div>
+          )}
           {carbon && (
-            <div role="group" aria-label="谱图对照" className="flex flex-wrap items-center gap-2">
-              {([['proton', '¹H 氢谱'], ['carbon', '¹³C 碳谱'], ['both', '上下对照']] as const).map(([id, label]) => (
-                <button key={id} type="button" aria-pressed={spectraView === id}
-                  onClick={() => setSpectraView(id)}
-                  className={`rounded-lg border px-3 py-2 text-xs font-semibold ${spectraView === id
-                    ? 'border-teal-400/60 bg-teal-400/15 text-teal-200'
-                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-teal-500'}`}>
-                  {label}
-                </button>
-              ))}
-              <span className="text-[11px] text-slate-400">同一文献 · 双核实测</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div role="group" aria-label="谱图对照" className="cr-segmented">
+                {([['proton', '¹H 氢谱'], ['carbon', '¹³C 碳谱'], ['both', '上下对照']] as const).map(([id, label]) => (
+                  <button key={id} type="button" aria-pressed={spectraView === id} onClick={() => setSpectraView(id)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-xs text-[var(--cr-muted)]">同一文献 · 双核实测</span>
             </div>
           )}
           <div data-tour="spectrum" hidden={Boolean(carbon && spectraView === 'carbon')}>
@@ -646,15 +617,18 @@ export const CaseSolverPage: React.FC<Props> = ({
           )}
 
           {/* Collapsible Optional Scaffolding Drawer (逐峰笔记 & 片段 IHD 核算) */}
-          <div className="rounded-xl border border-slate-800/90 bg-slate-900/70 overflow-hidden">
+          <div className="cr-panel">
             <button
+              ref={helperButton}
               type="button"
+              aria-expanded={helperOpen}
               onClick={() => setHelperOpen((v) => !v)}
-              className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800/50 transition"
+              className="w-full flex items-center justify-between gap-2 rounded-2xl px-4 py-3 text-[13px] font-medium text-[var(--cr-muted)] hover:text-[var(--cr-ink)]"
             >
               <span className="inline-flex items-center gap-2">
                 <Wrench className="w-3.5 h-3.5 text-cyan-400" />
-                <span>辅助解谱工具箱（可选：逐峰笔记 / 裂分树 / IHD 片段核算）</span>
+                <span>辅助解谱工具箱</span>
+                <span className="hidden text-xs font-normal sm:inline">逐峰笔记 · 裂分树 · IHD 核算</span>
                 {(analyzedLabels.length > 0 || selectedFragments.length > 0) && (
                   <span className="rounded-full bg-cyan-500/20 text-cyan-300 px-2 py-0.5 text-[10px] font-mono">
                     {analyzedLabels.length} 峰 · {selectedFragments.length} 片段
@@ -670,29 +644,13 @@ export const CaseSolverPage: React.FC<Props> = ({
 
             {helperOpen && (
               <fieldset disabled={submitting} className="min-w-0 border-t border-slate-800 p-4 space-y-4">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setHelperTab('signals')}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      helperTab === 'signals'
-                        ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
-                        : 'border border-slate-800 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    <ListChecks className="w-3.5 h-3.5" />
+                <div className="cr-segmented cr-note-modes" role="group" aria-label="辅助工具类型">
+                  <button type="button" aria-pressed={helperTab === 'signals'} onClick={() => setHelperTab('signals')}>
+                    <ListChecks className="hidden size-4 sm:block" />
                     逐峰笔记 ({analyzedLabels.length}/{detail.spectrum.signals.length})
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setHelperTab('fragments')}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      helperTab === 'fragments'
-                        ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
-                        : 'border border-slate-800 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    <Puzzle className="w-3.5 h-3.5" />
+                  <button type="button" aria-pressed={helperTab === 'fragments'} onClick={() => setHelperTab('fragments')}>
+                    <Puzzle className="hidden size-4 sm:block" />
                     片段与 IHD 核算
                     {selectedFragments.length > 0 && ` (${selectedFragments.length})`}
                   </button>
@@ -863,44 +821,15 @@ export const CaseSolverPage: React.FC<Props> = ({
               </fieldset>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* RIGHT COLUMN: Direct Structure Submission / Post-Solve Interactive Review & AI Tutor */}
-        <div ref={workspaceRef} className="lg:col-span-5 space-y-4 scroll-mt-24">
-          {/* Clean 2-Tab Switcher: Submit Structure vs AI Tutor */}
-          <div
-            data-tour="workflow"
-            className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-800 bg-slate-900/75 p-1"
-          >
-            <button
-              type="button"
-              onClick={() => setRightTab('solve')}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 ${
-                rightTab === 'solve'
-                  ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{result?.is_correct ? '解谱复盘' : '提交结构'}</span>
+        <div ref={workspaceRef} role="region" aria-label="作答区" tabIndex={-1} className="min-w-0 lg:col-span-5 space-y-3 scroll-mt-28">
+          <div data-tour="workflow" className="cr-segmented cr-workspace-tabs w-full" role="group" aria-label="作答方式与帮助">
+            <button type="button" aria-pressed={rightTab === 'solve'} onClick={() => setRightTab('solve')}>
+              <Send className="size-4" />{result?.is_correct ? '解谱复盘' : '提交结构'}
             </button>
-            <button
-              type="button"
-              data-tour="tutor"
-              onClick={() => setRightTab('tutor')}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 ${
-                rightTab === 'tutor'
-                  ? 'bg-amber-500/20 border border-amber-500/45 text-amber-200'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Bot className="w-3.5 h-3.5" />
-              <span>AI 导师</span>
-              {hintsUsed > 0 && (
-                <span className="rounded-full bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-mono">
-                  {hintsUsed}
-                </span>
-              )}
+            <button type="button" data-tour="tutor" aria-pressed={rightTab === 'tutor'} onClick={() => setRightTab('tutor')}>
+              <Bot className="size-4" />AI 导师{hintsUsed > 0 && <span>{hintsUsed}</span>}
             </button>
           </div>
 
@@ -953,7 +882,7 @@ export const CaseSolverPage: React.FC<Props> = ({
               </div>
             )}
             {!result?.is_correct && (
-              <fieldset disabled={submitting} aria-busy={submitting} className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3.5">
+              <fieldset disabled={submitting} aria-busy={submitting} className="cr-panel cr-submission space-y-3.5 p-3.5 sm:p-4">
                 {focusKp && detail.practice_action && (
                   <aside className="space-y-1 rounded-xl border border-teal-500/30 bg-teal-500/5 p-3 text-xs leading-relaxed">
                     <strong className="text-teal-200">专项练习 · {kpNameZh(focusKp)}</strong>
@@ -968,50 +897,24 @@ export const CaseSolverPage: React.FC<Props> = ({
                   </div>
                 )}
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <h3 className="text-sm font-semibold text-white">
-                      提交分子结构（RDKit 验证）
-                    </h3>
-                    <div className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-xs">
-                      <button
-                        type="button"
-                        disabled={!detail.candidate_options.length}
-                        onClick={() => setSubmitMode('cards')}
-                        className={`rounded-md px-2.5 py-1 transition ${
-                          submitMode === 'cards'
-                            ? 'bg-cyan-500/20 text-cyan-200 font-semibold'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="cr-segmented" role="group" aria-label="结构输入方式">
+                      <button type="button" disabled={!detail.candidate_options.length}
+                        aria-pressed={submitMode === 'cards'} onClick={() => setSubmitMode('cards')}>
                         候选结构
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSubmitMode('sketcher');
-                          setSelectedOptionId('');
-                        }}
-                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition ${
-                          submitMode === 'sketcher'
-                            ? 'bg-emerald-500/20 text-emerald-200 font-semibold'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        <EyeOff className="w-3 h-3" />
-                        手绘盲解
+                      <button type="button" aria-pressed={submitMode === 'sketcher'} onClick={() => {
+                        setSubmitMode('sketcher');
+                        setSelectedOptionId('');
+                      }}>
+                        <PenTool className="size-3.5" />手绘盲解
                       </button>
                     </div>
+                    <span className="hidden items-center gap-1 text-xs text-[var(--cr-muted)] min-[420px]:inline-flex">
+                      <ShieldCheck className="size-3.5" />RDKit 验证
+                    </span>
                   </div>
-
-                {submitMode === 'sketcher' ? (
-                  <div className="space-y-2.5">
-                    <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200 flex items-center gap-2">
-                      <PenTool className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span>
-                        <strong>高阶盲解模式已开启：</strong>
-                        所有候选答案已隐藏！请直接根据谱图与分子式在下方画板绘制 2D 分子结构（或输入 SMILES），由 RDKit 校验。
-                      </span>
-                    </div>
+                  {submitMode === 'sketcher' ? (
                     <div inert={submitting}>
                       <MoleculeSketcher
                         initialSmiles={customSmiles}
@@ -1019,64 +922,46 @@ export const CaseSolverPage: React.FC<Props> = ({
                         onSmilesChange={updateStructure}
                       />
                     </div>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {detail.candidate_options.map((opt, idx) => {
-                      const selected = selectedOptionId === opt.id;
-                      const letter = String.fromCharCode(65 + idx);
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedOptionId(opt.id);
-                            setStructure({ smiles: '' });
-                          }}
-                          className={`text-left rounded-xl border p-3 transition flex flex-col justify-between ${
-                            selected
-                              ? 'border-cyan-400 bg-cyan-500/15 shadow-md shadow-cyan-500/10'
-                              : 'border-slate-800 bg-slate-950/70 hover:border-slate-600'
-                          }`}
-                        >
-                          <div className="flex items-center justify-center rounded-lg bg-[#0b1220] border border-slate-800/80 mb-2 py-1 overflow-hidden h-[112px]">
-                            <img
-                              src={opt.image_url}
-                              alt={`候选结构 ${letter}`}
-                              className="max-h-[104px] w-auto object-contain"
-                              loading="lazy"
-                            />
-                          </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-white">候选结构 {letter}</span>
-                            {selected && <span className="text-xs text-cyan-300">已选择</span>}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                  ) : (
+                    <div className={`grid gap-2.5 ${experimental && signals.length > 6 ? 'sm:grid-cols-2' : 'grid-cols-2'}`}>
+                      {detail.candidate_options.map((opt, idx) => {
+                        const selected = selectedOptionId === opt.id;
+                        const letter = String.fromCharCode(65 + idx);
+                        return (
+                          <button key={opt.id} type="button" aria-label={`候选结构 ${letter}`}
+                            aria-pressed={selected} className="cr-molecule-choice"
+                            onClick={() => {
+                              setSelectedOptionId(opt.id);
+                              setStructure({ smiles: '' });
+                            }}>
+                            <span aria-hidden>{letter}</span>
+                            {selected && <CheckCircle2 aria-hidden className="size-4" />}
+                            <img src={opt.image_url} alt={`候选结构 ${letter}`} loading="lazy" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
 
-                <div className="mt-3 space-y-2">
-                  <label className="block text-[11px] text-slate-400">
-                    或直接输入自定义 SMILES（支持任意等价写法，RDKit 实时渲染 2D 结构并校验）：
-                  </label>
-                  <input
-                    type="text"
-                    value={customSmiles}
-                    onChange={(e) => updateStructure(e.target.value)}
-                    aria-label="自定义 SMILES"
-                    placeholder="输入你推断的 SMILES"
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-mono text-slate-100 placeholder-slate-600 focus:border-cyan-500 focus:outline-none"
-                  />
-                  <details className="text-xs leading-relaxed text-slate-400">
-                    <summary className="cursor-pointer text-slate-300">手绘或输入时，哪些构型需要标注？</summary>
-                    <p className="mt-1">
-                      常规非手性氢谱通常无法区分一对对映体。已核实的单手性中心题允许省略 R/S。
-                      若两个烯氢的 J 值支持判断 E/Z，请画清双键两侧的相对方向。
-                      点击谱图上的「实战盲看」可查看 J 值，复杂峰还可展开读数。
-                    </p>
-                  </details>
+                  <div className="mt-3 space-y-2">
+                    <label className="cr-smiles">
+                      <span>SMILES</span>
+                      <input
+                        type="text" value={customSmiles} onChange={e => updateStructure(e.target.value)}
+                        aria-label="自定义 SMILES" placeholder="输入你推断的 SMILES"
+                        autoCapitalize="off" spellCheck={false} autoComplete="off"
+                      />
+                    </label>
+                    {(submitMode === 'sketcher' || customSmiles.trim()) && (
+                      <details className="text-xs leading-relaxed text-[var(--cr-muted)]">
+                        <summary className="w-fit py-1">手绘或输入时，哪些构型需要标注？</summary>
+                        <p className="mt-1">
+                          常规非手性氢谱通常无法区分一对对映体。已核实的单手性中心题允许省略 R/S。
+                          若两个烯氢的 J 值支持判断 E/Z，请画清双键两侧的相对方向。
+                          点击谱图上的「实战盲看」可查看 J 值，复杂峰还可展开读数。
+                        </p>
+                      </details>
+                    )}
                   {smilesPreview && (
                     <div
                       className={`rounded-xl border p-3 flex flex-wrap items-center gap-3 ${
@@ -1106,19 +991,18 @@ export const CaseSolverPage: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] text-slate-400 mb-1">
-                  简述你的推理过程（选填，供导师反馈参考）
-                </label>
+              <details className="text-[13px] text-[var(--cr-muted)]">
+                <summary className="w-fit py-1">补充推理{reasoningText.trim() ? ' · 已填写' : '（选填）'}</summary>
                 <textarea
-                  rows={2}
+                  rows={3}
                   maxLength={4000}
+                  aria-label="推理过程"
                   value={reasoningText}
-                  onChange={(e) => setReasoningText(e.target.value)}
-                  placeholder="从哪组信号入手？哪些位移、积分和裂分支持你的判断？"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-600 focus:border-cyan-500 focus:outline-none"
+                  onChange={e => setReasoningText(e.target.value)}
+                  placeholder="从哪组信号入手？哪些位移、积分或裂分支持你的判断？"
+                  className="mt-2 w-full rounded-lg border border-[var(--cr-line)] bg-[var(--cr-bg)] p-3 text-sm text-[var(--cr-ink)]"
                 />
-              </div>
+              </details>
 
               {pendingReview && (
                 <div role="status" className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-3 text-sm leading-relaxed text-slate-200">
@@ -1140,24 +1024,12 @@ export const CaseSolverPage: React.FC<Props> = ({
                 </div>
               )}
               {submitError && <p role="alert" className="text-sm text-rose-300">{submitError}</p>}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => returnFromPeak('notes')}
-                  className="rounded-xl border border-slate-700 px-3 py-2 text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800"
-                >
-                  打开辅助笔记
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting || (!selectedOptionId && !customSmiles.trim())}
-                  onClick={() => handleSubmit()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40 transition shadow-lg shadow-cyan-500/20"
-                >
-                  <Send className="w-4 h-4" />
-                  {submitting ? 'RDKit 验证中...' : '确认提交结构'}
-                </button>
-              </div>
+              <button type="button" className="cr-btn cr-btn-primary w-full"
+                disabled={submitting || (!selectedOptionId && !customSmiles.trim())}
+                onClick={() => handleSubmit()}>
+                <Send className="size-4" />
+                {submitting ? 'RDKit 验证中...' : '确认提交结构'}
+              </button>
             </fieldset>
             )}
 
@@ -1349,7 +1221,7 @@ export const CaseSolverPage: React.FC<Props> = ({
                         onSelectCase(next.case_id);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 transition"
+                    className="cr-btn cr-btn-primary"
                   >
                     {result.recommended_next_case.reason_mode === 'transfer' ? '换谱再练' : '进入下一推荐案件'}
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1362,56 +1234,30 @@ export const CaseSolverPage: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Phone/tablet bottom quick switcher */}
-      <nav
-        aria-label="解谱快捷栏"
-        data-tour="workflow-mobile"
-        className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/90 backdrop-blur px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
-      >
-        <div className="max-w-3xl mx-auto grid grid-cols-3 gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              setRightTab('solve');
-              workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}
-            className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
-              rightTab === 'solve' ? 'bg-cyan-500/15 text-cyan-200' : 'text-slate-400'
-            }`}
-          >
-            <Send className="w-4 h-4" />
-            <span>{result?.is_correct ? '解谱复盘' : '提交结构'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => returnFromPeak('notes')}
-            className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
-              helperOpen ? 'bg-cyan-500/15 text-cyan-200' : 'text-slate-400'
-            }`}
-          >
-            <Wrench className="w-4 h-4" />
-            <span>辅助工具</span>
-          </button>
-          <button
-            type="button"
-            data-tour="tutor-mobile"
-            onClick={() => {
-              setRightTab('tutor');
-              workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}
-            className={`relative flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
-              rightTab === 'tutor' ? 'bg-amber-500/20 text-amber-200' : 'text-amber-200/80 bg-amber-500/10'
-            }`}
-          >
-            <Bot className="w-4 h-4" />
-            <span>AI 导师</span>
-            {hintsUsed > 0 && (
-              <span className="absolute top-0.5 right-2 rounded-full bg-amber-500/25 px-1 text-[9px] font-mono">
-                {hintsUsed}
-              </span>
-            )}
-          </button>
-        </div>
+      <nav aria-label="解谱快捷栏" data-tour="workflow-mobile" className="cr-dock lg:hidden">
+        <button type="button" aria-label="返回谱图" aria-current={inView === 'plot' ? 'location' : undefined} onClick={() => {
+          spectrumRef.current?.focus({ preventScroll: true });
+          spectrumRef.current?.scrollIntoView({ block: 'start' });
+        }}>
+          <ChartNoAxesCombined /><span>谱图</span>
+        </button>
+        <button type="button" aria-current={inView === 'workspace' && rightTab === 'solve' ? 'location' : undefined} onClick={() => {
+          setRightTab('solve');
+          workspaceRef.current?.focus({ preventScroll: true });
+          workspaceRef.current?.scrollIntoView({ block: 'start' });
+        }}>
+          <Send /><span>{result?.is_correct ? '解谱复盘' : '提交结构'}</span>
+        </button>
+        <button type="button" aria-current={inView === 'tools' ? 'location' : undefined} onClick={() => returnFromPeak('notes')}>
+          <Wrench /><span>辅助工具</span>
+        </button>
+        <button type="button" aria-current={inView === 'workspace' && rightTab === 'tutor' ? 'location' : undefined} data-tour="tutor-mobile" onClick={() => {
+          setRightTab('tutor');
+          workspaceRef.current?.focus({ preventScroll: true });
+          workspaceRef.current?.scrollIntoView({ block: 'start' });
+        }}>
+          <Bot /><span>AI 导师{hintsUsed > 0 && ` ${hintsUsed}`}</span>
+        </button>
       </nav>
 
       <MicroQuizModal kpCode={microQuizKp} onClose={() => setMicroQuizKp(null)} />

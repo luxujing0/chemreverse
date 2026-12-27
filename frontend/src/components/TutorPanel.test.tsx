@@ -15,6 +15,11 @@ const onHintUsed = vi.fn();
 const panel = (studentId = 3, caseId = 5) => <TutorPanel studentId={studentId} caseId={caseId}
   currentAnalysis={{}} reasoningText="" onHintUsed={onHintUsed} />;
 const step = (n: number) => screen.getByRole('button', { name: new RegExp('提示 ' + n) });
+const revisit = (n: number) => {
+  const menu = screen.getByRole('combobox', { name: '回看提示' });
+  expect(screen.getByRole('option', { name: new RegExp('提示 ' + n) })).toBeEnabled();
+  fireEvent.change(menu, { target: { value: String(n) } });
+};
 const msg = (id: number, content: string, hint_level?: number): TutorMessage => ({
   id, role: 'tutor', message_type: hint_level ? 'hint' : 'chat', hint_level,
   content, model_used: 'rule', created_at: '2026-12-27T03:00:00Z',
@@ -44,15 +49,15 @@ it('restores tutor hints outside the recent feed and revisits them without charg
   expect(screen.getAllByText('先核对积分')).toHaveLength(1);
   expect(screen.getByText('再看偶合')).toBeInTheDocument();
   expect(step(3)).toBeEnabled();
-  expect(step(4)).toBeDisabled();
-  fireEvent.click(step(2));
+  expect(screen.queryByRole('button', { name: /提示 4/ })).toBeNull();
+  revisit(2);
   expect(document.activeElement).toHaveTextContent('再看偶合');
   expect(hint).not.toHaveBeenCalled();
   expect(onHintUsed).not.toHaveBeenCalled();
   fireEvent.click(step(3));
   await screen.findByText('第三步的思路');
   expect(step(4)).toBeEnabled();
-  fireEvent.click(step(3));
+  revisit(3);
   expect(hint).toHaveBeenCalledTimes(1);
   expect(onHintUsed.mock.calls).toEqual([[3]]);
 });
@@ -72,7 +77,7 @@ it('keeps old history, drafts and in-flight hints out of the next case or profil
   await act(async () => oldHistory.resolve({ messages: [msg(1, '旧题完整答案', 4)] }));
   expect(screen.queryByText('旧题完整答案')).toBeNull();
   expect(step(2)).toBeEnabled();
-  expect(step(3)).toBeDisabled();
+  expect(screen.queryByRole('button', { name: /提示 3/ })).toBeNull();
   fireEvent.click(step(2));
   expect(hint).toHaveBeenCalledWith(expect.objectContaining({ case_id: 6, student_id: 3 }));
   view.rerender(panel(9, 6));
@@ -80,7 +85,7 @@ it('keeps old history, drafts and in-flight hints out of the next case or profil
   await act(async () => oldHint.resolve(msg(14, '先前账号的回复', 2)));
   expect(screen.queryByText('先前账号的回复')).toBeNull();
   expect(screen.queryByText('新题第一级')).toBeNull();
-  expect(step(2)).toBeDisabled();
+  expect(screen.queryByRole('button', { name: /提示 2/ })).toBeNull();
   expect(onHintUsed).not.toHaveBeenCalled();
 });
 
@@ -107,7 +112,7 @@ it('recovers an already-saved hint after losing the response without sending a d
   fireEvent.click(step(1));
   fireEvent.click(await screen.findByRole('button', { name: /重试/ }));
   await screen.findByText('已保存的提示');
-  fireEvent.click(step(1));
+  revisit(1);
   expect(step(2)).toBeEnabled();
   expect(hint).toHaveBeenCalledTimes(1);
   expect(onHintUsed).not.toHaveBeenCalled();
@@ -130,4 +135,24 @@ it('drops late chat replies on a profile switch', async () => {
   }));
   expect(screen.queryByText('上一位的回复')).toBeNull();
   expect(screen.getByRole('textbox')).toHaveValue('我的问题');
+});
+
+it('shows only the next hint, warns before revealing the answer, and retains all four for rereading', async () => {
+  history.mockResolvedValue({ messages: [1, 2, 3].map(n => msg(n, `已看 ${n}`, n)) });
+  hint.mockResolvedValue(msg(4, '讲解内容', 4));
+  render(panel());
+  const last = await screen.findByRole('button', { name: /提示 4.*完整讲解/ });
+  expect(screen.getAllByRole('button', { name: /提示 \d/ })).toHaveLength(1);
+  expect(last).toHaveAccessibleDescription(/公开答案.*不再更新掌握度/);
+  expect(hint).not.toHaveBeenCalled();
+  fireEvent.click(last);
+  await screen.findByText('讲解内容');
+  expect(hint).toHaveBeenCalledWith(expect.objectContaining({ hint_level: 4 }));
+  expect(onHintUsed).toHaveBeenCalledWith(4);
+  expect(screen.queryByRole('button', { name: /提示 \d/ })).toBeNull();
+  expect(screen.getByText(/已查看完整讲解/)).toBeVisible();
+  for (const n of [1, 2, 3, 4]) revisit(n);
+  expect(document.activeElement).toHaveTextContent('讲解内容');
+  expect(hint).toHaveBeenCalledTimes(1);
+  expect(onHintUsed).toHaveBeenCalledTimes(1);
 });

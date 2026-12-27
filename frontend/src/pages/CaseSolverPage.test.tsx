@@ -105,6 +105,52 @@ describe('CaseSolverPage', () => {
     fireEvent.click(within(bar).getByRole('button', { name: /AI 导师/ }));
     expect(screen.getByText(/AI 氢谱私人导师/)).toBeInTheDocument();
   });
+
+  it('marks only the section in view in the phone dock, including when scrolling back from the tutor', async () => {
+    render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+    const dock = within(await screen.findByRole('navigation', { name: '解谱快捷栏' }));
+    const current = () => dock.getByRole('button', { current: 'location' });
+    expect(current()).toHaveTextContent('谱图');
+    const workspace = screen.getByRole('region', { name: '作答区' });
+    const notes = screen.getByRole('button', { name: /辅助解谱工具箱/ });
+    const position = vi.spyOn(workspace, 'getBoundingClientRect');
+    position.mockReturnValue(new DOMRect(0, window.innerHeight, 360, 600));
+    vi.spyOn(notes, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 140, 360, 42));
+    fireEvent.click(notes);
+    fireEvent.scroll(window);
+    expect(current()).toHaveTextContent('辅助工具');
+    position.mockReturnValue(new DOMRect(0, 120, 360, 600));
+    fireEvent.scroll(window);
+    expect(current()).toHaveTextContent('提交结构');
+    fireEvent.click(dock.getByText('AI 导师'));
+    expect(current()).toHaveTextContent('AI 导师');
+    position.mockReturnValue(new DOMRect(0, window.innerHeight, 360, 320));
+    fireEvent.click(notes);
+    fireEvent.scroll(window);
+    expect(current()).toHaveTextContent('谱图');
+    expect(screen.getByText(/AI 氢谱私人导师/)).toBeInTheDocument();
+  });
+
+  it('uses one case browser and preserves work when returning to the plot from the phone shortcuts', async () => {
+    render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
+    await screen.findByText('乙酸乙酯');
+    expect(screen.getByRole('button', { name: /浏览 .*题库/ })).toBeEnabled();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    const a = screen.getByRole('button', { name: '候选结构 A' });
+    fireEvent.click(a);
+    expect(a).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByText(/补充推理/));
+    fireEvent.change(screen.getByLabelText('推理过程'), { target: { value: '先看积分' } });
+    const dock = within(screen.getByRole('navigation', { name: '解谱快捷栏' }));
+    fireEvent.click(dock.getByText('AI 导师'));
+    fireEvent.click(dock.getByRole('button', { name: '返回谱图' }));
+    expect(screen.getByRole('region', { name: '读谱区' })).toHaveFocus();
+    fireEvent.click(dock.getByRole('button', { name: '提交结构' }));
+    expect(a).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('推理过程')).toHaveValue('先看积分');
+    fireEvent.change(screen.getByLabelText('自定义 SMILES'), { target: { value: 'CCC' } });
+    expect(a).toHaveAttribute('aria-pressed', 'false');
+  });
 });
 
 it('compares paired tables, navigates close carbon peaks and reveals the source only on success', async () => {
@@ -559,7 +605,7 @@ it('locks the submitted draft until grading finishes, including its peak notes',
   submit.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
   render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
   fireEvent.click(await screen.findByAltText('候选结构 A'));
-  fireEvent.click(screen.getByRole('button', { name: '打开辅助笔记' }));
+  fireEvent.click(within(screen.getByRole('navigation', { name: '解谱快捷栏' })).getByText('辅助工具'));
   expect(screen.getByText(/当前选中/).closest('[tabindex="-1"]')).toHaveFocus();
   fireEvent.click(screen.getByRole('button', { name: '确认提交结构' }));
   expect(screen.getByAltText('候选结构 B').closest('button')).toBeDisabled();
@@ -587,7 +633,7 @@ it('distinguishes an explicit absence of resolved partners from skipping the que
   submit.mockClear().mockResolvedValueOnce(miss);
   render(<CaseSolverPage studentId={3} caseId={11} onSelectCase={() => {}} />);
   fireEvent.click(await screen.findByAltText('候选结构 A'));
-  fireEvent.click(screen.getByRole('button', { name: '打开辅助笔记' }));
+  fireEvent.click(screen.getByRole('button', { name: /辅助解谱工具箱/ }));
   const group = within(screen.getByRole('group', { name: '自旋偶合对象' }));
   const none = group.getByRole('button', { name: '未分辨出偶合伙伴' });
   const partner = group.getByRole('button', { name: 'H-b' });

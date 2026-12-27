@@ -227,7 +227,7 @@ export const MoleculeSketcher: React.FC<Props> = ({ onSmilesChange, blind, initi
       </div>
 
       <div className="border-t border-slate-800 bg-slate-950/80 px-3 py-1.5 text-[11px] text-slate-400">
-        {blind ? '画好结构后提交，RDKit 将核对结构。' : '提示：在画板中画出分子后会自动同步 SMILES 并由 RDKit 实时校验分子式与不饱和度，直接点击下方「提交解谱」即可判题！'}
+        {blind ? '画好结构后提交，RDKit 将核对结构。' : '画板会同步更新下方的 SMILES。提交前可以核对分子式与不饱和度。'}
       </div>
     </div>
   );

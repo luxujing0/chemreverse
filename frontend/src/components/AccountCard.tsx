@@ -97,13 +97,13 @@ export const AccountCard: React.FC<Props> = ({ studentId, displayName, isDemo, l
         </div>
         {isDemo ? (
           <p className="text-xs text-slate-400 leading-relaxed">
-            这是供所有人体验的演示档案，任何人都能打开和重置。想保存自己的进度，请点顶栏的「新建档案」按钮。
+            这是供所有人体验的演示档案，任何人都能打开和重置。想保存自己的进度，请打开右上角的档案菜单，选择「新建档案」。
           </p>
         ) : isProtected ? (
           localToken ? (
             <>
               <p className="text-xs text-slate-400 leading-relaxed">
-                已加密：只有持有恢复码的浏览器能打开这个档案。换设备时点顶栏钥匙图标输入恢复码。丢了恢复码，若已加入班级可请老师重新生成。
+                已加密：只有持有恢复码的浏览器能打开这个档案。换设备时在右上角的档案菜单选择「用恢复码登录」。丢了恢复码，若已加入班级可请老师重新生成。
               </p>
               <div className="flex items-center gap-2">
                 <code className="flex-1 min-w-0 truncate rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-mono tracking-wider text-emerald-200">
@@ -205,7 +205,7 @@ export const AccountCard: React.FC<Props> = ({ studentId, displayName, isDemo, l
             <button
               type="submit"
               disabled={busy || !joinCode.trim()}
-              className="rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40"
+              className="cr-btn cr-btn-primary"
             >
               加入
             </button>
