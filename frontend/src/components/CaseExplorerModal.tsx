@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { CheckCircle2, FolderSearch, Search, X } from 'lucide-react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import type { CaseSummary } from '../types/nmr';
+import { ChemText } from '../utils/chemFormat';
+import { kpNameZh } from '../utils/kpLabels';
 
 interface Props {
   open: boolean;
@@ -10,199 +12,186 @@ interface Props {
   onClose: () => void;
 }
 
-export const CaseExplorerModal: React.FC<Props> = ({
-  open,
-  cases,
-  activeCaseId,
-  onSelect,
-  onClose,
-}) => {
-  const [query, setQuery] = useState('');
-  const [levelFilter, setLevelFilter] = useState<number | 'all'>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'unsolved' | 'solved'>('all');
-  const [pairedOnly, setPairedOnly] = useState(false);
-  const [sourceFilter, setSourceFilter] = useState<'all' | 'experimental' | 'simulated'>('all');
+const PAGE_SIZE = 12;
+const initialFilters = { query: '', source: 'all', level: 'all', status: 'all' };
+const field = 'min-w-0 h-10 rounded-lg border border-[var(--cr-line)] bg-[var(--cr-subtle)] px-1 sm:px-2 text-xs text-[var(--cr-ink)]';
 
-  const expCount = useMemo(
-    () => cases.filter((c) => c.data_source_type === 'experimental_nmrexp').length,
-    [cases]
-  );
+export const CaseExplorerModal: React.FC<Props> = ({ open, cases, activeCaseId, onSelect, onClose }) => {
+  const [filters, setFilters] = useState(initialFilters);
+  const [page, setPage] = useState(1);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const pageSelect = useRef<HTMLSelectElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLElement>(null);
+  const { query, source, level, status } = filters;
+  const filtering = query !== '' || source !== 'all' || level !== 'all' || status !== 'all';
+
+  function update(next: Partial<typeof filters>) {
+    setFilters({ ...filters, ...next });
+    setPage(1);
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return cases.filter((c) => {
-      if (pairedOnly && !c.has_carbon) return false;
-      if (levelFilter !== 'all' && c.difficulty !== levelFilter) return false;
-      if (statusFilter === 'solved' && !c.solved) return false;
-      if (statusFilter === 'unsolved' && c.solved) return false;
-      if (sourceFilter === 'experimental' && c.data_source_type !== 'experimental_nmrexp') return false;
-      if (sourceFilter === 'simulated' && c.data_source_type === 'experimental_nmrexp') return false;
-      if (q) {
-        const hay = `${c.code} ${c.title} ${c.subtitle} ${c.formula} ${c.knowledge_point_codes.join(' ')}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
+    return cases.filter(c => {
+      if (source === 'paired' && !c.has_carbon) return false;
+      if (source === 'experimental' && c.data_source_type !== 'experimental_nmrexp') return false;
+      if (source === 'simulated' && c.data_source_type !== 'simulated_pedagogical') return false;
+      if (level !== 'all' && c.difficulty !== Number(level)) return false;
+      if (status === 'solved' && !c.solved) return false;
+      if (status === 'unsolved' && c.solved) return false;
+      return !q || [c.code, c.title, c.subtitle, c.formula, ...c.knowledge_point_codes,
+        ...c.knowledge_point_codes.map(kpNameZh)]
+        .join(' ').toLowerCase().includes(q);
     });
-  }, [cases, query, levelFilter, statusFilter, sourceFilter, pairedOnly]);
+  }, [cases, query, source, level, status]);
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const trigger = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // Avoid popping up the phone keyboard before the learner chooses to search.
+    closeButton.current?.focus();
+    return () => {
+      document.body.style.overflow = overflow;
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (list.current) list.current.scrollTop = 0;
+  }, [filters, current]);
+
+  function turnPage(next: number) {
+    setPage(next);
+    // When the arrow becomes disabled at the first/last page, keep focus inside.
+    if (next === 1 || next === pages) pageSelect.current?.focus();
+  }
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    // Keep spectrum shortcuts from acting on the case behind the dialog.
+    event.stopPropagation();
+    if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      onClose();
+    }
+    if (event.key !== 'Tab') return;
+    const controls = event.currentTarget.querySelectorAll<HTMLElement>('button:enabled, input:enabled, select:enabled');
+    const first = controls[0], last = controls[controls.length - 1];
+    if (event.target === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  };
 
   if (!open) return null;
 
+  const count = (source: string) => cases.filter(c => c.data_source_type === source).length;
+  const rows = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-4xl max-h-[86vh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
-          <div className="flex items-center gap-2">
-            <FolderSearch className="w-4 h-4 text-cyan-400" />
-            <h3 className="text-sm font-bold text-white">
-              ¹H NMR 核验题库浏览器（共 {cases.length} 道 CASE）
-            </h3>
+    <div role="dialog" aria-modal="true" aria-label="氢谱题库" onKeyDown={handleKeyDown}
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 backdrop-blur-sm sm:p-5">
+      <div className="cr-panel flex h-[min(46rem,94dvh)] w-full max-w-3xl flex-col overflow-y-auto shadow-2xl sm:h-[min(46rem,86dvh)]">
+        <div className="space-y-3 px-3 pt-3 sm:px-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">氢谱题库
+              <span className="ml-2 text-xs font-normal text-[var(--cr-muted)]" role="status">
+                {filtering ? `找到 ${filtered.length} 道` : `共 ${cases.length} 道`}
+              </span>
+            </h2>
+            <div className="flex items-center gap-1">
+              {filtering && (
+                <button type="button" className="cr-btn cr-btn-quiet" onClick={() => {
+                  update(initialFilters);
+                  search.current?.focus();
+                }}>清空筛选</button>
+              )}
+              <button type="button" ref={closeButton} aria-label="关闭题库" onClick={onClose}
+                className="cr-btn cr-btn-quiet"><X className="size-4" /></button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Search & Filters */}
-        <div className="border-b border-slate-800 bg-slate-950/60 px-5 py-3 flex flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜索编号、名称、分子式或知识点（如 C9H8O4、dd、DMF、吡啶）..."
-              className="w-full rounded-lg border border-slate-700 bg-slate-900 pl-8 pr-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-
-          <div className="flex items-center gap-1">
-            {(['all', 1, 2, 3, 4, 5] as const).map((lvl) => (
-              <button
-                key={String(lvl)}
-                type="button"
-                onClick={() => setLevelFilter(lvl)}
-                className={`rounded-md px-2 py-1 text-[11px] font-medium border transition ${
-                  levelFilter === lvl
-                    ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
-                    : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {lvl === 'all' ? '全部等级' : `L${lvl}`}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-1">
-            {(
-              [
-                ['all', `全部 (${cases.length})`],
-                ['experimental', `真实实验 · NMRexp (${expCount})`],
-                ['simulated', `教学模拟 (${cases.length - expCount})`],
-              ] as const
-            ).map(([k, lbl]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => { setSourceFilter(k); if (k === 'simulated') setPairedOnly(false); }}
-                className={`rounded-md px-2 py-1 text-[11px] border transition ${
-                  sourceFilter === k
-                    ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                    : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {lbl}
-              </button>
-            ))}
-          </div>
-
-          <button type="button" aria-pressed={pairedOnly}
-            onClick={() => { setPairedOnly(!pairedOnly); if (!pairedOnly) setSourceFilter('all'); }}
-            className={`rounded-md border px-2 py-1 text-[11px] ${pairedOnly
-              ? 'border-teal-400 bg-teal-400/15 text-teal-200' : 'border-slate-700 text-slate-300'}`}>
-            ¹H + ¹³C 联合解谱 ({cases.filter(c => c.has_carbon).length})
-          </button>
-          <div className="flex items-center gap-1">
-            {(
-              [
-                ['all', '全部状态'],
-                ['unsolved', '未破解'],
-                ['solved', '已破解'],
-              ] as const
-            ).map(([k, lbl]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setStatusFilter(k)}
-                className={`rounded-md px-2 py-1 text-[11px] border transition ${
-                  statusFilter === k
-                    ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                    : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {lbl}
-              </button>
-            ))}
+          <div className="grid grid-cols-[1.45fr_1fr_1fr] gap-1.5 md:grid-cols-[1fr_10rem_6rem_6rem] sm:gap-2">
+            <div className="relative col-span-full md:col-span-1">
+              <Search aria-hidden className="pointer-events-none absolute left-3 top-3 size-4 text-[var(--cr-muted)]" />
+              <input ref={search} type="search" aria-label="搜索题库" value={query}
+                onChange={e => update({ query: e.target.value })} placeholder="搜索题号、分子式或知识点"
+                className={`${field} w-full pl-9 text-base sm:pl-9 sm:text-sm`} />
+            </div>
+            <select aria-label="谱图来源" value={source} className={field} onChange={e => update({ source: e.target.value })}>
+              <option value="all">全部来源</option>
+              <option value="experimental">实验谱 · {count('experimental_nmrexp')}</option>
+              <option value="paired">¹H + ¹³C · {cases.filter(c => c.has_carbon).length}</option>
+              <option value="simulated">教学模拟 · {count('simulated_pedagogical')}</option>
+            </select>
+            <select aria-label="难度" value={level} className={field} onChange={e => update({ level: e.target.value })}>
+              <option value="all">难度</option>
+              {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>L{n}</option>)}
+            </select>
+            <select aria-label="答题状态" value={status} className={field} onChange={e => update({ status: e.target.value })}>
+              <option value="all">状态</option>
+              <option value="unsolved">待挑战</option>
+              <option value="solved">已破解</option>
+            </select>
           </div>
         </div>
 
-        {/* Grid */}
-        <div className="flex-1 overflow-y-auto p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
-          {filtered.map((c) => {
-            const isCurrent = c.id === activeCaseId;
+        <section ref={list} aria-label="题目列表"
+          className="mt-3 min-h-28 flex-1 divide-y divide-[var(--cr-line)] overflow-y-auto overscroll-contain border-t border-[var(--cr-line)] px-2 py-1 sm:px-3">
+          {rows.map(c => {
+            const active = c.id === activeCaseId;
+            const experimental = c.data_source_type === 'experimental_nmrexp';
+            const title = c.title.replace(/^【(?:真实实验谱|进阶实验谱|进阶科研谱)】/, '');
             return (
-              <button
-                key={c.id}
-                type="button"
+              <button key={c.id} type="button" aria-current={active ? 'true' : undefined}
                 onClick={() => {
-                  if (!isCurrent) onSelect(c.id);
+                  if (!active) onSelect(c.id);
                   onClose();
                 }}
-                className={`text-left rounded-xl border p-3.5 transition space-y-1.5 ${
-                  isCurrent
-                    ? 'border-cyan-400 bg-cyan-500/15'
-                    : 'border-slate-800 bg-slate-950/60 hover:border-slate-600'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[11px] font-mono font-bold text-cyan-200">
-                      {c.code}
+                className="flex w-full items-center justify-between gap-2 px-2 py-3 text-left transition-colors hover:bg-[var(--cr-subtle)] aria-current:bg-[var(--cr-subtle)] sm:px-3">
+                <span className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+                  <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm font-semibold">
+                    <span className={active ? 'font-mono text-[var(--cr-accent)]' : 'font-mono'}>{c.code}</span>
+                    <ChemText text={c.formula} />
+                    <span className="text-xs font-normal text-[var(--cr-muted)]">
+                      {title.startsWith(c.formula) ? title.slice(c.formula.length).trim() : title}
                     </span>
-                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
-                      Level {c.difficulty}
-                    </span>
-                    {c.data_source_type === 'experimental_nmrexp' && (
-                      <span className="rounded bg-emerald-500/15 border border-emerald-500/35 px-1.5 py-0.5 text-[10px] text-emerald-300">
-                        {c.has_carbon ? '实测 ¹H + ¹³C' : '真实实验'}
-                      </span>
-                    )}
-                    <span className="font-mono text-[11px] text-indigo-300">{c.formula}</span>
-                  </div>
-                  {c.solved ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      已破解
-                    </span>
-                  ) : (
-                    <span className="text-[11px] text-slate-500">待挑战</span>
-                  )}
-                </div>
-                <div className="text-xs font-bold text-white">{c.title}</div>
-                <div className="text-[11px] text-slate-400 line-clamp-1">{c.subtitle}</div>
+                  </span>
+                  <span className="block text-xs text-[var(--cr-muted)]">
+                    L{c.difficulty} · {experimental ? <>
+                      <span className="hidden sm:inline">NMRexp </span>实验谱{c.has_carbon && ' · ¹H + ¹³C'} · {c.frequency_mhz == null ? '频率未注明' : `${c.frequency_mhz}\u00a0MHz`} ·{' '}
+                      {c.solvent && c.solvent !== '未注明' ? <ChemText text={c.solvent} className="whitespace-nowrap" /> : '溶剂未注明'}
+                    </> : c.data_source_type === 'simulated_pedagogical' ? '教学模拟' : '来源未注明'}
+                    {active && <span className="ml-2 text-[var(--cr-accent)]">当前题</span>}
+                  </span>
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs text-[var(--cr-muted)]">
+                  {c.solved && <CheckCircle2 className="size-3.5 text-[var(--cr-accent)]" />}
+                  {c.solved ? '已破解' : '待挑战'}
+                </span>
               </button>
             );
           })}
-          {filtered.length === 0 && (
-            <div className="col-span-full py-12 text-center text-xs text-slate-500">
-              未找到匹配的案件，请调整筛选条件。
-            </div>
+          {!rows.length && (
+            <p className="py-10 text-center text-sm text-[var(--cr-muted)]">没有找到匹配的题目，请调整关键词或清空筛选。</p>
           )}
-        </div>
+        </section>
+
+        {pages > 1 && (
+          <div className="flex shrink-0 items-center justify-center gap-2 border-t border-[var(--cr-line)] px-3 py-2">
+            <button type="button" aria-label="上一页" className="cr-btn cr-btn-quiet" disabled={current === 1}
+              onClick={() => turnPage(current - 1)}><ChevronLeft className="size-4" /></button>
+            <select ref={pageSelect} aria-label="页码" className={field} value={current} onChange={e => setPage(Number(e.target.value))}>
+              {Array.from({ length: pages }, (_, i) => <option key={i} value={i + 1}>第 {i + 1} / {pages} 页</option>)}
+            </select>
+            <button type="button" aria-label="下一页" className="cr-btn cr-btn-quiet" disabled={current === pages}
+              onClick={() => turnPage(current + 1)}><ChevronRight className="size-4" /></button>
+          </div>
+        )}
       </div>
     </div>
   );

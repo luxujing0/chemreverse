@@ -47,7 +47,8 @@ it('offers a general case only after explaining the missing drill and receiving 
 
 it('passes the requested skill for a matching drill and leaves related case links untargeted', async () => {
   render(view());
-  fireEvent.click(await screen.findByRole('button', { name: /CASE-05/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /多重性.*自选题/ }));
+  fireEvent.click(screen.getByRole('button', { name: /CASE-05/ }));
   fireEvent.click(await request());
   await waitFor(() => expect(open.mock.calls).toEqual([[5], [6, 'multiplicity']]));
   expect(recommend).toHaveBeenCalledWith(3, 'multiplicity');
@@ -107,4 +108,74 @@ it('keeps the newest selection if two topics respond out of order', async () => 
   await waitFor(() => expect(open).toHaveBeenCalledWith(7, 'chemical_shift'));
   await act(async () => resolve(match));
   expect(open).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the weak point and missing prerequisites visible while details stay collapsed', async () => {
+  path.mockResolvedValueOnce({ items: [{
+    ...item, prerequisites_met: false,
+    knowledge_point: {
+      ...item.knowledge_point, prerequisites: ['integration'], key_concepts: ['邻碳氢数', '峰强比'],
+      description: '用邻碳氢数判断峰形。',
+    },
+  }] });
+  render(view());
+  const details = await screen.findByRole('button', { name: /多重性.*自选题/ });
+  expect(details).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByText('薄弱')).toBeVisible();
+  expect(screen.getByText(/建议先巩固.*积分与氢原子数/)).toBeVisible();
+  expect(screen.getByText('掌握度 40%')).toBeVisible();
+  expect(await request()).toBeEnabled();
+  expect(screen.queryByText(/邻碳氢数/)).toBeNull();
+  expect(screen.queryByRole('button', { name: /CASE-05/ })).toBeNull();
+  fireEvent.click(details);
+  expect(details).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByText('用邻碳氢数判断峰形。')).toBeVisible();
+  expect(screen.getByText(/邻碳氢数.*峰强比/)).toBeVisible();
+  expect(screen.getByRole('button', { name: /CASE-05/ })).toBeVisible();
+  fireEvent.click(details);
+  expect(details).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('button', { name: /CASE-05/ })).toBeNull();
+});
+
+it('pages unsolved cases first and searches all pages by code or formula without exposing titles', async () => {
+  const cases = Array.from({ length: 321 }, (_, i) => ({
+    id: i + 1, code: 'ADV-' + String(i + 1).padStart(3, '0'), difficulty: 4,
+    formula: i === 319 ? 'C8H10' : 'CH4', title: '隐藏的化合物名称', solved: i === 0,
+  }));
+  path.mockResolvedValueOnce({ items: [{ ...item, related_cases: cases }] });
+  render(view());
+  fireEvent.click(await screen.findByRole('button', { name: /多重性.*自选题/ }));
+  expect(screen.getAllByRole('button', { name: /ADV-/ })).toHaveLength(8);
+  expect(screen.getByText('ADV-002')).toBeVisible();
+  expect(screen.queryByText('ADV-001')).toBeNull();
+  expect(screen.queryByText(/隐藏的化合物名称/)).toBeNull();
+  expect(screen.getByRole('button', { name: '上一页' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: '下一页' }));
+  expect(screen.getByText('ADV-010')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '上一页' }));
+  expect(screen.getByText('ADV-002')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '下一页' }));
+  const search = screen.getByRole('searchbox');
+  fireEvent.change(search, { target: { value: 'c8h10' } });
+  expect(screen.getByText('ADV-320')).toBeVisible();
+  fireEvent.change(search, { target: { value: 'xyz' } });
+  expect(screen.getByText(/没有匹配的题目/)).toBeVisible();
+  fireEvent.change(search, { target: { value: ' adv-001 ' } });
+  fireEvent.click(screen.getByRole('button', { name: /ADV-001.*已解出/ }));
+  expect(open.mock.calls).toEqual([[1]]);
+  expect(recommend).not.toHaveBeenCalled();
+});
+
+it('shows no placeholder score until assessed and labels estimated diagnostic scores', async () => {
+  const estimate = { ...item.knowledge_point, id: 2, code: 'chemical_shift', name_zh: '化学位移' };
+  path.mockResolvedValueOnce({ items: [
+    { ...item, status: 'unassessed', mastery_score: 0.35, attempts_count: 0 },
+    { ...item, status: 'developing', knowledge_point: estimate, mastery_score: 0.6, attempts_count: 0 },
+  ] });
+  render(view());
+  expect(await screen.findByText('待评估')).toBeVisible();
+  expect(screen.queryByText(/35%/)).toBeNull();
+  expect(screen.getByText('诊断估计 60%')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: /多重性.*自选题/ }));
+  expect(screen.queryByText(/提示依赖/)).toBeNull();
 });

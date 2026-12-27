@@ -1,4 +1,5 @@
 import React from 'react';
+import { StudyDialog } from './StudyDialog';
 import { BookOpen, X } from 'lucide-react';
 
 interface Props {
@@ -10,28 +11,28 @@ export const NmrCheatSheetModal: React.FC<Props> = ({ open, onClose }) => {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-4xl max-h-[85vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
-        <div className="sticky top-0 flex items-center justify-between border-b border-slate-800 bg-slate-900/95 px-5 py-3.5">
+    <StudyDialog label="氢谱速查" wide onDismiss={onClose}>
+      <div>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--cr-line)] bg-[var(--cr-surface)] px-4 py-2">
           <div className="flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-cyan-400" />
-            <h3 className="text-sm font-bold text-white">¹H NMR 实验室速查手册 & 核心微课</h3>
+            <h3 className="text-sm font-bold text-white">¹H NMR 氢谱速查</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="cr-btn cr-btn-quiet" aria-label="关闭速查"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 space-y-6 text-xs">
+        <div className="space-y-6 p-4 text-[13px] leading-relaxed sm:p-5">
           {/* 1. Chemical Shift Table */}
           <section className="space-y-2">
             <h4 className="font-semibold text-cyan-300">一、常见化学位移 δ (ppm) 特征区间</h4>
             <div className="overflow-x-auto rounded-xl border border-slate-800">
-              <table className="w-full text-left">
+              <table className="cr-reference-table w-full text-left">
                 <thead className="bg-slate-950 text-slate-400">
                   <tr>
                     <th className="px-3 py-2">δ 区间 (ppm)</th>
@@ -105,6 +106,6 @@ export const NmrCheatSheetModal: React.FC<Props> = ({ open, onClose }) => {
           </section>
         </div>
       </div>
-    </div>
+    </StudyDialog>
   );
 };

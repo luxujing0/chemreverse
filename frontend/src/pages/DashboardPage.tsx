@@ -1,316 +1,207 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  AlertTriangle,
-  ArrowRight,
-  Award,
-  CheckCircle2,
-  Compass,
-  FlaskConical,
-  Sparkles,
-  Target,
+  ArrowRight, CalendarDays, Check, CheckCircle2, ChevronRight, CircleHelp,
+  Clock3, Flame, FlaskConical, History, Target, Trophy,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { practiceSummary } from '../utils/practice';
+import { ChemText } from '../utils/chemFormat';
 import { PageLoader } from '../components/PageLoader';
-import { MasteryBadge, MasteryBar } from '../components/MasteryBadge';
 import { MasteryRadar } from '../components/MasteryRadar';
-import { AchievementGrid, DailyChallengeCard, RankCard } from '../components/GameWidgets';
+import { StudyIllustration } from '../components/StudyIllustration';
 import type { DashboardData } from '../types/nmr';
+import { LEVEL_NAMES } from '../utils/kpLabels';
 
 interface Props {
   studentId: number;
   onOpenCase: (caseId: number, focusKp?: string) => void;
   onStartDiagnostic: () => void;
   onNavigate: (tab: 'path' | 'tutor' | 'profile') => void;
+  onStartTour?: () => void;
 }
 
-export const DashboardPage: React.FC<Props> = ({
-  studentId,
-  onOpenCase,
-  onStartDiagnostic,
-  onNavigate,
-}) => {
+export function DashboardPage({ studentId, onOpenCase, onStartDiagnostic, onNavigate, onStartTour }: Props) {
   const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    setLoading(true);
-    api
-      .getDashboard(studentId)
-      .then(setData)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, [studentId]);
+    let cancelled = false;
+    setFailed(false);
+    setData(null);
+    api.getDashboard(studentId)
+      .then(result => { if (!cancelled) setData(result); })
+      .catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, [studentId, reload]);
 
-  if (loading) {
-    return <PageLoader label="正在加载你的 ¹H NMR 学习画像" />;
-  }
-  if (error || !data) {
+  if (failed) {
     return (
-      <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-6 text-sm text-rose-200">
-        无法连接到后端服务：{error || '未知错误'}。请确认 FastAPI 服务正在 8000 端口运行。
+      <div role="alert" className="cr-panel flex flex-wrap items-center justify-between gap-3 p-6 text-sm">
+        暂时无法加载学习进度，服务可能正在启动。
+        <button type="button" className="cr-btn cr-btn-secondary" onClick={() => setReload(r => r + 1)}>重试</button>
       </div>
     );
   }
+  if (!data) return <PageLoader label="正在加载学习进度" />;
 
-  const { student, stats, recommended_next_case: rec, weak_spots, mastery, recent_attempts } = data;
+  const { student, game, stats, recommended_next_case: rec, weak_spots, mastery, recent_attempts } = data;
+  const diagnostic = !student.diagnostic_completed;
+  const assessed = mastery.some(m => m.status !== 'unassessed');
+  const focus = rec?.target_knowledge_point;
+  const subtitle = rec?.subtitle.replace(/^Level\s*\d+\s*·\s*/, '');
+  const recInfo = rec && <>
+    {!rec.title.includes(rec.formula) && <><ChemText text={rec.formula} /> · </>}
+    {subtitle}{focus && <> · {focus.name_zh}</>}
+  </>;
+  const daily = game?.daily_challenge;
+  const rank = game?.rank;
+  const weak = weak_spots.filter(m => m.status === 'weak' || m.recent_error_streak > 0);
+  const openRecommendation = () => {
+    if (rec) onOpenCase(rec.case_id, focus?.code);
+    else onNavigate('path');
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Initial Diagnostic Banner */}
-      {!student.diagnostic_completed && (
-        <div data-tour="diagnostic" className="cr-hero rounded-2xl border border-cyan-500/40 bg-gradient-to-r from-cyan-950/70 via-slate-900 to-indigo-950/60 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
-              <Sparkles className="w-4 h-4" />
-              第一步 · 建立你的个人氢谱知识画像
-            </div>
-            <h2 className="text-lg font-bold text-white">尚未完成初始能力诊断（6 题 · 约 3 分钟）</h2>
-            <p className="text-xs text-slate-300 max-w-2xl">
-              通过 6 道覆盖化学位移、等价性、峰裂分 (n+1)、芳香取代、活泼氢 D₂O 交换与酰胺立体化学的基础诊断题，ChemReverse 将自动定位你的薄弱环节并动态规划训练路径。
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onStartDiagnostic}
-            className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400 transition shadow-lg shadow-cyan-500/20"
-          >
-            开始初始诊断
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Top Metrics */}
-      <div className="grid grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 sm:p-4">
-          <div className="text-[11px] sm:text-xs text-slate-400">综合掌握度</div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-xl sm:text-2xl font-bold text-cyan-300">
-              {Math.round(stats.avg_mastery * 100)}%
-            </span>
-            <span className="text-xs text-slate-400">Level {student.current_level}</span>
-          </div>
-        </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 sm:p-4">
-          <div className="text-[11px] sm:text-xs text-slate-400">已破解氢谱案件</div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-xl sm:text-2xl font-bold text-emerald-300">{stats.solved_cases}</span>
-            <span className="text-xs text-slate-400">/ {stats.total_cases} CASE</span>
-          </div>
-        </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 sm:p-4">
-          <div className="text-[11px] sm:text-xs text-slate-400">核心知识点达标</div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-xl sm:text-2xl font-bold text-indigo-300">{stats.mastered_kps}</span>
-            <span className="text-xs text-slate-400">/ {stats.total_kps} 项</span>
-          </div>
-        </div>
-        {data.game ? (
-          <RankCard rank={data.game.rank} streakDays={data.game.streak_days} totalAttempts={stats.total_attempts} />
-        ) : (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-            <div className="text-xs text-slate-400">学习经验值</div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-amber-300">{student.xp} XP</span>
-              <span className="text-xs text-slate-400">累计 {stats.total_attempts} 次提交</span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {data.game?.daily_challenge && (
-        <div data-tour="daily">
-          <DailyChallengeCard daily={data.game.daily_challenge} onOpen={onOpenCase} />
-        </div>
-      )}
-
-      {/* Main Two-Column Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Adaptive Next Case Card */}
-        <div className="lg:col-span-2 space-y-6">
-          {rec && (
-            <div className="rounded-2xl border border-slate-700/80 bg-slate-900/90 p-6 shadow-xl">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 border border-cyan-500/35 px-3 py-1 text-xs font-semibold text-cyan-300">
-                  <Target className="w-3.5 h-3.5" />
-                  AI 自适应引擎 · 为你定制的下一案
-                </span>
-                <span className="text-xs font-mono text-slate-400">
-                  {rec.case_code} · Level {rec.difficulty} · {rec.formula}
-                </span>
-              </div>
-
-              <h3 className="text-xl font-bold text-white">{rec.title}</h3>
-              <p className="text-xs text-slate-400 mt-1">{rec.subtitle}</p>
-
-              <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs text-slate-200 leading-relaxed">
-                <span className="font-semibold text-cyan-300">推荐理由：</span>
-                {rec.reason}
-              </div>
-
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                {rec.target_knowledge_point && (
-                  <div className="text-xs text-slate-400">
-                    重点训练：
-                    <span className="ml-1 font-medium text-slate-200">
-                      {rec.target_knowledge_point.name_zh} ({rec.target_knowledge_point.name_en})
-                    </span>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onOpenCase(rec.case_id, rec.target_knowledge_point?.code)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400 transition"
-                >
-                  <FlaskConical className="w-4 h-4" />
-                  进入 CASE 解谱
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Knowledge Mastery Overview */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-base font-semibold text-white">¹H NMR 知识画像总览</h3>
-                <p className="text-xs text-slate-400">综合正确率、重复错误、提示依赖度与近期表现动态估计</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('path')}
-                className="text-xs text-cyan-400 hover:text-cyan-300 inline-flex items-center gap-1"
-              >
-                查看完整知识图谱
-                <Compass className="w-3.5 h-3.5" />
+    <div className="cr-dashboard">
+      <section data-tour={diagnostic ? 'diagnostic' : undefined} className="cr-panel cr-study">
+        <StudyIllustration />
+        <div className="cr-study-copy">
+          <p className="cr-eyebrow">
+            {diagnostic ? <><Clock3 />¹H NMR 初始诊断 · 6 题 · 约 3 分钟</> : rec ? (
+              <><Target />为你推荐 · {rec.case_code} · L{rec.difficulty}</>
+            ) : <><CheckCircle2 />自主练习</>}
+          </p>
+          <h1>{diagnostic ? '测一测你的读谱能力' : rec ? <ChemText text={rec.title} /> : '下一步，选一个知识点'}</h1>
+          <p className="text-sm leading-6 text-[var(--cr-muted)]">
+            {diagnostic
+              ? '找出薄弱点，为你推荐合适的练习。'
+              : rec ? recInfo
+                : '按知识点挑选题目，也可以回顾已经做过的练习。'}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <button type="button" className="cr-btn cr-btn-primary" onClick={diagnostic ? onStartDiagnostic : openRecommendation}>
+              {diagnostic ? '开始诊断' : rec ? '开始解谱' : '选择知识点'}<ArrowRight className="size-4" />
+            </button>
+            {onStartTour && (
+              <button type="button" className="cr-btn cr-btn-quiet" onClick={onStartTour}>
+                <CircleHelp className="size-4" />新手引导
               </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {mastery.map((m) => (
-                <div
-                  key={m.knowledge_point.code}
-                  className="rounded-xl border border-slate-800 bg-slate-950/50 p-3 space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold text-slate-100 truncate">
-                        L{m.knowledge_point.level} · {m.knowledge_point.name_zh}
-                      </div>
-                      <div className="text-[11px] text-slate-500 truncate">{m.knowledge_point.name_en}</div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-xs font-mono text-slate-300">
-                        {Math.round(m.mastery_score * 100)}%
-                      </span>
-                      <MasteryBadge status={m.status} />
-                    </div>
-                  </div>
-                  <MasteryBar score={m.mastery_score} status={m.status} />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Right Sidebar: Mastery Radar, Weak Spots & Recent Attempts */}
-        <div className="space-y-6">
-          {data.game && (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-              <AchievementGrid achievements={data.game.achievements} compact />
-            </div>
-          )}
-
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-            <h3 className="text-sm font-semibold text-white mb-2">12 维能力雷达图</h3>
-            <MasteryRadar mastery={mastery} />
-          </div>
-
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <AlertTriangle className="w-4 h-4 text-amber-400" />
-              <h3 className="text-sm font-semibold text-white">当前优先突破薄弱点</h3>
-            </div>
-            <div className="space-y-2.5">
-              {weak_spots.map((w) => (
-                <div
-                  key={w.knowledge_point.code}
-                  className="rounded-xl border border-slate-800 bg-slate-950/60 p-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-100">
-                      {w.knowledge_point.name_zh}
-                    </span>
-                    <span className="text-xs font-mono text-rose-300">
-                      {Math.round(w.mastery_score * 100)}%
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-slate-400 line-clamp-2">
-                    {w.knowledge_point.description}
-                  </p>
-                  {w.recent_error_streak > 0 && (
-                    <div className="mt-1.5 text-[11px] text-rose-400">
-                      近期连续失误 {w.recent_error_streak} 次 · 建议专项强化
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-cyan-400" />
-                <h3 className="text-sm font-semibold text-white">最近解谱记录</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('profile')}
-                className="text-xs text-cyan-400 hover:underline"
-              >
-                全部档案
-              </button>
-            </div>
-
-            {recent_attempts.length === 0 ? (
-              <p className="text-xs text-slate-500">暂无解谱提交记录，点击左侧推荐案件开始第一题吧！</p>
-            ) : (
-              <div className="space-y-2">
-                {recent_attempts.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    disabled={a.retired}
-                    onClick={() => onOpenCase(a.case_id)}
-                    className="w-full text-left rounded-xl border border-slate-800 bg-slate-950/60 p-2.5 enabled:hover:border-slate-700 transition flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-medium text-slate-200 truncate">
-                        {a.case_code} · {a.case_title}
-                      </div>
-                      <div className="text-[11px] text-slate-300">{practiceSummary(a.assessment)}</div>
-                      <div className="text-[11px] text-slate-500">
-                        过程分 {a.score} · 提示 {a.hints_used} 次
-                      </div>
-                    </div>
-                    {a.retired ? (
-                      <span className="text-[11px] text-slate-400 shrink-0">{a.is_correct ? '已通过' : '未通过'} · 已下架</span>
-                    ) : a.is_correct ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    ) : (
-                      <span className="text-[11px] text-rose-400 shrink-0">待修正</span>
-                    )}
-                  </button>
-                ))}
-              </div>
             )}
           </div>
+          {!diagnostic && rec?.reason && (
+            <details className="mt-3 text-xs leading-relaxed text-[var(--cr-muted)]">
+              <summary className="w-fit py-1">为什么推荐这道题？</summary>
+              <p className="pb-1">{rec.reason}</p>
+            </details>
+          )}
         </div>
+      </section>
+
+      <section className="cr-panel cr-progress">
+        <div className="cr-section-line">
+          <h2>学习进度</h2>
+          <button type="button" className="cr-link" onClick={() => onNavigate('profile')}>知识画像<ChevronRight className="size-4" /></button>
+        </div>
+        <dl className="cr-metrics">
+          <div>
+            <dt>{assessed ? '掌握度估计' : '综合掌握度'}</dt>
+            <dd>{assessed ? `${Math.round(stats.avg_mastery * 100)}%` : <span className="text-base font-medium">待评估</span>}</dd>
+          </div>
+          <div><dt>已解谱</dt><dd>{stats.solved_cases}<small> / {stats.total_cases}</small></dd></div>
+          <div><dt>知识点达标</dt><dd>{stats.mastered_kps}<small> / {stats.total_kps}</small></dd></div>
+        </dl>
+        <div className="border-t border-[var(--cr-line)] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="inline-flex items-center gap-2 font-semibold">
+              <Trophy className="size-4 text-amber-300" />{rank?.title ?? `Level ${student.current_level}`}
+            </span>
+            <span className="text-xs tabular-nums text-[var(--cr-muted)]">{student.xp} {rank?.next_xp != null && `/ ${rank.next_xp} `}XP</span>
+          </div>
+          {rank && <div className="my-2.5 h-1.5 overflow-hidden rounded-full bg-[var(--cr-line)]" title={rank.next_title ? `下一段位 · ${rank.next_title}` : '已达最高段位'}>
+            <div className="h-full rounded-full bg-[var(--cr-accent)]" style={{ width: `${rank.progress * 100}%` }} />
+          </div>}
+          <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--cr-muted)]">
+            <span>累计提交 {stats.total_attempts} 次</span>
+            {game && <span className="inline-flex items-center gap-1"><Flame className="size-3.5" />连续解谱 {game.streak_days} 天</span>}
+          </p>
+        </div>
+      </section>
+
+      <div className="cr-activity flex min-w-0 flex-col gap-5">
+        {((diagnostic && rec) || daily) && (
+          <section className="cr-panel cr-list">
+            <h2>今日练习</h2>
+            {diagnostic && rec && (
+              <button type="button" className="cr-study-row" onClick={openRecommendation}>
+                <span className="cr-row-icon"><FlaskConical /></span>
+                <span className="min-w-0">
+                  <span className="cr-row-label">{assessed ? '推荐练习' : '试做一题'} · {rec.case_code} · L{rec.difficulty}</span>
+                  <span className="cr-row-title"><ChemText text={rec.title} /></span>
+                  <span className="cr-row-description">{recInfo}</span>
+                </span>
+                <ChevronRight className="cr-row-arrow" />
+              </button>
+            )}
+            {daily && (
+              <button data-tour="daily" type="button" className="cr-study-row" disabled={daily.solved_today}
+                onClick={() => onOpenCase(daily.case_id)}>
+                <span className="cr-row-icon cr-day-icon"><CalendarDays /></span>
+                <span className="min-w-0">
+                  <span className="cr-row-label">每日一谱 · {daily.case_code} · L{daily.difficulty}</span>
+                  <span className="cr-row-title"><ChemText text={daily.title} /></span>
+                  <span className="cr-row-description">{daily.solved_today ? '今日已完成' : <>首次解出额外获得 <strong className="font-medium text-amber-300">+{daily.bonus_xp} XP</strong></>}</span>
+                </span>
+                {daily.solved_today ? <Check className="ml-auto size-5 shrink-0 text-emerald-400" /> : <ChevronRight className="cr-row-arrow" />}
+              </button>
+            )}
+          </section>
+        )}
+        <section className="cr-panel cr-list">
+          <div className="cr-section-line">
+            <h2>最近解谱</h2>
+            {recent_attempts.length > 0 && (
+              <button className="cr-link" type="button" onClick={() => onNavigate('profile')}>全部记录<ChevronRight className="size-4" /></button>
+            )}
+          </div>
+          {recent_attempts.length === 0 ? (
+            <p className="flex items-center gap-2 py-4 text-sm text-[var(--cr-muted)]">
+              <History className="size-4 shrink-0" />提交第一道题后，可以在这里回看解谱记录。
+            </p>
+          ) : recent_attempts.map(a => (
+            <button key={a.id} type="button" className="cr-study-row" disabled={a.retired} onClick={() => onOpenCase(a.case_id)}>
+              <span className="min-w-0">
+                <span className="cr-row-title">{a.case_code} · {a.case_title}</span>
+                <span className="cr-row-description">{practiceSummary(a.assessment)} · 过程分 {a.score} · 提示 {a.hints_used} 次</span>
+              </span>
+              <span className="ml-auto shrink-0 text-xs text-[var(--cr-muted)]">
+                {a.retired ? '已下架' : a.is_correct ? '已通过' : '待订正'}
+              </span>
+            </button>
+          ))}
+        </section>
       </div>
+
+      <section className="cr-panel cr-map">
+        <div className="cr-section-line">
+          <h2>{assessed ? '能力分布' : '学习路径'}</h2>
+          <button className="cr-link" type="button" onClick={() => onNavigate('path')}>知识体系<ChevronRight className="size-4" /></button>
+        </div>
+        {assessed ? (
+          <>
+            <MasteryRadar mastery={mastery} />
+            {weak.length > 0 && <p className="mt-4 border-t border-[var(--cr-line)] pt-4 text-sm leading-relaxed text-[var(--cr-muted)]">
+              建议优先练习{weak.map(m => m.knowledge_point.name_zh).join('、')}。
+            </p>}
+          </>
+        ) : (
+          <ol className="cr-levels">
+            {Object.entries(LEVEL_NAMES).map(([level, name]) => (
+              <li key={level}><span>{level}</span>{name}</li>
+            ))}
+          </ol>
+        )}
+      </section>
     </div>
   );
-};
+}

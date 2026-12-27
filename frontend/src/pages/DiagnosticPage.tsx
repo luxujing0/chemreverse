@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, ClipboardCheck, XCircle } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, XCircle } from 'lucide-react';
 import { api } from '../api/client';
-import type { DiagnosticQuestion, RecommendedCase } from '../types/nmr';
+import type { DiagnosticQuestion } from '../types/nmr';
+import { PageLoader } from '../components/PageLoader';
 import { kpNameZh } from '../utils/kpLabels';
 
 interface Props {
@@ -14,29 +15,39 @@ export const DiagnosticPage: React.FC<Props> = ({ studentId, onFinishToCase, onB
   const [questions, setQuestions] = useState<DiagnosticQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [report, setReport] = useState<{
-    correct_count: number;
-    total_questions: number;
-    results: Array<{
-      question_id: string;
-      knowledge_point_code: string;
-      title: string;
-      selected_option: string;
-      correct_option: string;
-      is_correct: boolean;
-      explanation: string;
-    }>;
-    recommended_next_case: RecommendedCase | null;
-  } | null>(null);
+  const [report, setReport] = useState<Awaited<ReturnType<typeof api.submitDiagnostic>> | null>(null);
+  const [index, setIndex] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
+  const [reload, setReload] = useState(0);
+  const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    api.getDiagnosticQuestions().then((r) => setQuestions(r.questions));
-  }, []);
+    let cancelled = false;
+    setFailed(false);
+    api.getDiagnosticQuestions()
+      .then(r => {
+        if (cancelled) return;
+        setQuestions(r.questions);
+        setFailed(!r.questions.length);
+      })
+      .catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, [reload]);
 
-  const allAnswered = questions.length > 0 && questions.every((q) => Boolean(answers[q.id]));
+  useEffect(() => {
+    if (!title.current) return;
+    title.current.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [index, report, questions]);
+
+  const current = questions[index];
+  const last = index === questions.length - 1;
+  const allAnswered = questions.length > 0 && questions.every(q => Boolean(answers[q.id]));
 
   const handleSubmit = async () => {
-    if (!allAnswered) return;
+    if (!allAnswered || submitting || !last) return;
+    setSubmitFailed(false);
     setSubmitting(true);
     try {
       const payload = questions.map((q) => ({
@@ -45,6 +56,8 @@ export const DiagnosticPage: React.FC<Props> = ({ studentId, onFinishToCase, onB
       }));
       const res = await api.submitDiagnostic(payload, studentId);
       setReport(res);
+    } catch {
+      setSubmitFailed(true);
     } finally {
       setSubmitting(false);
     }
@@ -53,38 +66,34 @@ export const DiagnosticPage: React.FC<Props> = ({ studentId, onFinishToCase, onB
   if (report) {
     return (
       <div className="max-w-3xl mx-auto space-y-6">
-        <div className="rounded-2xl border border-cyan-500/40 bg-slate-900 p-6">
+        <div className="cr-panel p-5 sm:p-7">
           <div className="flex items-center gap-2 text-cyan-300 text-xs font-semibold mb-2">
             <ClipboardCheck className="w-4 h-4" />
             初始能力诊断完成 · 个人知识画像已建立
           </div>
-          <h2 className="text-2xl font-bold text-white">
-            诊断得分：{report.correct_count} / {report.total_questions}
-          </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            ChemReverse 已根据每道题的结果初始化你在对应知识点上的掌握度，并为你锁定最合适的首个训练案件。
-          </p>
+          <h1 ref={title} tabIndex={-1} className="cr-page-heading">答对 {report.correct_count} / {report.total_questions} 题</h1>
+          <p className="mt-2 text-sm text-[var(--cr-muted)]">这次诊断是初步估计。继续练习后，系统会根据你的作答更新学习建议。</p>
 
           <div className="mt-5 space-y-3">
             {report.results.map((r) => (
               <div
                 key={r.question_id}
-                className={`rounded-xl border p-3.5 text-xs ${
+                className={`rounded-xl border p-3.5 text-sm ${
                   r.is_correct
                     ? 'border-emerald-500/30 bg-emerald-500/10'
                     : 'border-rose-500/30 bg-rose-500/10'
                 }`}
               >
-                <div className="flex items-center justify-between font-semibold">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
                   <span className="text-slate-100">{r.title}</span>
                   <span className={r.is_correct ? 'text-emerald-300' : 'text-rose-300'}>
                     {r.is_correct ? (
                       <span className="inline-flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> 掌握良好
+                        <CheckCircle2 className="w-3.5 h-3.5" /> 正确
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1">
-                        <XCircle className="w-3.5 h-3.5" /> 标记为薄弱点
+                        <XCircle className="w-3.5 h-3.5" /> 建议复习
                       </span>
                     )}
                   </span>
@@ -98,17 +107,17 @@ export const DiagnosticPage: React.FC<Props> = ({ studentId, onFinishToCase, onB
             <button
               type="button"
               onClick={onBackDashboard}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-xs text-slate-300 hover:bg-slate-800"
+              className="cr-btn cr-btn-secondary"
             >
-              返回主页查看画像
+              返回主页
             </button>
             {report.recommended_next_case && (
               <button
                 type="button"
                 onClick={() => onFinishToCase(report.recommended_next_case!.case_id)}
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400"
+                className="cr-btn cr-btn-primary"
               >
-                立即训练推荐案件：{report.recommended_next_case.case_code}
+                开始练习 · {report.recommended_next_case.case_code}
                 <ArrowRight className="w-4 h-4" />
               </button>
             )}
@@ -118,64 +127,63 @@ export const DiagnosticPage: React.FC<Props> = ({ studentId, onFinishToCase, onB
     );
   }
 
+  if (failed) return (
+    <div className="cr-panel mx-auto flex max-w-2xl items-center justify-between gap-3 p-6" role="alert">
+      暂时无法加载诊断题。
+      <button type="button" className="cr-btn cr-btn-secondary" onClick={() => setReload(r => r + 1)}>重试</button>
+    </div>
+  );
+  if (!current) return <PageLoader label="正在准备诊断题" cards={1} />;
+
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
-      <div>
-        <h2 className="text-xl font-bold text-white">¹H NMR 初始能力诊断</h2>
-        <p className="text-xs text-slate-400 mt-1">
-          请独立作答以下 6 道大学本科核心概念题，帮助 AI 导师准确识别你的知识基础与薄弱环节。
-        </p>
-      </div>
-
-      {questions.map((q, idx) => (
-        <div key={q.id} className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-cyan-300">
-              第 {idx + 1} 题 · {q.title}
-            </span>
-            <span className="text-[11px] text-slate-400">{kpNameZh(q.knowledge_point_code)}</span>
-          </div>
-          <p className="text-sm text-slate-100 leading-relaxed">{q.prompt}</p>
-          <div className="grid grid-cols-1 gap-2 pt-1">
-            {q.options.map((opt) => {
-              const selected = answers[q.id] === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: opt.id }))}
-                  className={`text-left rounded-xl border px-3.5 py-2.5 text-xs transition ${
-                    selected
-                      ? 'border-cyan-400 bg-cyan-500/15 text-cyan-100'
-                      : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-600'
-                  }`}
-                >
-                  <span className="font-mono font-bold mr-2 uppercase">{opt.id}.</span>
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-
-      <div className="flex justify-end gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBackDashboard}
-          className="rounded-xl border border-slate-700 px-4 py-2 text-xs text-slate-300 hover:bg-slate-800"
-        >
+    <div className="mx-auto max-w-2xl">
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h1 className="cr-page-heading">初始能力诊断</h1>
+        <button type="button" disabled={submitting} onClick={onBackDashboard} className="cr-btn cr-btn-quiet">
           稍后再测
         </button>
-        <button
-          type="button"
-          disabled={!allAnswered || submitting}
-          onClick={handleSubmit}
-          className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40 transition"
-        >
-          {submitting ? '正在生成知识画像...' : '提交诊断并生成画像'}
-          <ArrowRight className="w-4 h-4" />
-        </button>
+      </div>
+      <div className="cr-panel p-5 sm:p-8">
+        <div className="mb-3 flex items-center justify-between gap-2 text-sm text-[var(--cr-muted)]">
+          <span>{kpNameZh(current.knowledge_point_code)}</span>
+          <span className="shrink-0 tabular-nums">第 {index + 1} / {questions.length} 题</span>
+        </div>
+        <div className="mb-6 flex gap-1.5" aria-hidden>
+          {questions.map((q, i) => (
+            <div key={q.id} className={`h-1 flex-1 rounded ${answers[q.id] ? 'bg-[var(--cr-accent)]' : i === index ? 'bg-[var(--cr-muted)]' : 'bg-[var(--cr-line)]'}`} />
+          ))}
+        </div>
+        <p className="mb-2 text-sm font-semibold text-[var(--cr-accent)]">{current.title}</p>
+        <h2 ref={title} tabIndex={-1} id="diagnostic-prompt" className="text-lg font-semibold leading-relaxed">
+          {current.prompt}
+        </h2>
+        <fieldset key={current.id} aria-labelledby="diagnostic-prompt" disabled={submitting} className="my-6 grid gap-2.5">
+          {current.options.map(opt => (
+            <label key={opt.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--cr-line)] px-4 py-3.5 text-sm leading-relaxed hover:bg-[var(--cr-subtle)] has-checked:border-[var(--cr-accent)] has-checked:bg-[var(--cr-selected)]">
+              <input type="radio" name="diagnostic" checked={answers[current.id] === opt.id}
+                className="size-4 shrink-0 accent-[var(--cr-solid)]" value={opt.id}
+                onChange={() => setAnswers({ ...answers, [current.id]: opt.id })} />
+              <span><span className="mr-2 font-mono uppercase text-[var(--cr-muted)]">{opt.id}.</span>{opt.label}</span>
+            </label>
+          ))}
+        </fieldset>
+        {submitFailed && <p role="alert" className="mb-3 text-sm text-rose-300">提交未成功，已保留全部选择。请重试。</p>}
+        <div className="flex items-center justify-between gap-2">
+          {index > 0 ? (
+            <button type="button" className="cr-btn cr-btn-quiet" disabled={submitting} onClick={() => setIndex(index - 1)}>
+              <ArrowLeft className="size-4" />上一题
+            </button>
+          ) : <span className="text-xs text-[var(--cr-muted)]">单选 · 可返回修改</span>}
+          {last ? (
+            <button type="button" className="cr-btn cr-btn-primary" disabled={!allAnswered || submitting} onClick={handleSubmit}>
+              {submitting ? '正在提交…' : '提交诊断'}<ArrowRight className="size-4" />
+            </button>
+          ) : (
+            <button type="button" className="cr-btn cr-btn-primary" disabled={!answers[current.id]} onClick={() => setIndex(index + 1)}>
+              下一题<ArrowRight className="size-4" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

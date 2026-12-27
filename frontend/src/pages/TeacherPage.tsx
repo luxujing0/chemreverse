@@ -234,11 +234,11 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-lg font-bold text-white">
+          <h1 className="cr-page-heading flex items-center gap-2">
             <GraduationCap className="w-5 h-5 text-cyan-400" />
             教师端 · 班级学情
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="mt-1 text-sm leading-relaxed text-[var(--cr-muted)]">
             学生用班级码加入后，这里显示做题统计、知识点掌握和易错题。看不到学生的推理文字和 AI 导师对话。
           </p>
         </div>
@@ -310,8 +310,8 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
       )}
 
       {/* Create / open */}
-      <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${classes.length > 0 ? '' : ''}`}>
-        <form onSubmit={create} className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-2">
+      <div className="grid gap-4 md:grid-cols-2">
+        <form onSubmit={create} className="cr-panel p-4 space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-white">
             <Plus className="w-4 h-4 text-cyan-400" />
             创建班级
@@ -326,12 +326,12 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
               aria-label="班级名称"
               className="flex-1 min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
             />
-            <button type="submit" disabled={busy || !newName.trim()} className="rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40">
+            <button type="submit" disabled={busy || !newName.trim()} className="cr-btn cr-btn-primary">
               创建
             </button>
           </div>
         </form>
-        <form onSubmit={open} className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-2">
+        <form onSubmit={open} className="cr-panel p-4 space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-white">
             <KeyRound className="w-4 h-4 text-cyan-400" />
             用教师密钥打开已有班级
@@ -345,7 +345,7 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
               aria-label="教师密钥"
               className="flex-1 min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-mono text-slate-100 focus:border-cyan-500 focus:outline-none"
             />
-            <button type="submit" disabled={busy || !keyInput.trim()} className="rounded-lg border border-cyan-500/45 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-40">
+            <button type="submit" disabled={busy || !keyInput.trim()} className="cr-btn cr-btn-secondary">
               打开
             </button>
           </div>
@@ -355,7 +355,7 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
       {!active && classes.length === 0 && (
         <div className="rounded-2xl border border-dashed border-slate-700 p-8 text-center text-xs text-slate-400">
           <School className="mx-auto mb-2 w-8 h-8 text-slate-600" />
-          还没有班级。创建一个班级，把 6 位班级码发给学生：他们新建档案时填写，或在「知识画像」页加入。
+          还没有班级。创建后，把 6 位班级码发给学生。学生可在新建档案时填写，也可从「知识画像」中的「档案与班级」加入。
         </div>
       )}
 
@@ -478,7 +478,7 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
             <>
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 {/* Knowledge points */}
-                <div className="lg:col-span-7 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-2">
+                <div className="lg:col-span-7 cr-panel p-4 space-y-3">
                   <div className="text-sm font-semibold text-white">知识点掌握（已评估学生的平均值）</div>
                   <div className="space-y-1.5">
                     {overview.knowledge_points.map((kp) => (
@@ -503,7 +503,7 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
                 </div>
 
                 {/* Activity */}
-                <div className="lg:col-span-5 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-2">
+                <div className="lg:col-span-5 cr-panel p-4 space-y-3">
                   <div className="text-sm font-semibold text-white">近 14 天提交次数</div>
                   <div className="flex items-end gap-1 h-28" role="img" aria-label="近 14 天每日提交次数柱状图">
                     {overview.activity.map((d) => (
@@ -549,7 +549,7 @@ export const TeacherPage: React.FC<Props> = ({ onOpenCase }) => {
               </div>
 
               {/* Students */}
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-2">
+              <div className="cr-panel p-4 space-y-3">
                 <div className="text-sm font-semibold text-white">学生（点表头排序）</div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[720px] text-xs">

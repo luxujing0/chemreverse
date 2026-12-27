@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   Droplets,
   Eye,
   EyeOff,
   Layers,
   Maximize2,
-  Minimize2,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   TrendingUp,
   ZoomIn,
   ZoomOut,
@@ -250,6 +251,11 @@ function spreadLabels(xs: number[], gap: number, lo: number, hi: number): number
   return out;
 }
 
+const toolButton = 'inline-flex min-h-9 min-w-9 pointer-coarse:min-h-10 pointer-coarse:min-w-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors '
+  + 'text-[var(--cr-muted)] hover:bg-[var(--cr-subtle)] hover:text-[var(--cr-ink)] disabled:cursor-default '
+  + 'aria-pressed:bg-teal-500/10 aria-pressed:font-semibold aria-pressed:text-[var(--cr-accent)]';
+const toolIcon = 'hidden size-4 @md:block';
+
 export const NmrSpectrumViewer: React.FC<Props> = ({
   spectrum,
   selectedSignalLabel,
@@ -262,6 +268,9 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   onLogEvent,
 }) => {
   const [viewRange, setViewRange] = useState<[number, number]>([spectrum.ppm_max, spectrum.ppm_min]);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsId = React.useId();
+  const toolsButton = useRef<HTMLButtonElement>(null);
   const [showIntegration, setShowIntegration] = useState(true);
   const [showIntegralCurve, setShowIntegralCurve] = useState(true);
   const [showShiftBands, setShowShiftBands] = useState(false);
@@ -306,6 +315,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
     setViewRange([spectrum.ppm_max, spectrum.ppm_min]);
     setD2oShake(false);
     setPeakReadout(null);
+    setToolsOpen(false);
   }, [spectrum.id, spectrum.ppm_max, spectrum.ppm_min, blindOnly]);
 
   useEffect(() => setCountedLabel(null), [selectedSignalLabel, spectrum.id, blindOnly]);
@@ -707,6 +717,12 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
     onLogEvent?.('zoom_reset', {});
   };
 
+  const toggleD2o = () => {
+    if (!d2oAvailable) return;
+    setD2oShake(!d2oShake);
+    onLogEvent?.('d2o_shake_toggle', { active: !d2oShake });
+  };
+
   const selectedSignal = visibleSignals.find((s) => s.label === selectedSignalLabel) || null;
   const numbered = Boolean(insetZoomData?.markers.length);
   const insetMult = insetZoomData && formatDisplayMultiplicity(
@@ -722,177 +738,118 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
   const integralColor = isLight ? '#059669' : '#10b981';
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/90 shadow-lg overflow-hidden">
-      {/* Spectrum Lab Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/70 px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-md bg-cyan-500/15 px-2 py-0.5 text-xs font-semibold text-cyan-300 border border-cyan-500/30">
+    <div className="@container overflow-hidden rounded-2xl border border-[var(--cr-line)] bg-[var(--cr-surface)]">
+      <div className="border-b border-[var(--cr-line)] px-2 py-2 @md:px-3"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && toolsOpen) {
+            event.stopPropagation();
+            setToolsOpen(false);
+            toolsButton.current?.focus();
+          }
+        }}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1.5 pt-1 pb-2 text-xs">
+          <span className="font-medium text-[var(--cr-ink)]">
             ¹H NMR · {spectrum.frequency_mhz == null ? `频率未注明（仅按 ${drawMHz} MHz 绘制）` : `${spectrum.frequency_mhz} MHz`} ·{' '}
-            {spectrum.solvent === '未注明' ? '溶剂未注明' : <ChemText text={spectrum.solvent} className="ml-0.5" />}
+            {spectrum.solvent === '未注明' ? '溶剂未注明' : <ChemText text={spectrum.solvent} />}
           </span>
-          <span
-            className={`text-xs px-2 py-0.5 rounded-md border font-medium ${
-              spectrum.data_source_type === 'experimental_nmrexp'
-                ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/40'
-                : 'text-amber-300/90 bg-amber-500/10 border-amber-500/25'
-            }`}
-          >
-            {spectrum.data_source_type === 'experimental_nmrexp'
-              ? 'NMRexp 实测峰表 · 峰形重绘'
-              : '教学模拟谱图'}
-          </span>
-          <span className="text-xs font-mono text-slate-400">
+          {spectrum.data_source_type === 'experimental_nmrexp' ? (
+            <span className="text-emerald-300">NMRexp 实测峰表 · 峰形重绘</span>
+          ) : (
+            <span className="text-amber-300">教学模拟谱图</span>
+          )}
+          <span className="min-w-[25ch] font-mono text-xs text-[var(--cr-muted)] @xl:ml-auto @xl:text-right">
             {hoverPpm !== null
               ? `光标: δ ${hoverPpm.toFixed(2)} ppm`
               : `视野: δ ${ppmLeft.toFixed(2)} → ${ppmRight.toFixed(2)} ppm`}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {!blindOnly && <>
-            <button
-              type="button"
-              disabled={!d2oAvailable}
-              aria-pressed={d2oShake}
-              onClick={() => {
-                setD2oShake((v) => {
-                  const next = !v;
-                  onLogEvent?.('d2o_shake_toggle', { active: next });
-                  return next;
-                });
-              }}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md border transition disabled:cursor-not-allowed disabled:opacity-75 ${
-                d2oShake
-                  ? 'bg-sky-500/20 border-sky-400 text-sky-200'
-                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-sky-500/50'
-              }`}
-              title={d2oAvailable ? '快捷键 D · 模拟滴加重水 (D₂O) 振摇实验' : '本题交换峰归属未核实，暂停模拟。宽峰本身不能证明发生交换。'}
-            >
-              <Droplets className="w-3.5 h-3.5" />
-              {!d2oAvailable ? 'D₂O 模拟暂停 · 归属未核实' : d2oShake ? '模拟 D₂O 已振摇' : '模拟 D₂O 振摇 (D)'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowShiftBands((v) => !v)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md border transition ${
-                showShiftBands
-                  ? 'bg-purple-500/15 border-purple-500/40 text-purple-200'
-                  : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
-              }`}
-              title="快捷键 B · 叠加特征位移参考带"
-            >
-              <Layers className="w-3.5 h-3.5" />
-              参考带 (B)
-            </button>
-          </>}
-          <button
-            type="button"
-            onClick={() => setShowIntegralCurve((v) => !v)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md border transition ${
-              showIntegralCurve
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <TrendingUp className="w-3.5 h-3.5" />
+        <div role="group" aria-label="谱图操作" className="flex flex-wrap items-center gap-0.5 @md:gap-1">
+          <button type="button" className={toolButton} aria-pressed={showIntegralCurve}
+            onClick={() => setShowIntegralCurve(v => !v)}>
+            <TrendingUp className={toolIcon} />
             积分线
           </button>
-          <button
-            type="button"
-            onClick={() => setShowInsetZoom((v) => !v)}
-            aria-pressed={showInsetZoom}
-            className={`inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border transition ${
-              showInsetZoom
-                ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200'
-                : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
-            }`}
-            title="选中峰时自动显示高分辨局部裂分放大窗"
-          >
-            <Search className="w-3 h-3" />
-            裂分镜
-          </button>
-          <button
-            type="button"
-            disabled={blindOnly || revealed}
+          <button type="button" className={toolButton} disabled={blindOnly || revealed}
             aria-pressed={showPeakSpecs}
             onClick={() => setPeakReadout(showPeakSpecs ? null : { id: spectrum.id, includeMultiplets: false })}
-            className={`inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border transition ${
-              showPeakSpecs
-                ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
-                : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
-            }`}
-            title={blindOnly ? '挑战中不显示文字裂分和 J 值' : revealed ? '复盘已显示题面记录的裂分和 J 值' : '切换文字裂分和 J 值。五重及以上和复杂峰统一标 m，可单独展开其 J 值。'}
-          >
-            {showPeakSpecs ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+            title={blindOnly ? '挑战中不显示文字裂分和 J 值' : revealed ? '复盘已显示题面记录的裂分和 J 值' : '切换文字裂分和 J 值。五重及以上和复杂峰统一标 m，可单独展开其 J 值。'}>
+            {showPeakSpecs ? <Eye className={toolIcon} /> : <EyeOff className={toolIcon} />}
             {showPeakSpecs ? '显示 J 值' : '实战盲看'}
           </button>
           {showPeakSpecs && !revealed && visibleSignals.some(s =>
             s.j_values_hz.length > 0 && formatDisplayMultiplicity(s.multiplicity) === 'm'
           ) && (
-            <button
-              type="button"
+            <button type="button" className={`${toolButton} order-last @xl:order-none`}
               aria-expanded={showMultipletJ}
               onClick={() => setPeakReadout({ id: spectrum.id, includeMultiplets: !showMultipletJ })}
-              className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs text-amber-200 hover:bg-amber-500/20"
-              title="只显示峰表中记录的 J 值。数值相近不等于两峰一定相互偶合。"
-            >
+              title="只显示峰表中记录的 J 值。数值相近不等于两峰一定相互偶合。">
               {showMultipletJ ? '收起' : '展开'} m 峰 J 值
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setShowIntegration((v) => !v)}
-            className={`px-2 py-1 text-xs rounded-md border transition ${
-              showIntegration
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                : 'bg-slate-800 border-slate-700 text-slate-400'
-            }`}
-          >
-            氢数
+          <button type="button" className={`${toolButton} ml-auto`} onClick={handleReset}
+            title="快捷键 R 或双击空白重置全谱" aria-keyshortcuts="R">
+            <RotateCcw className={toolIcon} />
+            全谱
           </button>
-          {selectedSignal && (
-            <button
-              type="button"
-              onClick={() => zoomAround(selectedSignal.ppm, 0.32)}
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md bg-cyan-500/20 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-500/30 transition"
-            >
-              <Maximize2 className="w-3 h-3" />
-              {selectedSignal.label}
-            </button>
+          <button type="button" ref={toolsButton} aria-expanded={toolsOpen} aria-controls={toolsId}
+            className={`${toolButton} aria-expanded:bg-[var(--cr-subtle)] aria-expanded:text-[var(--cr-ink)]`}
+            onClick={() => setToolsOpen(v => !v)}>
+            <SlidersHorizontal className={toolIcon} />
+            谱图工具
+            <ChevronDown className={`size-3.5 ${toolsOpen ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+
+        <div id={toolsId} hidden={!toolsOpen}>
+          {toolsOpen && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--cr-line)] pt-2">
+              <div role="group" aria-label="显示选项" className="flex flex-wrap items-center gap-1">
+                <button type="button" className={toolButton} aria-pressed={showIntegration}
+                  onClick={() => setShowIntegration(v => !v)} title="在谱图横轴下方标注各峰的积分氢数">
+                  氢数
+                </button>
+                <button type="button" className={toolButton} aria-pressed={showInsetZoom}
+                  onClick={() => setShowInsetZoom(v => !v)} title="选中峰时自动显示高分辨局部裂分放大窗">
+                  <Search className="size-3.5" />
+                  裂分镜
+                </button>
+                <button type="button" className={toolButton} aria-pressed={compact}
+                  onClick={() => setCompact(v => !v)} title={compact ? '展开标准高度' : '切换紧凑视图'}>
+                  紧凑视图
+                </button>
+              </div>
+              <div role="group" aria-label="缩放" className="flex items-center gap-1 @xl:ml-auto">
+                <button type="button" onClick={handleZoomIn} className={toolButton} title="放大" aria-label="放大">
+                  <ZoomIn className="size-4" />
+                </button>
+                <button type="button" onClick={handleZoomOut} className={toolButton} title="缩小" aria-label="缩小">
+                  <ZoomOut className="size-4" />
+                </button>
+                {selectedSignal && (
+                  <button type="button" className={toolButton} onClick={() => zoomAround(selectedSignal.ppm, 0.32)}>
+                    <Maximize2 className="size-3.5" />
+                    放大 {selectedSignal.label}
+                  </button>
+                )}
+              </div>
+              {!blindOnly && (
+                <div role="group" aria-label="辅助观察" className="flex flex-wrap items-center gap-1">
+                  <button type="button" className={toolButton} aria-pressed={showShiftBands}
+                    onClick={() => setShowShiftBands(v => !v)} title="快捷键 B · 叠加特征位移参考带" aria-keyshortcuts="B">
+                    <Layers className="size-3.5" />
+                    参考带 (B)
+                  </button>
+                  <button type="button" className={toolButton} disabled={!d2oAvailable} aria-pressed={d2oShake}
+                    onClick={toggleD2o} aria-keyshortcuts={d2oAvailable ? 'D' : undefined}
+                    title={d2oAvailable ? '快捷键 D · 模拟滴加重水 (D₂O) 振摇实验' : '本题交换峰归属未核实，暂停模拟。宽峰本身不能证明发生交换。'}>
+                    <Droplets className="size-3.5" />
+                    {d2oAvailable ? '模拟 D₂O 振摇 (D)' : 'D₂O 模拟暂停 · 归属未核实'}
+                  </button>
+                </div>
+              )}
+            </div>
           )}
-          <button
-            type="button"
-            onClick={handleZoomIn}
-            className="p-1.5 rounded-md bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition"
-            title="放大"
-          >
-            <ZoomIn className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={handleZoomOut}
-            className="p-1.5 rounded-md bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition"
-            title="缩小"
-          >
-            <ZoomOut className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition"
-            title="快捷键 R 或双击空白重置全谱"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            全谱 (R)
-          </button>
-          <button
-            type="button"
-            onClick={() => setCompact((v) => !v)}
-            className="p-1.5 rounded-md bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition"
-            title={compact ? '展开标准高度' : '切换紧凑视图'}
-          >
-            {compact ? <Maximize2 className="w-3.5 h-3.5" /> : <Minimize2 className="w-3.5 h-3.5" />}
-          </button>
         </div>
       </div>
 
@@ -902,7 +859,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
           <Droplets className="w-3.5 h-3.5 text-sky-400 shrink-0" />
           {spectrum.signals.some(isExchangeableSignal) ? (
             <span>
-              <strong>D₂O 教学模拟</strong> · 模拟隐藏{' '}
+              <strong>模拟 D₂O 已振摇</strong> · 模拟隐藏{' '}
               <span className="font-mono font-semibold text-amber-300">
                 {spectrum.signals
                   .filter(isExchangeableSignal)
@@ -912,9 +869,16 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
             </span>
           ) : (
             <span>
-              <strong>D₂O 教学模拟</strong> · 本次模拟未隐藏信号。实际实验中，峰未消失也不能排除活泼氢。
+              <strong>模拟 D₂O 已振摇</strong> · 本次模拟未隐藏信号。实际实验中，峰未消失也不能排除活泼氢。
             </span>
           )}
+          <button type="button" className="ml-auto min-h-10 shrink-0 px-2 font-medium underline underline-offset-4"
+            onClick={() => {
+              toggleD2o();
+              toolsButton.current?.focus();
+            }}>
+            撤销模拟
+          </button>
         </div>
       )}
 
@@ -945,7 +909,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
           }}
         >
           {/* Shift Reference Bands */}
-          {showShiftBands &&
+          {!blindOnly && showShiftBands &&
             SHIFT_REFERENCE_BANDS.map((band) => {
               const clampedHigh = Math.min(ppmLeft, band.high);
               const clampedLow = Math.max(ppmRight, band.low);
@@ -1144,10 +1108,10 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
 
       {/* High-Resolution Multiplet Zoom Inset (Hamiltonian + Roofing) */}
       {showInsetZoom && insetZoomData && (
-        <div className="border-t border-slate-800/90 bg-slate-950/75 px-3.5 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+        <div className="border-t border-[var(--cr-line)] bg-[var(--cr-subtle)] px-3.5 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="rounded bg-cyan-500/20 border border-cyan-500/40 px-1.5 py-0.5 font-mono font-bold text-cyan-200">
+              <span className="font-semibold text-[var(--cr-accent)]">
                 {insetZoomData.signal.label} 局部裂分放大
               </span>
               <span className="font-mono text-slate-200">
@@ -1171,7 +1135,7 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
             </div>
             <p className="text-[11px] text-slate-400">
               局部裂分示意（δ {insetZoomData.leftP.toFixed(2)} → {insetZoomData.rightP.toFixed(2)} ppm）
-              {blindOnly ? ' · 实战盲看，请直接观察峰形裂分' : !showPeakSpecs ? ' · 实战盲看模式：请直接观察峰形裂分，或点右上角「实战盲看」显示 J 值' : ''}
+              {blindOnly ? ' · 实战盲看，请直接观察峰形裂分' : !showPeakSpecs ? ' · 点「实战盲看」可显示裂分和 J 值' : ''}
             </p>
           </div>
           <svg
@@ -1234,8 +1198,8 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
       )}
 
       {/* Quick Signal Strip with Analyzed Completion Dots */}
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-800 bg-slate-950/60 px-3.5 py-2">
-        <span className="text-[11px] text-slate-400 mr-0.5">选峰 / 双击放大：</span>
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--cr-line)] px-3 py-2">
+        <span className="text-[11px] text-slate-400 mr-0.5">选峰 · 双击放大</span>
         {visibleSignals.map((sig) => {
           const active = sig.label === selectedSignalLabel;
           const done = analyzedLabels.includes(sig.label);
@@ -1249,14 +1213,11 @@ export const NmrSpectrumViewer: React.FC<Props> = ({
                 onLogEvent?.('signal_chip_click', { label: sig.label });
               }}
               onDoubleClick={() => zoomAround(sig.ppm, 0.32)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition ${
-                active
-                  ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200 shadow-sm'
-                  : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
-              }`}
+              aria-pressed={active}
+              className={`${toolButton} flex-wrap gap-y-0.5 py-1.5 aria-pressed:ring-1 aria-pressed:ring-teal-500/40`}
             >
               {done && <Check className="w-3 h-3 text-emerald-400" />}
-              <span className="font-semibold text-cyan-300">{sig.label}</span>
+              <span className="font-semibold text-[var(--cr-accent)]">{sig.label}</span>
               <span className="font-mono text-slate-200">δ {sig.ppm.toFixed(2)}</span>
               <span className="text-emerald-300">{sig.integration}H</span>
               {showPeakSpecs && (

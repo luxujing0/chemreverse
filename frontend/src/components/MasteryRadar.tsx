@@ -1,4 +1,5 @@
 import React from 'react';
+import { MASTERY_STYLES } from './MasteryBadge';
 import type { MasteryItem } from '../types/nmr';
 
 interface Props {
@@ -21,113 +22,76 @@ const SHORT_LABELS: Record<string, string> = {
 };
 
 export const MasteryRadar: React.FC<Props> = ({ mastery }) => {
-  if (!mastery.length) return null;
+  const assessed = mastery.filter(m => m.status !== 'unassessed');
+  if (!assessed.length) return null;
 
-  const size = 320;
-  const cx = size / 2;
-  const cy = size / 2;
-  const maxR = 104;
-  const count = mastery.length;
-  const rings = [0.25, 0.5, 0.75, 1.0];
-
+  const complete = assessed.length === mastery.length;
   const pointAt = (index: number, ratio: number) => {
-    const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
-    return {
-      x: cx + Math.cos(angle) * maxR * ratio,
-      y: cy + Math.sin(angle) * maxR * ratio,
-    };
+    const angle = (Math.PI * 2 * index) / mastery.length - Math.PI / 2;
+    return { x: 160 + Math.cos(angle) * 100 * ratio, y: 150 + Math.sin(angle) * 100 * ratio };
   };
-
-  const dataPolygon = mastery
-    .map((m, i) => {
-      const p = pointAt(i, Math.max(0.08, Math.min(1, m.mastery_score)));
+  const polygon = (ratio: (item: MasteryItem) => number) =>
+    mastery.map((m, i) => {
+      const p = pointAt(i, ratio(m));
       return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-    })
-    .join(' ');
+    }).join(' ');
+  const summary = mastery.map(m => {
+    const { label } = MASTERY_STYLES[m.status];
+    const score = m.status === 'unassessed' ? label
+      : `${Math.round(m.mastery_score * 100)}% ${label}${m.attempts_count === 0 ? '（诊断估计）' : ''}`;
+    return `${m.knowledge_point.name_zh} ${score}`;
+  });
 
   return (
     <div className="flex flex-col items-center">
-      <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[310px] h-auto select-none">
-        {/* Concentric polygon rings */}
-        {rings.map((r) => {
-          const pts = mastery
-            .map((_, i) => {
-              const p = pointAt(i, r);
-              return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-            })
-            .join(' ');
-          return (
-            <polygon
-              key={r}
-              points={pts}
-              fill="none"
-              stroke={r === 0.5 ? '#334155' : '#1e293b'}
-              strokeWidth={r === 0.5 ? 1.2 : 1}
-              strokeDasharray={r === 0.5 ? '3 3' : undefined}
-            />
-          );
-        })}
-
-        {/* Radial spokes */}
+      <svg viewBox="0 0 320 300" role="img" aria-label={`知识点掌握度。每圈 25%。${summary.join('，')}`}
+        className="h-auto w-full max-w-[340px] select-none">
+        {[0.25, 0.5, 0.75, 1].map(r => (
+          <polygon key={r} points={polygon(() => r)} fill="none" stroke="var(--cr-muted)"
+            strokeOpacity={r === 0.5 ? 0.58 : 0.32} strokeDasharray={r === 0.5 ? '3 3' : undefined} />
+        ))}
         {mastery.map((m, i) => {
           const outer = pointAt(i, 1);
-          const lbl = pointAt(i, 1.24);
+          const label = pointAt(i, 1.26);
           return (
             <g key={m.knowledge_point.code}>
-              <line x1={cx} y1={cy} x2={outer.x} y2={outer.y} stroke="#1e293b" strokeWidth={1} />
-              <text
-                x={lbl.x}
-                y={lbl.y}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fill={m.status === 'weak' ? '#fda4af' : '#cbd5e1'}
-                fontSize={10}
-                fontWeight={m.status === 'weak' ? 600 : 500}
-              >
+              <line x1="160" y1="150" x2={outer.x} y2={outer.y} stroke="var(--cr-muted)" strokeOpacity="0.3" />
+              <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="middle" fontSize="11"
+                fill={m.status === 'unassessed' ? 'var(--cr-muted)' : 'var(--cr-ink)'}>
                 {SHORT_LABELS[m.knowledge_point.code] || m.knowledge_point.name_zh}
               </text>
             </g>
           );
         })}
-
-        {/* Student Mastery Area */}
-        <polygon
-          points={dataPolygon}
-          fill="rgba(34, 211, 238, 0.22)"
-          stroke="#22d3ee"
-          strokeWidth={2}
-          strokeLinejoin="round"
-        />
-
-        {/* Vertex dots */}
+        {/* Never fill across gaps: a missing assessment is neither a zero nor a prior score. */}
+        {complete && mastery.length >= 3 && (
+          <polygon points={polygon(m => m.mastery_score)} fill="var(--cr-accent)" fillOpacity="0.14"
+            stroke="var(--cr-accent)" strokeWidth="1.75" strokeLinejoin="round" />
+        )}
         {mastery.map((m, i) => {
-          const p = pointAt(i, Math.max(0.08, Math.min(1, m.mastery_score)));
-          const dotColor =
-            m.status === 'weak'
-              ? '#fb7185'
-              : m.status === 'mastered' || m.status === 'proficient'
-              ? '#34d399'
-              : '#38bdf8';
+          if (m.status === 'unassessed') return null;
+          const p = pointAt(i, m.mastery_score);
           return (
-            <circle key={m.knowledge_point.code} cx={p.x} cy={p.y} r={3.5} fill={dotColor} stroke="#0f172a" strokeWidth={1}>
-              <title>
-                {m.knowledge_point.name_zh}: {Math.round(m.mastery_score * 100)}%
-              </title>
-            </circle>
+            <g key={m.knowledge_point.code} className={MASTERY_STYLES[m.status].tone}>
+              {!complete && <line x1="160" y1="150" x2={p.x} y2={p.y} stroke="currentColor" strokeWidth="2" />}
+              <circle cx={p.x} cy={p.y} r="4" fill="currentColor" stroke="var(--cr-surface)" strokeWidth="1">
+                <title>{summary[i]}</title>
+              </circle>
+            </g>
           );
         })}
       </svg>
-      <div className="flex items-center gap-4 text-[11px] text-slate-400 -mt-1">
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-rose-400" /> 薄弱 (&lt;45%)
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-cyan-400" /> 巩固中
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-emerald-400" /> 良好/掌握
-        </span>
+      <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs leading-relaxed text-[var(--cr-muted)]">
+        {(['weak', 'developing', 'proficient', 'mastered'] as const).map(status => (
+          <span key={status} className="inline-flex items-center gap-1">
+            <span className={`size-2 rounded-full bg-current ${MASTERY_STYLES[status].tone}`} />{MASTERY_STYLES[status].label}
+          </span>
+        ))}
       </div>
+      <p className="mt-2 text-center text-xs leading-relaxed text-[var(--cr-muted)]">
+        每圈 25%{!complete && ' · 无标记为待评估'}
+        {assessed.some(m => m.attempts_count === 0) && ' · 含诊断估计'}
+      </p>
     </div>
   );
 };

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Bot, Lightbulb, Send, Sparkles, User, X } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Bot, Lightbulb, Send, X } from 'lucide-react';
 import { api } from '../api/client';
 import { tutorLabel } from '../utils/tutorLabel';
 import { RichText } from '../utils/richText';
@@ -32,6 +32,47 @@ function hintIndex(messages: TutorMessage[]) {
   return hints;
 }
 
+/** Both tutor views use the route recorded on each reply, even if the current model has changed. */
+export function TutorEntry({ message: m }: { message: TutorMessage }) {
+  const student = m.role === 'student';
+  return (
+    <div data-message={m.id} tabIndex={-1}
+      className={`min-w-0 rounded-xl text-sm leading-6 whitespace-pre-wrap [overflow-wrap:anywhere] ${
+        student ? 'ml-auto w-fit max-w-[90%] bg-[var(--cr-selected)] px-3.5 py-2.5' : ''
+      }`}>
+      {student ? <span className="sr-only">我：</span> : (
+        <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs text-[var(--cr-muted)]">
+          <Bot aria-hidden className="size-4 text-[var(--cr-accent)]" />
+          {m.message_type === 'hint' && m.hint_level && <strong>提示 {m.hint_level} · </strong>}
+          <span>{tutorLabel(m.model_used)}</span>
+        </div>
+      )}
+      <RichText text={m.content} />
+    </div>
+  );
+}
+
+interface ComposerProps {
+  input: string;
+  onChange: (text: string) => void;
+  onSend: () => void;
+  busy: boolean;
+  placeholder: string;
+}
+
+export function TutorComposer({ input, onChange, onSend, busy, placeholder }: ComposerProps) {
+  return (
+    <form onSubmit={e => { e.preventDefault(); onSend(); }} className="flex items-center gap-2">
+      <input type="text" aria-label="向导师提问" maxLength={2000} value={input}
+        onChange={e => onChange(e.target.value)} placeholder={placeholder}
+        className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--cr-line)] bg-[var(--cr-subtle)] px-3 text-base placeholder:text-[var(--cr-muted)] sm:text-sm" />
+      <button type="submit" disabled={busy || !input.trim()} className="cr-btn cr-btn-primary shrink-0">
+        <Send aria-hidden className="hidden size-4 sm:block" />发送
+      </button>
+    </form>
+  );
+}
+
 export const TutorPanel: React.FC<Props> = props => (
   <TutorSession key={`${props.studentId}:${props.caseId}`} {...props} />
 );
@@ -55,6 +96,8 @@ const TutorSession: React.FC<Props> = ({
   const busy = loading || history !== 'ready';
   const hints = hintIndex(messages);
   const unlockedHint = Math.max(0, ...hints.keys());
+  const nextSteps = HINT_STEPS.filter(h => h.level <= unlockedHint + 1 && !hints.has(h.level));
+  const warningId = useId();
 
   useEffect(() => {
     mounted.current = true;
@@ -78,7 +121,21 @@ const TutorSession: React.FC<Props> = ({
   }, [studentId, caseId, history]);
 
   useEffect(() => {
-    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+    const el = feed.current;
+    if (!el) return;
+    if (el.clientHeight || !window.ResizeObserver) {
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    // The case page keeps this tab mounted but hidden. Scroll once when a reply
+    // received in the background becomes visible, then leave manual review alone.
+    const observer = new ResizeObserver(() => {
+      if (!el.clientHeight) return;
+      el.scrollTop = el.scrollHeight;
+      observer.disconnect();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [messages, error, loading, history]);
 
   const handleRequestHint = async (level: number) => {
@@ -111,8 +168,7 @@ const TutorSession: React.FC<Props> = ({
     }
   };
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSend = async () => {
     const trimmed = input.trim();
     if (!trimmed || busy) return;
     setLoading(true);
@@ -134,146 +190,69 @@ const TutorSession: React.FC<Props> = ({
   };
 
   return (
-    <div className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 h-full min-h-[520px] max-xl:min-h-0">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
-            <Bot className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-slate-100">AI 氢谱私人导师</h3>
-            <p className="text-[11px] text-slate-400">循序渐进引导 · 拒绝直接剧透</p>
-          </div>
-        </div>
-        <span className="ml-auto inline-flex items-center gap-1 rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
-          <Sparkles className="w-3 h-3 text-cyan-400" />
-          4 级提示阶梯
-        </span>
+    <div className="cr-panel space-y-4 p-3.5 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-base font-semibold">
+          <Bot className="size-5 text-[var(--cr-accent)]" aria-hidden />
+          AI 氢谱私人导师
+        </h3>
         {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="ml-2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-800"
-            aria-label="关闭 AI 导师"
-          >
-            <X className="w-4 h-4" />
+          <button type="button" onClick={onClose} className="cr-btn cr-btn-quiet" aria-label="关闭 AI 导师">
+            <X className="size-4" />
           </button>
         )}
       </div>
 
-      {/* 4-Level Progressive Hint Bar */}
-      <div className="border-b border-slate-800 bg-slate-950/50 p-3">
-        <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-2">
-          <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-          <span>前三级引导思考。第四级会公开答案，此后本题不再更新掌握度。</span>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {nextSteps.map(h => (
+            <button key={h.level} type="button" disabled={busy}
+              aria-describedby={warningId} onClick={() => handleRequestHint(h.level)}
+              className={`cr-btn cr-btn-secondary ${h.level === 4 ? 'text-amber-300' : ''}`}>
+              <Lightbulb aria-hidden className={`hidden size-4 min-[360px]:block ${h.level === 4 ? 'text-amber-300' : 'text-[var(--cr-accent)]'}`} />
+              {h.title} · {h.level === 4 ? <>公开答案<span className="sr-only">与完整讲解</span></> : h.desc}
+            </button>
+          ))}
+          {hints.size > 0 && (
+            <select aria-label="回看提示" disabled={busy} value=""
+              onChange={e => handleRequestHint(Number(e.target.value))}
+              className="h-10 w-23 rounded-lg bg-[var(--cr-subtle)] px-2 text-[13px] text-[var(--cr-ink)]">
+              <option disabled value="">回看提示</option>
+              {HINT_STEPS.filter(h => hints.has(h.level)).map(h => (
+                <option key={h.level} value={h.level}>{h.title} · {h.desc}</option>
+              ))}
+            </select>
+          )}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-          {HINT_STEPS.map((h) => {
-            const canClick = h.level <= unlockedHint + 1;
-            const used = hints.has(h.level);
-            return (
-              <button
-                key={h.level}
-                type="button"
-                disabled={busy || !canClick}
-                onClick={() => handleRequestHint(h.level)}
-                className={`rounded-lg border px-2 py-1.5 text-left transition ${
-                  used
-                    ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-                    : canClick
-                    ? 'border-slate-700 bg-slate-900 text-slate-200 hover:border-cyan-500/50 hover:bg-slate-800'
-                    : 'border-slate-800 bg-slate-950/60 text-slate-600 cursor-not-allowed'
-                }`}
-              >
-                <div className="text-xs font-semibold">{h.title}</div>
-                <div className="text-[10px] opacity-80">{used && '回看 · '}{h.desc}</div>
-              </button>
-            );
-          })}
-        </div>
+        <p id={warningId}
+          className={`text-xs leading-5 ${unlockedHint === 3 ? 'font-medium text-amber-300' : 'text-[var(--cr-muted)]'}`}>
+          {hints.has(4) ? '已查看完整讲解，本题不再更新掌握度。' :
+            '前三级只给思路。第四级完整讲解会公开答案，此后本题不再更新掌握度。'}
+        </p>
       </div>
 
-      {/* Messages Feed */}
-      <div ref={feed} className="flex-1 overflow-y-auto p-3.5 space-y-3 max-h-[380px]">
-        {messages.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-800 bg-slate-950/40 p-4 text-xs text-slate-400 leading-relaxed">
-            我是你的 ¹H NMR 私人导师。你可以点击上方阶梯提示，或直接向我提问你的推理困惑，例如：
-            <ul className="mt-2 space-y-1 list-disc list-inside text-slate-300">
-              <li>“为什么这个 2H 峰裂分成四重峰而不是三重峰？”</li>
-              <li>“δ 3.9 ppm 和 δ 2.1 ppm 的单峰怎么区分？”</li>
-              <li>“帮我检查一下我关于芳香区取代模式的判断。”</li>
-            </ul>
-          </div>
-        ) : (
-          messages.map((m) => (
-            <div
-              key={m.id}
-              data-message={m.id}
-              tabIndex={-1}
-              className={`flex gap-2.5 ${m.role === 'student' ? 'flex-row-reverse' : ''}`}
-            >
-              <div
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
-                  m.role === 'student'
-                    ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-300'
-                    : 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
-                }`}
-              >
-                {m.role === 'student' ? <User className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
-              </div>
-              <div
-                className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap ${
-                  m.role === 'student'
-                    ? 'bg-indigo-600/25 border border-indigo-500/30 text-slate-100'
-                    : m.message_type === 'hint'
-                    ? 'bg-amber-500/10 border border-amber-500/30 text-amber-100'
-                    : 'bg-slate-800/90 border border-slate-700 text-slate-200'
-                }`}
-              >
-                <RichText text={m.content} />
-                {m.role === 'tutor' && (
-                  <div className="mt-1 text-[10px] text-slate-400">{tutorLabel(m.model_used)}</div>
-                )}
-              </div>
-            </div>
-          ))
+      <div ref={feed} aria-label="本题对话" role="log"
+        className="max-h-[clamp(9rem,100dvh-28rem,24rem)] space-y-4 overflow-y-auto border-t border-[var(--cr-line)] py-3 pr-1">
+        {messages.map(m => <TutorEntry key={m.id} message={m} />)}
+        {!messages.length && history === 'ready' && !loading && !error && (
+          <p className="text-sm leading-6 text-[var(--cr-muted)]">
+            也可以直接提问，例如「怎么用积分核对分子式里的氢数？」
+          </p>
         )}
-        {loading && (
-          <div className="text-xs text-cyan-300 animate-pulse pl-8">AI 导师正在分析你的解谱思路...</div>
-        )}
-        {error && <div className="text-xs text-rose-400">{error}</div>}
-        {history === 'loading' && <p role="status" className="text-xs text-slate-400">正在恢复本题提示…</p>}
+        {loading && <p role="status" className="text-sm text-[var(--cr-accent)]">导师正在分析…</p>}
+        {error && <p role="alert" className="text-sm text-rose-400 [overflow-wrap:anywhere]">{error}</p>}
+        {history === 'loading' && <p role="status" className="text-sm text-[var(--cr-muted)]">正在恢复本题提示…</p>}
         {history === 'failed' && (
-          <div role="alert" className="text-xs text-amber-300">
+          <div role="alert" className="text-sm text-amber-300">
             暂时无法确认已用提示。
-            <button type="button" className="underline" onClick={() => {
+            <button type="button" className="cr-link" onClick={() => {
               setError(null);
               setHistory('loading');
             }}>重试同步</button>
           </div>
         )}
       </div>
-
-      {/* Chat Input */}
-      <form onSubmit={handleSend} className="border-t border-slate-800 p-3 flex gap-2">
-        <input
-          type="text"
-          maxLength={2000}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="输入你的解谱疑问或思路，向 AI 导师求助..."
-          className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
-        />
-        <button
-          type="submit"
-          disabled={busy || !input.trim()}
-          className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-2 text-xs font-medium text-white hover:bg-cyan-500 disabled:opacity-40 transition"
-        >
-          <Send className="w-3.5 h-3.5" />
-          发送
-        </button>
-      </form>
+      <TutorComposer input={input} onChange={setInput} onSend={handleSend} busy={busy} placeholder="说说卡在哪一步" />
     </div>
   );
 };

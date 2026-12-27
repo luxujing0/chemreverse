@@ -16,3 +16,11 @@ export const KP_LABELS_ZH: Record<string, string> = {
 export function kpNameZh(code: string): string {
   return KP_LABELS_ZH[code] || code;
 }
+
+export const LEVEL_NAMES: Record<number, string> = {
+  1: '基础化学位移与信号识别',
+  2: '积分与氢原子等价性',
+  3: '峰裂分与自旋偶合关系',
+  4: '局部结构片段与芳香取代',
+  5: '综合氢谱解析与完整结构推断',
+};

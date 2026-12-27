@@ -1,30 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Activity,
-  Trophy,
-  BookOpen,
-  Bot,
-  ChevronDown,
-  Compass,
-  Check,
-  Copy,
-  Download,
-  FlaskConical,
-  GraduationCap,
-  HelpCircle,
-  KeyRound,
-  Lock,
-  LayoutDashboard,
-  Moon,
-  Sparkles,
-  Sun,
-  UserCircle2,
-  UserPlus,
-  Users,
-  Waves,
-  X,
-  Zap,
-} from 'lucide-react';
+import { Check, Copy, Download, KeyRound, Lock, UserPlus } from 'lucide-react';
+import { StudyDialog } from './components/StudyDialog';
+import { StudyHeader, type TabKey } from './components/StudyHeader';
 import { api, setStudentToken } from './api/client';
 import { profileStore, type StoredProfile } from './utils/profileStore';
 import { GuidedTour, type TourStep } from './components/GuidedTour';
@@ -44,8 +21,6 @@ const QuantumSandboxPage = React.lazy(() => import('./pages/QuantumSandboxPage')
 const ShiftBlitzPage = React.lazy(() => import('./pages/ShiftBlitzPage').then(m => ({ default: m.ShiftBlitzPage })));
 const SpinLabPage = React.lazy(() => import('./pages/SpinLabPage').then(m => ({ default: m.SpinLabPage })));
 const TeacherPage = React.lazy(() => import('./pages/TeacherPage').then(m => ({ default: m.TeacherPage })));
-
-type TabKey = 'dashboard' | 'path' | 'case' | 'blitz' | 'blind' | 'sandbox' | 'spinlab' | 'tutor' | 'profile' | 'diagnostic' | 'teacher';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
@@ -78,7 +53,6 @@ export function App() {
   const [loggingIn, setLoggingIn] = useState(false);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       return localStorage.getItem('chemreverse_theme') === 'light' ? 'light' : 'dark';
@@ -119,45 +93,29 @@ export function App() {
     }
   }, [studentId]);
 
-  // First use of each profile in this browser: offer the walkthrough once (the ? button
-  // replays it).  The three shared demo personas count as one profile, so a visitor
-  // trying them out is not walked through three times.  Wait while the recovery-code
-  // dialog of a newly created profile is open.
   const currentUsername = students.find((s) => s.id === studentId)?.username;
-  const profileKnown = currentUsername !== undefined || myProfiles.some((p) => p.id === studentId);
-  const tourKey = currentUsername && DEMO_USERNAMES.includes(currentUsername) ? 'demo' : `id:${studentId}`;
-  useEffect(() => {
-    if (!profileKnown || newRecovery) return;
-    if (tourSeen(tourKey)) return;
-    const t = setTimeout(() => setTourOpen(true), 900);
-    return () => clearTimeout(t);
-  }, [tourKey, profileKnown, newRecovery]);
+  const demo = DEMO_USERNAMES.includes(currentUsername ?? '');
+  const tourKey = demo ? 'demo' : `id:${studentId}`;
 
   const closeTour = () => {
     setTourOpen(false);
     markTourSeen(tourKey);
-    try {
-      // The tour already covers the case page's one-line tip bar.
-      localStorage.setItem('chemreverse_onboard_dismissed', '1');
-    } catch {
-      // ignore storage errors
-    }
   };
 
   const tourSteps = useMemo<TourStep[]>(
     () => [
       {
-        title: '欢迎来到氢语者 ChemReverse 👋',
+        title: '欢迎来到氢语者',
         body: (
           <>
-            在这里，你将像侦探一样从 <strong>¹H NMR 谱图</strong>反推分子结构。题库包含可溯源的真实实验谱与标注清楚的教学模拟谱，答案由 RDKit 确定性判定。花 1 分钟认识一下主要功能？
+            你会从 <strong>¹H NMR 谱图</strong>反推分子结构。题库包含可溯源的真实实验谱与标注清楚的教学模拟谱，答案由 RDKit 确定性判定。
           </>
         ),
         before: () => setActiveTab('dashboard'),
       },
       {
-        title: '功能区一览',
-        body: '学习主页看进度与推荐；知识体系按考点刷题；CASE 解谱是主战场；闪电战、量子模拟用来热身和直观理解；AI 导师随时答疑；知识画像记录成长、加入班级；教师端供老师查看班级学情。',
+        title: '从哪里开始',
+        body: '在「解谱练习」看谱、提交结构。想练某个知识点，去「知识体系」。右上角的档案菜单里可以查看学习画像、加入班级或新建档案。',
         targets: ['nav'],
         before: () => setActiveTab('dashboard'),
       },
@@ -182,8 +140,8 @@ export function App() {
         before: () => setActiveTab('case'),
       },
       {
-        title: '三步解题',
-        body: '① 逐峰判断位移环境、积分、裂分和偶合对象 → ② 勾选结构片段，自动扣减原子数和不饱和度 → ③ 选出或手绘分子结构提交，由 RDKit 判定对错。',
+        title: '提交你的判断',
+        body: '选择候选结构，也可以手绘或输入 SMILES。想整理线索时，打开辅助工具做逐峰笔记或核算片段。',
         targets: ['workflow', 'workflow-mobile'],
         before: () => setActiveTab('case'),
       },
@@ -194,13 +152,13 @@ export function App() {
         before: () => setActiveTab('case'),
       },
       {
-        title: '闪电战热身',
-        body: '60 秒快问快答：化学位移区间、n+1 裂分、D₂O 交换。连击越多分越高，刷新个人最佳吧！',
+        title: '试试实验室',
+        body: '打开「实验室」可以参加 60 秒速答和无尽盲解，也可以在沙盒里调节偶合，观察谱线变化。',
         targets: ['tab-blitz'],
       },
       {
         title: '准备好了！',
-        body: '建议从学习主页的推荐题或每日挑战开始。右上角的「?」按钮可以随时重看这段引导。',
+        body: '建议从学习主页的推荐题或每日挑战开始。点击右上角的档案菜单，随时可以重看「新手引导」。',
         before: () => setActiveTab('dashboard'),
       },
     ],
@@ -297,232 +255,28 @@ export function App() {
     setActiveTab('case');
   };
 
-  const primaryNavItems: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
-    { key: 'dashboard', label: '学习主页', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { key: 'case', label: 'CASE 解谱', icon: <FlaskConical className="w-4 h-4" /> },
-    { key: 'path', label: '知识体系', icon: <Compass className="w-4 h-4" /> },
-    { key: 'tutor', label: 'AI 导师', icon: <Bot className="w-4 h-4" /> },
-    { key: 'profile', label: '知识画像', icon: <UserCircle2 className="w-4 h-4" /> },
-  ];
-
-  const moreNavItems: Array<{ key: TabKey; label: string; desc: string; icon: React.ReactNode }> = [
-    { key: 'blitz', label: '闪电战', desc: '60秒位移与裂分速答', icon: <Zap className="w-4 h-4 text-amber-400" /> },
-    { key: 'blind', label: '无尽盲解', desc: 'L4–L5+ 手绘连胜挑战', icon: <Trophy className="w-4 h-4 text-amber-400" /> },
-    { key: 'sandbox', label: '量子模拟沙盒', desc: '自由调节位移与偶合体系', icon: <FlaskConical className="w-4 h-4 text-emerald-400" /> },
-    { key: 'spinlab', label: '量子模拟', desc: '精确自旋哈密顿实验室', icon: <Waves className="w-4 h-4 text-cyan-400" /> },
-    { key: 'teacher', label: '教师端', desc: '班级学情与薄弱点统计', icon: <GraduationCap className="w-4 h-4 text-indigo-400" /> },
-  ];
-  const isMoreActive = moreNavItems.some((m) => m.key === activeTab);
-
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur">
-        <div className="max-w-7xl mx-auto px-2 min-[360px]:px-4 sm:px-6 h-14 flex items-center justify-between gap-1 min-[360px]:gap-2.5">
-          <button
-            type="button"
-            onClick={() => setActiveTab('dashboard')}
-            className="flex items-center gap-2.5 text-left shrink-0"
-          >
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-500 text-slate-950 font-black text-sm shadow-md shadow-cyan-500/20">
-              ¹H
-            </div>
-            <div className="hidden sm:block">
-              <div className="text-sm font-bold tracking-tight text-white">ChemReverse</div>
-              <div className="text-[10px] text-slate-400">AI 个性化核磁共振氢谱学习平台</div>
-            </div>
-          </button>
-
-
-          <div className="flex items-center gap-1 sm:gap-1.5 text-[11px] shrink-0">
-            {/* Responsive Persona Switcher + Create Independent Profile */}
-            {switcherOptions.length > 0 && (
-              <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-1.5 sm:px-2 py-1">
-                <Users className="hidden min-[360px]:block w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                <select
-                  value={studentId}
-                  onChange={(e) => {
-                    setStudentId(Number(e.target.value));
-                    setExercise(null);
-                  }}
-                  className="bg-transparent text-xs text-slate-200 focus:outline-none cursor-pointer max-w-[64px] min-[360px]:max-w-[78px] min-[400px]:max-w-[110px] sm:max-w-[160px]"
-                  title="切换学生画像，支持多人各自独立存档"
-                >
-                  {switcherOptions.map((s) => (
-                    <option key={s.id} value={s.id} className="bg-slate-900 text-slate-100">
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setCreateProfileOpen(true)}
-                  className="ml-0.5 rounded p-1.5 sm:p-0.5 text-cyan-400 hover:bg-cyan-500/20 transition"
-                  title="新建我的专属学习档案（避免与同学进度串号）"
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginError(null);
-                    setLoginOpen(true);
-                  }}
-                  className="rounded p-1.5 sm:p-0.5 text-cyan-400 hover:bg-cyan-500/20 transition"
-                  title="用恢复码登录（换设备或清除浏览器数据后找回档案）"
-                  aria-label="用恢复码登录"
-                >
-                  <KeyRound className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setCheatSheetOpen(true)}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 hover:border-cyan-500/50 hover:text-cyan-200 transition"
-              title="打开 ¹H NMR 化学位移与裂分速查手册"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="hidden sm:inline">速查</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTourOpen(true)}
-              className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-slate-200 hover:border-cyan-500/50 transition"
-              title="重看新手引导"
-              aria-label="新手引导"
-            >
-              <HelpCircle className="w-3.5 h-3.5 text-cyan-400" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-slate-200 hover:border-cyan-500/50 transition"
-              title={theme === 'dark' ? '切换至教材亮色白底谱图模式' : '切换至深色实验室模式'}
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-3.5 h-3.5 text-amber-300" />
-              ) : (
-                <Moon className="w-3.5 h-3.5 text-indigo-400" />
-              )}
-            </button>
-
-            <span
-              className={`hidden md:inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 border ${
-                health?.rdkit_available
-                  ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
-                  : 'border-slate-700 bg-slate-900 text-slate-400'
-              }`}
-            >
-              <Activity className="w-3 h-3" />
-              RDKit
-            </span>
-          </div>
-        </div>
-        {/* Consolidated 5-tab primary navigation + collapsible Lab/More menu */}
-        <nav
-          aria-label="主导航"
-          data-tour="nav"
-          className="max-w-7xl mx-auto px-2 sm:px-6 flex items-end gap-0.5 sm:gap-1"
-        >
-          <div className="flex items-end gap-0.5 sm:gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {primaryNavItems.map((item) => {
-              const active = activeTab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  data-tour={`tab-${item.key}`}
-                  onClick={() => {
-                    setActiveTab(item.key);
-                    setMoreMenuOpen(false);
-                  }}
-                  aria-current={active ? 'page' : undefined}
-                  className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm font-medium transition shrink-0 rounded-t-lg ${
-                    active ? 'text-cyan-300' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
-                  }`}
-                >
-                  {item.icon}
-                  {item.label}
-                  <span
-                    aria-hidden
-                    className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full transition ${active ? 'bg-cyan-400' : 'bg-transparent'}`}
-                  />
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="relative ml-auto shrink-0">
-            <button
-              type="button"
-              data-tour="tab-blitz"
-              onClick={() => setMoreMenuOpen((v) => !v)}
-              className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm font-medium transition rounded-t-lg ${
-                isMoreActive || moreMenuOpen
-                  ? 'text-cyan-300'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
-              }`}
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>
-                {isMoreActive
-                  ? moreNavItems.find((m) => m.key === activeTab)?.label
-                  : '实验室'}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5" />
-              <span
-                aria-hidden
-                className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full transition ${isMoreActive ? 'bg-cyan-400' : 'bg-transparent'}`}
-              />
-            </button>
-
-            {moreMenuOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-30"
-                  onClick={() => setMoreMenuOpen(false)}
-                  aria-hidden
-                />
-                <div className="absolute right-0 mt-1 w-56 rounded-xl border border-slate-800 bg-slate-900/95 p-1.5 shadow-2xl z-40 backdrop-blur">
-                  {moreNavItems.map((m) => {
-                    const active = activeTab === m.key;
-                    return (
-                      <button
-                        key={m.key}
-                        type="button"
-                        onClick={() => {
-                          setActiveTab(m.key);
-                          setMoreMenuOpen(false);
-                        }}
-                        className={`w-full text-left flex items-start gap-2.5 rounded-lg px-3 py-2 transition ${
-                          active
-                            ? 'bg-cyan-500/15 text-cyan-200'
-                            : 'text-slate-200 hover:bg-slate-800/80'
-                        }`}
-                      >
-                        <span className="mt-0.5 shrink-0">{m.icon}</span>
-                        <div>
-                          <div className="text-xs font-semibold">{m.label}</div>
-                          <div className="text-[11px] text-slate-400">{m.desc}</div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </div>
-        </nav>
-      </header>
+    <div className="cr-shell min-h-screen flex flex-col">
+      <StudyHeader active={activeTab} navigate={setActiveTab} profiles={switcherOptions}
+        studentId={studentId} demo={demo} theme={theme} rdkit={health?.rdkit_available}
+        onSwitch={id => {
+          setStudentId(id);
+          setExercise(null);
+        }}
+        onCreate={() => setCreateProfileOpen(true)}
+        onLogin={() => {
+          setLoginError(null);
+          setLoginOpen(true);
+        }}
+        onReference={() => setCheatSheetOpen(true)}
+        onTour={() => setTourOpen(true)}
+        onTheme={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}
+      />
 
       {/* Main Content */}
       <main
-        className={`flex-1 w-full mx-auto px-4 sm:px-6 py-5 ${
-          activeTab === 'case' ? 'max-w-[1440px]' : 'max-w-7xl'
+        className={`flex-1 w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 ${
+          activeTab === 'case' ? 'max-w-[1440px]' : 'max-w-[1248px]'
         }`}
       >
         {activeTab === 'dashboard' && (
@@ -530,12 +284,14 @@ export function App() {
             key={studentId}
             studentId={studentId}
             onOpenCase={openCase}
+            onStartTour={!tourSeen(tourKey) ? () => setTourOpen(true) : undefined}
             onStartDiagnostic={() => setActiveTab('diagnostic')}
             onNavigate={(t) => setActiveTab(t)}
           />
         )}
         {activeTab === 'diagnostic' && (
           <DiagnosticPage
+            key={studentId}
             studentId={studentId}
             onFinishToCase={openCase}
             onBackDashboard={() => setActiveTab('dashboard')}
@@ -553,7 +309,7 @@ export function App() {
           />
         )}
         <React.Suspense fallback={<PageLoader label="正在加载实验室" cards={1} />}>
-          {activeTab === 'blitz' && <ShiftBlitzPage studentId={studentId} />}
+          {activeTab === 'blitz' && <ShiftBlitzPage key={studentId} studentId={studentId} />}
           {activeTab === 'blind' && <BlindStreakPage key={studentId} studentId={studentId} theme={theme} />}
           {activeTab === 'sandbox' && <QuantumSandboxPage />}
           {activeTab === 'spinlab' && <SpinLabPage theme={theme} />}
@@ -564,7 +320,7 @@ export function App() {
           <ProfilePage
             key={studentId}
             studentId={studentId}
-            isDemo={DEMO_USERNAMES.includes(currentUsername ?? '')}
+            isDemo={demo}
             localToken={myProfiles.find((p) => p.id === studentId)?.token ?? null}
             onProtected={(token) => {
               const name =
@@ -585,9 +341,9 @@ export function App() {
 
       {/* Recovery code, shown once after creating a protected profile */}
       {newRecovery && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-          <div role="dialog" aria-label="保存恢复码" className="w-full max-w-md rounded-2xl border border-emerald-500/40 bg-slate-900 p-5 space-y-3 shadow-2xl">
-            <div className="flex items-center gap-2 text-sm font-bold text-white">
+        <StudyDialog label="保存恢复码">
+          <div className="space-y-4 p-5 sm:p-6 [overflow-wrap:anywhere]">
+            <div className="flex items-center gap-2 text-base font-semibold">
               <Lock className="w-4 h-4 text-emerald-400" />
               档案「{newRecovery.name}」已创建并加密
             </div>
@@ -595,16 +351,17 @@ export function App() {
               <p className="text-xs text-emerald-300">已加入班级：{newRecovery.classroom}</p>
             )}
             <p className="text-xs text-slate-300 leading-relaxed">
-              这是你的<strong>恢复码</strong>。本浏览器已经记住它；换手机/电脑或清除浏览器数据后，点顶栏的钥匙图标输入它即可找回档案。请截图、下载或抄下来，也不要发给别人。<strong>丢失后自己无法找回</strong>；加入了班级的同学可以请老师重新生成。
+              请保存好<strong>恢复码</strong>，不要发给别人。换设备时，从右上角的档案菜单选择「用恢复码登录」。
+              丢失后无法自行找回，已加入班级的同学可请老师重新生成。
             </p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-mono tracking-wider text-emerald-200 select-all">
+              <code className="min-w-0 flex-1 rounded-lg bg-[var(--cr-subtle)] p-3 font-mono text-sm text-[var(--cr-accent)] select-all">
                 {newRecovery.token}
               </code>
               <button
                 type="button"
                 onClick={() => copyText(newRecovery.token)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-2 text-xs text-slate-200 hover:bg-slate-800"
+                className="cr-btn cr-btn-secondary shrink-0"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                 {copied ? '已复制' : '复制'}
@@ -615,44 +372,42 @@ export function App() {
               onClick={() =>
                 downloadText(`ChemReverse-恢复码-${newRecovery.name}.txt`, recoveryCodeText(newRecovery.name, newRecovery.token))
               }
-              className="inline-flex items-center gap-1 text-xs text-emerald-300 hover:underline"
+              className="cr-link"
             >
               <Download className="w-3.5 h-3.5" />
-              下载为文本文件（存到手机或电脑上）
+              下载恢复码
             </button>
             <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => setNewRecovery(null)}
-                className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400"
+                className="cr-btn cr-btn-primary"
               >
                 我已保存，开始学习
               </button>
             </div>
           </div>
-        </div>
+        </StudyDialog>
       )}
 
       {/* Sign in with a recovery code */}
       {loginOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <StudyDialog label="用恢复码登录" onDismiss={loggingIn ? undefined : () => setLoginOpen(false)}>
           <form
             onSubmit={handleLogin}
             aria-label="用恢复码登录"
-            className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-3 shadow-2xl"
+            className="space-y-4 p-5 sm:p-6"
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-bold text-white">
+              <div className="flex items-center gap-2 text-base font-semibold">
                 <KeyRound className="w-4 h-4 text-cyan-400" />
                 用恢复码找回档案
               </div>
-              <button type="button" onClick={() => setLoginOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800" aria-label="关闭">
-                <X className="w-4 h-4" />
-              </button>
             </div>
             <input
               type="text"
-              autoFocus
+              aria-label="恢复码"
+              spellCheck={false}
               value={loginCode}
               onChange={(e) => setLoginCode(e.target.value.toUpperCase())}
               placeholder="CR-XXXX-XXXX-XXXX-XXXX"
@@ -660,50 +415,43 @@ export function App() {
             />
             {loginError && <p className="text-xs text-rose-400">{loginError}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setLoginOpen(false)} className="rounded-xl border border-slate-700 px-3.5 py-2 text-xs text-slate-300 hover:bg-slate-800">
+              <button type="button" disabled={loggingIn} onClick={() => setLoginOpen(false)} className="cr-btn cr-btn-secondary">
                 取消
               </button>
               <button
                 type="submit"
                 disabled={loggingIn || !loginCode.trim()}
-                className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40"
+                className="cr-btn cr-btn-primary disabled:opacity-40"
               >
                 {loggingIn ? '验证中...' : '登录'}
               </button>
             </div>
           </form>
-        </div>
+        </StudyDialog>
       )}
       <NmrCheatSheetModal open={cheatSheetOpen} onClose={() => setCheatSheetOpen(false)} />
 
       {/* Create Independent Student Profile Modal */}
       {createProfileOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <StudyDialog label="新建档案" onDismiss={creatingProfile ? undefined : () => setCreateProfileOpen(false)}>
           <form
             onSubmit={handleCreateProfile}
-            className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl"
+            className="space-y-4 p-5 sm:p-6"
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-bold text-white">
+              <div className="flex items-center gap-2 text-base font-semibold">
                 <UserPlus className="w-4 h-4 text-cyan-400" />
-                创建你的专属学习档案
+                新建学习档案
               </div>
-              <button
-                type="button"
-                onClick={() => setCreateProfileOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              无需注册密码，输入昵称即可拥有独立的 12 维知识画像、诊断结果、错题本与自适应推题记录。新档案会自动加密，只有本浏览器能打开；创建后会给你一个恢复码，换设备时用它找回。
+              只需填写昵称。学习进度将单独保存，换设备时可用恢复码找回。
             </p>
             <div className="space-y-3">
               <div>
-                <label className="block text-xs text-slate-300 mb-1">你的昵称 *</label>
+                <label htmlFor="profile-name" className="block text-xs text-slate-300 mb-1">你的昵称 *</label>
                 <input
-                  type="text"
+                  id="profile-name" type="text"
                   required
                   maxLength={40}
                   value={newName}
@@ -713,9 +461,9 @@ export function App() {
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-300 mb-1">专业方向（选填）</label>
+                <label htmlFor="profile-major" className="block text-xs text-slate-300 mb-1">专业方向（选填）</label>
                 <input
-                  type="text"
+                  id="profile-major" type="text"
                   maxLength={80}
                   value={newMajor}
                   onChange={(e) => setNewMajor(e.target.value)}
@@ -723,9 +471,9 @@ export function App() {
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-300 mb-1">班级码（选填，老师给的 6 位码）</label>
+                <label htmlFor="profile-class" className="block text-xs text-slate-300 mb-1">班级码（选填，老师给的 6 位码）</label>
                 <input
-                  type="text"
+                  id="profile-class" type="text"
                   maxLength={16}
                   value={newJoinCode}
                   onChange={(e) => setNewJoinCode(e.target.value.toUpperCase())}
@@ -739,21 +487,21 @@ export function App() {
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => setCreateProfileOpen(false)}
-                className="rounded-xl border border-slate-700 px-3.5 py-2 text-xs text-slate-300 hover:bg-slate-800"
+                disabled={creatingProfile} onClick={() => setCreateProfileOpen(false)}
+                className="cr-btn cr-btn-secondary"
               >
                 取消
               </button>
               <button
                 type="submit"
                 disabled={creatingProfile || !newName.trim()}
-                className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40 transition"
+                className="cr-btn cr-btn-primary"
               >
                 {creatingProfile ? '创建中...' : '创建并切换'}
               </button>
             </div>
           </form>
-        </div>
+        </StudyDialog>
       )}
     </div>
   );

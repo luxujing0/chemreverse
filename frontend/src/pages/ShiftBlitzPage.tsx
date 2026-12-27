@@ -106,31 +106,25 @@ export const ShiftBlitzPage: React.FC<{ studentId: number }> = ({ studentId }) =
 
   return (
     <div className="max-w-3xl mx-auto space-y-5">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+      <header>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="inline-flex items-center gap-2 text-lg font-bold text-white">
-              <Zap className="w-5 h-5 text-amber-300" />
-              位移闪电战
-            </h2>
-            <p className="text-xs text-slate-400 mt-1">
-              60 秒内尽量多答：化学位移区间、n+1 裂分、D₂O 交换。连击越多，每题得分越高。键盘 1–4 可直接作答。
-            </p>
-          </div>
-          <div className="text-right text-xs text-slate-400">
-            个人最佳
-            <div className="text-xl font-bold text-amber-300">{best}</div>
-          </div>
+          <h1 className="cr-page-heading inline-flex items-center gap-2">
+            <Zap className="size-5 text-amber-300" />位移闪电战
+          </h1>
+          <span className="text-sm text-[var(--cr-muted)]">个人最佳 <strong className="text-[var(--cr-ink)]">{best}</strong></span>
         </div>
-      </div>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--cr-muted)]">
+          60 秒内判断位移、裂分与 D₂O 交换。连续答对可加分，也可以按 1–4 键作答。
+        </p>
+      </header>
 
       {phase === 'idle' && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-center space-y-4">
-          <p className="text-sm text-slate-300">热身小游戏，不计入学习画像与 XP，随时可以玩一局。</p>
+        <div className="cr-panel p-7 text-center space-y-5">
+          <p className="text-sm text-slate-300">热身练习不影响掌握度和经验值。</p>
           <button
             type="button"
             onClick={start}
-            className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3 text-sm font-bold text-slate-950 hover:bg-amber-300 transition"
+            className="cr-btn cr-btn-primary"
           >
             <Play className="w-4 h-4" />
             开始 60 秒挑战
@@ -229,7 +223,7 @@ export const ShiftBlitzPage: React.FC<{ studentId: number }> = ({ studentId }) =
             <button
               type="button"
               onClick={start}
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-300 transition"
+              className="cr-btn cr-btn-primary"
             >
               <RotateCcw className="w-4 h-4" />
               再来一局

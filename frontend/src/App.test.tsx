@@ -33,13 +33,49 @@ function setup() {
   return render(<App />);
 }
 
+async function openAccount() {
+  const account = await screen.findByRole('button', { name: /档案与设置.*演示同学/ });
+  fireEvent.click(account);
+  return account;
+}
+
 describe('App accounts', () => {
+  it('keeps account tools out of the main navigation and supports keyboard dismissal', async () => {
+    setup();
+    expect(screen.queryByRole('button', { name: '用恢复码登录' })).toBeNull();
+    const account = await openAccount();
+    expect(account).toHaveAttribute('aria-expanded', 'true');
+    const theme = screen.getByRole('button', { name: '切换到浅色模式' });
+    fireEvent.click(theme);
+    expect(document.documentElement.dataset.theme).toBe('light');
+    fireEvent.keyDown(theme, { key: 'Escape' });
+    expect(account).toHaveFocus();
+    expect(account).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: '用恢复码登录' })).toBeNull();
+  });
+
+  it('opens one menu at a time and closes it on navigation or an outside press', async () => {
+    setup();
+    const account = await openAccount();
+    const lab = screen.getByRole('button', { name: '实验室' });
+    fireEvent.click(lab);
+    expect(account).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('无尽盲解')).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    expect(lab).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(account);
+    fireEvent.click(screen.getByRole('button', { name: '知识画像' }));
+    expect(await screen.findByText('profile')).toBeInTheDocument();
+    expect(account).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('creates a protected profile with a class code and shows the recovery code once', async () => {
     setup();
     await screen.findByText('dashboard 1');
     expect(setStudentToken).toHaveBeenLastCalledWith(null); // demo profile: no token
 
-    fireEvent.click(screen.getByTitle(/新建我的专属学习档案/));
+    await openAccount();
+    fireEvent.click(screen.getByRole('button', { name: '新建档案' }));
     fireEvent.change(screen.getByPlaceholderText(/麻雀/), { target: { value: '小林' } });
     fireEvent.change(screen.getByPlaceholderText('例如 K7PQ2M'), { target: { value: 'k7pq2m' } });
     fireEvent.click(screen.getByRole('button', { name: '创建并切换' }));
@@ -53,15 +89,19 @@ describe('App accounts', () => {
     ]);
     expect(setStudentToken).toHaveBeenLastCalledWith('CR-ABCD-EFGH-JKMN-PQRS');
     expect(screen.getByText('dashboard 42')).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: '🔒 小林' })).toBeInTheDocument();
-
     fireEvent.click(screen.getByRole('button', { name: /我已保存/ }));
     expect(screen.queryByRole('dialog', { name: '保存恢复码' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /档案与设置.*小林/ }));
+    expect(screen.getByRole('option', { name: '🔒 小林' })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox', { name: '切换学习档案' }), { target: { value: '1' } });
+    expect(await screen.findByText('dashboard 1')).toBeInTheDocument();
+    expect(setStudentToken).toHaveBeenLastCalledWith(null);
   });
 
   it('signs in with a recovery code and reports a wrong one', async () => {
     setup();
     await screen.findByText('dashboard 1');
+    await openAccount();
     fireEvent.click(screen.getByRole('button', { name: '用恢复码登录' }));
     const input = screen.getByPlaceholderText('CR-XXXX-XXXX-XXXX-XXXX');
     fireEvent.change(input, { target: { value: 'cr-nope' } });

@@ -24,7 +24,7 @@ export function recoveryCodeText(name: string, code: string): string {
     `档案：${name}`,
     `恢复码：${code}`,
     '',
-    '换设备或清除浏览器数据后，点页面顶栏的钥匙图标，输入恢复码即可找回档案。',
+    '换设备或清除浏览器数据后，打开右上角的档案菜单，选择「用恢复码登录」即可找回档案。',
     '请勿发给别人：拿到恢复码的人可以打开你的档案。',
     '如果丢失：加入了班级的同学可以请老师在教师端重新生成。',
     `保存时间：${new Date().toLocaleString('zh-CN')}`,

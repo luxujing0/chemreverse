@@ -12,11 +12,51 @@ const data: Spectrum = {
   data_source_type: 'experimental_nmrexp', data_source_note: '', signals: [peak],
 };
 
+const tools = () => screen.getByRole('button', { name: '谱图工具' });
+
+it('keeps common controls visible, preserves display settings and restores focus on Escape', () => {
+  const props = { spectrum: data, selectedSignalLabel: 'H-a', onSelectSignal: vi.fn() };
+  const { rerender } = render(<NmrSpectrumViewer {...props} />);
+  expect(tools()).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('button', { name: '裂分镜' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '放大' })).toBeNull();
+  const integral = screen.getByRole('button', { name: '积分线', pressed: true });
+  fireEvent.click(integral);
+  expect(integral).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(tools());
+  expect(tools()).toHaveAttribute('aria-expanded', 'true');
+  const inset = screen.getByRole('button', { name: '裂分镜', pressed: true });
+  fireEvent.click(inset);
+  expect(screen.queryByLabelText(/multiplet inset/)).toBeNull();
+  inset.focus();
+  fireEvent.keyDown(inset, { key: 'Escape' });
+  expect(tools()).toHaveFocus();
+  expect(tools()).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(tools());
+  expect(screen.getByRole('button', { name: '裂分镜', pressed: false })).toBeVisible();
+  expect(integral).toHaveAttribute('aria-pressed', 'false');
+  rerender(<NmrSpectrumViewer {...props} spectrum={{ ...data, id: 6 }} />);
+  expect(tools()).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('keeps shortcuts usable with tools closed and masks already active reference bands in blind mode', () => {
+  const props = { spectrum: data, selectedSignalLabel: 'H-a', onSelectSignal: vi.fn() };
+  const { rerender } = render(<NmrSpectrumViewer {...props} />);
+  fireEvent.keyDown(window, { key: 'b' });
+  expect(screen.getByText('芳香区 Ar-H')).toBeVisible();
+  fireEvent.click(tools());
+  expect(screen.getByRole('button', { name: /参考带/, pressed: true })).toBeVisible();
+  rerender(<NmrSpectrumViewer {...props} blindOnly />);
+  expect(screen.queryByText('芳香区 Ar-H')).toBeNull();
+  expect(tools()).toHaveAttribute('aria-expanded', 'false');
+});
+
 it('labels reference fields as drawing choices and never opens blind hints through zoom or shortcuts', () => {
   render(<NmrSpectrumViewer spectrum={data} blindOnly selectedSignalLabel="H-a" onSelectSignal={vi.fn()} />);
   expect(screen.getByText(/频率未注明（仅按 400 MHz 绘制）/)).toHaveTextContent('溶剂未注明');
   expect(screen.getByText(/实测峰表.*峰形重绘/)).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /参考带|振摇/ })).toBeNull();
+  fireEvent.click(tools());
+  expect(screen.queryByRole('button', { name: /参考带|D₂O/ })).toBeNull();
   fireEvent.keyDown(window, { key: 'b' });
   fireEvent.keyDown(window, { key: 'd' });
   fireEvent.doubleClick(screen.getByRole('button', { name: /H-a.*6.72/ }));
@@ -162,6 +202,7 @@ it('blocks unverified D₂O simulations on click, shortcut and after switching c
   expect(screen.getByText(/模拟隐藏/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /H-a.*6.72/ })).toBeNull();
   rerender(<NmrSpectrumViewer {...props} spectrum={unavailable} />);
+  fireEvent.click(tools());
   const button = screen.getByRole('button', { name: /D₂O.*归属未核实/ });
   expect(button).toBeDisabled();
   fireEvent.click(button);
@@ -170,9 +211,26 @@ it('blocks unverified D₂O simulations on click, shortcut and after switching c
   expect(screen.getByRole('button', { name: /H-a.*6.72/ })).toBeInTheDocument();
 });
 
+it('lets learners undo simulated peak removal directly after closing the tools', () => {
+  const spectrum = { ...data, d2o_simulation_available: true, signals: [{ ...peak, d2o_exchangeable: true }] };
+  const log = vi.fn();
+  render(<NmrSpectrumViewer spectrum={spectrum} selectedSignalLabel={null} onSelectSignal={vi.fn()} onLogEvent={log} />);
+  fireEvent.click(tools());
+  fireEvent.click(screen.getByRole('button', { name: /模拟 D₂O 振摇/ }));
+  fireEvent.click(tools());
+  expect(screen.queryByRole('button', { name: /H-a.*6.72/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '撤销模拟' }));
+  expect(screen.getByRole('button', { name: /H-a.*6.72/ })).toBeVisible();
+  expect(tools()).toHaveFocus();
+  expect(log.mock.calls).toEqual([
+    ['d2o_shake_toggle', { active: true }], ['d2o_shake_toggle', { active: false }],
+  ]);
+});
+
 it('does not infer exchange from broad lines or claim a negative test excludes labile protons', () => {
   const spectrum = { ...data, d2o_simulation_available: true, signals: [{ ...peak, multiplicity_zh: '宽单峰' }] };
   render(<NmrSpectrumViewer spectrum={spectrum} selectedSignalLabel={null} onSelectSignal={vi.fn()} />);
+  fireEvent.click(tools());
   fireEvent.click(screen.getByRole('button', { name: /模拟 D₂O 振摇/ }));
   expect(screen.getByText(/本次模拟未隐藏信号/)).toBeInTheDocument();
   expect(screen.queryByText(/不含可快速交换|模拟隐藏/)).toBeNull();
@@ -188,6 +246,7 @@ it('focuses a correction once, reopens the inset and preserves manual zoom until
   const { rerender } = render(<NmrSpectrumViewer {...props} />);
   const range = () => screen.getByText(/视野:/).textContent;
   const initial = range();
+  fireEvent.click(tools());
   fireEvent.click(screen.getByRole('button', { name: '裂分镜' }));
   expect(screen.queryByLabelText(/multiplet inset/)).toBeNull();
   rerender(<NmrSpectrumViewer {...props} focusRequest={focus} />);
