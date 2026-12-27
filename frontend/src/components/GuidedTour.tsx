@@ -131,6 +131,17 @@ export const GuidedTour: React.FC<Props> = ({ steps, open, onClose }) => {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      // Let the browser activate the focused Back, Next or Close button.
+      if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) return;
+      if (e.key === 'Tab' && cardRef.current) {
+        const buttons = cardRef.current.querySelectorAll<HTMLButtonElement>('button:enabled');
+        const first = buttons[0], last = buttons[buttons.length - 1];
+        if (e.target === cardRef.current || e.target === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+        return;
+      }
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowRight' || e.key === 'Enter') {
         e.preventDefault();
@@ -144,6 +155,14 @@ export const GuidedTour: React.FC<Props> = ({ steps, open, onClose }) => {
   useLayoutEffect(() => {
     if (cardRef.current) setCardH(cardRef.current.offsetHeight);
   });
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const trigger = document.activeElement;
+    return () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [open]);
 
   useEffect(() => {
     if (open) cardRef.current?.focus();
@@ -166,11 +185,12 @@ export const GuidedTour: React.FC<Props> = ({ steps, open, onClose }) => {
     // No room either side (a very tall target): pin the card to the bottom edge.
     else cardStyle = { bottom: 12, left: (vw - cardW) / 2 };
   } else {
-    cardStyle = { top: Math.max(12, (vh - cardH) / 2), left: (vw - cardW) / 2 };
+    cardStyle = { inset: 0, margin: 'auto', height: 'fit-content' };
   }
 
   return (
-    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="新手引导">
+    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="新手引导"
+      onKeyDown={e => e.stopPropagation()}>
       {rect && !searching ? (
         <div
           className="cr-spot"
@@ -187,55 +207,36 @@ export const GuidedTour: React.FC<Props> = ({ steps, open, onClose }) => {
       <div
         ref={cardRef}
         tabIndex={-1}
-        style={{ ...cardStyle, width: cardW }}
-        className="cr-pop absolute rounded-2xl border border-cyan-500/40 bg-slate-900 p-4 shadow-2xl shadow-cyan-500/10 focus:outline-none"
+        style={{ ...cardStyle, width: 'min(360px, 100vw - 24px)' }}
+        className="cr-pop cr-panel absolute max-h-[calc(100dvh-24px)] overflow-y-auto p-4 shadow-2xl"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="text-[11px] font-mono text-cyan-300">
-            {index + 1} / {steps.length}
+        <div className="flex items-center justify-between gap-3">
+          <div className="cr-eyebrow tabular-nums">
+            新手引导 · {index + 1} / {steps.length}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="-m-1 rounded-lg p-1 text-slate-400 hover:bg-slate-800"
+            className="cr-btn cr-btn-quiet -m-2"
             aria-label="跳过引导"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <h3 className="mt-1 text-sm font-bold text-white">{step.title}</h3>
-        <div className="mt-1.5 text-xs leading-relaxed text-slate-300">
+        <h3 className="mt-2 text-base font-semibold">{step.title}</h3>
+        <div className="mt-1.5 text-sm leading-relaxed text-[var(--cr-muted)]">
           {searching ? <span className="text-slate-400">正在打开对应页面…</span> : step.body}
         </div>
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <div className="flex gap-1" aria-hidden>
-            {steps.map((_, i) => (
-              <span
-                key={i}
-                className={`h-1.5 rounded-full transition-all ${i === index ? 'w-4 bg-cyan-400' : 'w-1.5 bg-slate-700'}`}
-              />
-            ))}
-          </div>
-          <div className="flex gap-1.5">
-            {index > 0 && (
-              <button
-                type="button"
-                onClick={() => go(-1)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                上一步
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => go(1)}
-              className="inline-flex items-center gap-1 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400"
-            >
-              {index === steps.length - 1 ? '开始学习' : '下一步'}
-              {index < steps.length - 1 && <ArrowRight className="w-3.5 h-3.5" />}
+        <div className="mt-4 flex flex-wrap justify-end gap-2 whitespace-nowrap">
+          {index > 0 && (
+            <button type="button" onClick={() => go(-1)} className="cr-btn cr-btn-quiet">
+              <ArrowLeft className="size-4" />上一步
             </button>
-          </div>
+          )}
+          <button type="button" onClick={() => go(1)} className="cr-btn cr-btn-primary">
+            {index === steps.length - 1 ? '开始学习' : '下一步'}
+            {index < steps.length - 1 && <ArrowRight className="size-4" />}
+          </button>
         </div>
       </div>
     </div>

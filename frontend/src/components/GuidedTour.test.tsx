@@ -82,6 +82,22 @@ describe('GuidedTour', () => {
     vi.useRealTimers();
   });
 
+  it('keeps keyboard focus in the tour and lets Enter activate the focused button', () => {
+    const onClose = vi.fn();
+    render(<GuidedTour steps={steps()} open onClose={onClose} />);
+    const close = screen.getByRole('button', { name: '跳过引导' });
+    const next = screen.getByRole('button', { name: '下一步' });
+    close.focus();
+    expect(fireEvent.keyDown(close, { key: 'Enter' })).toBe(true);
+    expect(screen.getByRole('heading', { name: '欢迎' })).toBeInTheDocument();
+    fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+    expect(next).toHaveFocus();
+    fireEvent.keyDown(next, { key: 'Tab' });
+    expect(close).toHaveFocus();
+    fireEvent.click(close);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('Escape closes it', () => {
     const onClose = vi.fn();
     render(<GuidedTour steps={steps()} open onClose={onClose} />);
